@@ -27,25 +27,29 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Remove local.properties if present
+        run: rm -f local.properties
+
       - name: Build Both APKs
-        run: gradle assembleDebug --stacktrace
+        run: gradle :app:assembleDebug :engineer:assembleDebug --stacktrace
 
       - name: Prepare APKs
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk MannatHub.apk
-          cp engineer/build/outputs/apk/debug/engineer-debug.apk MannatEngineer.apk
+          find engineer/build/outputs/apk/debug -name "*.apk" -exec cp {} MannatEngineer.apk \;
+          ls -lh MannatHub.apk MannatEngineer.apk
 
-      - name: Read Version
+      - name: Read Version from version.json
         id: ver
         run: |
-          V=$(python3 -c "import json; print(json.load(open('version.json'))['versionName'])")
-          echo "tag=v$V" >> $GITHUB_OUTPUT
+          python3 -c 'import json, os; d = json.load(open("version.json")); f = open(os.environ["GITHUB_OUTPUT"], "a"); f.write("tag=v" + str(d["versionName"]) + "\n"); f.write("notes<<EOF\n" + d.get("releaseNotes", "") + "\nEOF\n")'
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: MannatHub & Engineer ${{ steps.ver.outputs.tag }}
+          body: ${{ steps.ver.outputs.notes }}
           files: |
             MannatHub.apk
             MannatEngineer.apk
