@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" 
+    android:layout_height="wrap_content"
+    android:background="#111115"
+    android:padding="20dp">
+
+    <LinearLayout 
+        android:layout_width="match_parent" 
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- 1. Work Order No. -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Work Order No." android:textSize="13sp" android:textColor="#A0A0AA"
+            android:layout_marginBottom="6dp" />
+        <EditText android:id="@+id/eWo" android:layout_width="match_parent"
+            android:layout_height="50dp" android:inputType="number"
+            android:background="@drawable/rd_bg_input" android:textColor="#FFFFFF"
+            android:paddingStart="16dp" android:paddingEnd="16dp" android:layout_marginBottom="16dp"/>
+
+        <!-- 2. Customer Name -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Customer Name" android:textSize="13sp" android:textColor="#A0A0AA"
+            android:layout_marginBottom="6dp" />
+        <EditText android:id="@+id/eName" android:layout_width="match_parent"
+            android:layout_height="50dp" android:inputType="textPersonName|textCapWords"
+            android:background="@drawable/rd_bg_input" android:textColor="#FFFFFF"
+            android:paddingStart="16dp" android:paddingEnd="16dp" android:layout_marginBottom="16dp"/>
+
+        <!-- 3. Father Name -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Father Name" android:textSize="13sp" android:textColor="#A0A0AA"
+            android:layout_marginBottom="6dp" />
+        <EditText android:id="@+id/eFather" android:layout_width="match_parent"
+            android:layout_height="50dp" android:inputType="textPersonName|textCapWords"
+            android:background="@drawable/rd_bg_input" android:textColor="#FFFFFF"
+            android:paddingStart="16dp" android:paddingEnd="16dp" android:layout_marginBottom="16dp"/>
+
+        <!-- 4. Village / Location -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Village / Location" android:textSize="13sp" android:textColor="#A0A0AA"
+            android:layout_marginBottom="6dp" />
+        <EditText android:id="@+id/eLoc" android:layout_width="match_parent"
+            android:layout_height="50dp" android:inputType="text|textCapWords"
+            android:background="@drawable/rd_bg_input" android:textColor="#FFFFFF"
+            android:paddingStart="16dp" android:paddingEnd="16dp" android:layout_marginBottom="16dp"/>
+
+        <!-- 5. Near By -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Near By" android:textSize="13sp" android:textColor="#A0A0AA"
+            android:layout_marginBottom="6dp" />
+        <EditText android:id="@+id/eNear" android:layout_width="match_parent"
+            android:layout_height="50dp" android:inputType="text|textCapWords"
+            android:background="@drawable/rd_bg_input" android:textColor="#FFFFFF"
+            android:paddingStart="16dp" android:paddingEnd="16dp" android:layout_marginBottom="16dp"/>
+
+        <!-- 6. Mobile Number -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Mobile Number" android:textSize="13sp" android:textColor="#A0A0AA"
+            android:layout_marginBottom="6dp" />
+        <EditText android:id="@+id/eMob" android:layout_width="match_parent"
+            android:layout_height="50dp" android:inputType="phone"
+            android:background="@drawable/rd_bg_input" android:textColor="#FFFFFF"
+            android:paddingStart="16dp" android:paddingEnd="16dp" android:layout_marginBottom="16dp"/>
+
+        <!-- 7. IDU Number -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="IDU Serial Number" android:textSize="13sp" android:textColor="#A0A0AA"
+            android:layout_marginBottom="6dp" />
+        <EditText android:id="@+id/eIdu" android:layout_width="match_parent"
+            android:layout_height="50dp" android:inputType="textCapCharacters"
+            android:background="@drawable/rd_bg_input" android:textColor="#FFFFFF"
+            android:paddingStart="16dp" android:paddingEnd="16dp" android:layout_marginBottom="16dp"/>
+
+        <!-- 8. STB Number -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="STB Serial Number" android:textSize="13sp" android:textColor="#A0A0AA"
+            android:layout_marginBottom="6dp" />
+        <EditText android:id="@+id/eStb" android:layout_width="match_parent"
+            android:layout_height="50dp" android:inputType="textCapCharacters"
+            android:background="@drawable/rd_bg_input" android:textColor="#FFFFFF"
+            android:paddingStart="16dp" android:paddingEnd="16dp" android:layout_marginBottom="16dp"/>
+
+        <!-- 9. ODU / C6 Number -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="ODU / C6 Number" android:textSize="13sp" android:textColor="#A0A0AA"
+            android:layout_marginBottom="6dp" />
+        <EditText android:id="@+id/eOdu" android:layout_width="match_parent"
+            android:layout_height="50dp" android:inputType="textCapCharacters"
+            android:background="@drawable/rd_bg_input" android:textColor="#FFFFFF"
+            android:paddingStart="16dp" android:paddingEnd="16dp" android:layout_marginBottom="16dp"/>
+
+        <!-- 10. Status Select -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Status" android:textSize="13sp" android:textColor="#A0A0AA"
+            android:layout_marginBottom="6dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="24dp">
+            <EditText android:id="@+id/eSt" android:layout_width="0dp"
+                android:layout_weight="1" android:layout_height="50dp"
+                android:inputType="text" android:background="@drawable/rd_bg_input"
+                android:textColor="#FFFFFF" android:paddingStart="16dp" android:paddingEnd="16dp" />
+            
+            <Button android:id="@+id/btnPreset" android:layout_width="wrap_content"
+                android:layout_height="50dp" android:layout_marginStart="10dp"
+                android:text="▼ Select" android:textAllCaps="false" android:textColor="#FFFFFF"
+                android:background="@drawable/rd_glass_button" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>

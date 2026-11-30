@@ -1,0 +1,627 @@
+package com.mannatcommunication.engineer;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import android.text.InputType;
+import android.text.TextUtils;
+import android.util.Base64;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
+
+import com.google.firebase.Timestamp;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.Query;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * HomeActivity:
+ * - Fixed, perfectly aligned Profile Card matching Main App (Square rounded photo with glowing ring)
+ * - Modern Camera / Gallery photo picker + interactive Square Crop + local storage + Firestore sync
+ * - Editable Profile dialog (Name, Mobile, Village, Card No.) with graceful Logout inside Profile section
+ * - Red Data + My Devices cards + "Updates" feed box below
+ */
+public class HomeActivity extends Activity {
+
+    private static final int REQ_CAMERA = 41, REQ_GALLERY = 42;
+
+    private LinearLayout body, updatesContainer;
+    private ImageView photo;
+    private TextView hello, where, mobileLine;
+    private SharedPreferences sp;
+    private Uri cameraUri;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        if (Cloud.uid() == null) { startActivity(new Intent(this, LoginActivity.class)); finish(); return; }
+        sp = getSharedPreferences("eng_profile", Context.MODE_PRIVATE);
+
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(Ui.BG);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(Ui.dp(this, 16), Ui.dp(this, 38), Ui.dp(this, 16), Ui.dp(this, 24));
+        sv.addView(root);
+
+        // ---------- Fixed Aligned Profile Card (Main App Style, Square Photo + Glowing Ring) ----------
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16));
+        GradientDrawable cardBg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFF1A1C34, 0xFF13152A});
+        cardBg.setCornerRadius(Ui.dp(this, 22));
+        cardBg.setStroke(Ui.dp(this, 2), 0xFF7B6CFF);
+        card.setBackground(cardBg);
+        card.setOnClickListener(v -> editProfile());
+
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+
+        // Square rounded photo with glowing gradient ring
+        FrameLayout ring = new FrameLayout(this);
+        int ringSize = Ui.dp(this, 78), picSize = Ui.dp(this, 68);
+        GradientDrawable ringBg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR, new int[]{0xFF6EC6FF, 0xFF8B6CFF});
+        ringBg.setCornerRadius(Ui.dp(this, 18));
+        ring.setBackground(ringBg);
+
+        photo = new ImageView(this);
+        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        GradientDrawable clipBg = Ui.round(this, 0xFF2A2D4A, 14);
+        photo.setBackground(clipBg);
+        photo.setClipToOutline(true);
+        photo.setImageBitmap(defaultAvatar());
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(picSize, picSize);
+        plp.gravity = Gravity.CENTER;
+        ring.addView(photo, plp);
+        photo.setOnClickListener(v -> choosePhoto());
+        top.addView(ring, Ui.lp(this, ringSize, ringSize, 0, 0, 14, 0));
+
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.VERTICAL);
+        TextView biz = Ui.text(this, "Mannat Communication", 18, 0xFF8B7CFF, true);
+        biz.setSingleLine(true);
+        biz.setEllipsize(TextUtils.TruncateAt.END);
+        brand.addView(biz);
+
+        where = Ui.text(this, formatWhere(sp.getString("village", "")), 13, Ui.MUTED, false);
+        where.setSingleLine(true);
+        where.setEllipsize(TextUtils.TruncateAt.END);
+        brand.addView(where, Ui.lp(this, -1, -2, 0, 3, 0, 0));
+
+        TextView editHint = Ui.text(this, "Tap card to edit profile", 11, 0xFF60A5FA, false);
+        brand.addView(editHint, Ui.lp(this, -2, -2, 0, 4, 0, 0));
+        top.addView(brand, new LinearLayout.LayoutParams(0, -2, 1f));
+        card.addView(top);
+
+        // Divider line inside card for clean alignment
+        View div = new View(this);
+        div.setBackgroundColor(0xFF2B2E4E);
+        card.addView(div, Ui.lp(this, -1, 1, 0, 14, 0, 12));
+
+        // Bottom row: Name (left aligned, singleLine) + Jio logo + Mobile (right aligned, singleLine)
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+
+        hello = Ui.text(this, sp.getString("name", "Engineer"), 17, Color.WHITE, true);
+        hello.setSingleLine(true);
+        hello.setEllipsize(TextUtils.TruncateAt.END);
+        bottom.addView(hello, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        ImageView jio = new ImageView(this);
+        jio.setImageResource(R.drawable.eng_jio_logo);
+        bottom.addView(jio, Ui.lp(this, Ui.dp(this, 28), Ui.dp(this, 28), 8, 0, 8, 0));
+
+        mobileLine = Ui.text(this, formatMobile(sp.getString("mobile", "")), 15, 0xFFE2E8F0, true);
+        mobileLine.setSingleLine(true);
+        mobileLine.setGravity(Gravity.END);
+        bottom.addView(mobileLine, new LinearLayout.LayoutParams(-2, -2));
+
+        card.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
+        root.addView(card);
+
+        loadLocalPhoto();
+
+        body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        root.addView(body, Ui.lp(this, -1, -2, 0, 16, 0, 0));
+
+        // ---------- Updates Feed Box in empty space below ----------
+        LinearLayout feedCard = new LinearLayout(this);
+        feedCard.setOrientation(LinearLayout.VERTICAL);
+        feedCard.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 14));
+        feedCard.setBackground(Ui.card(this, 0xFF3B82F6));
+
+        LinearLayout feedHead = new LinearLayout(this);
+        feedHead.setGravity(Gravity.CENTER_VERTICAL);
+        feedHead.addView(Ui.text(this, "📢  Updates", 17, Color.WHITE, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView refBtn = Ui.text(this, "↻ Refresh", 12, 0xFF60A5FA, true);
+        refBtn.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4));
+        refBtn.setOnClickListener(v -> loadUpdates());
+        feedHead.addView(refBtn);
+
+        TextView clrBtn = Ui.text(this, "🗑 Clear", 12, 0xFFFF6B6B, true);
+        clrBtn.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+        clrBtn.setOnClickListener(v -> clearUpdates());
+        feedHead.addView(clrBtn);
+        feedCard.addView(feedHead);
+
+        updatesContainer = new LinearLayout(this);
+        updatesContainer.setOrientation(LinearLayout.VERTICAL);
+        updatesContainer.addView(Ui.text(this, "Loading recent updates...", 13, Ui.MUTED, false),
+                Ui.lp(this, -2, -2, 0, 8, 0, 0));
+        feedCard.addView(updatesContainer, Ui.lp(this, -1, -2, 0, 8, 0, 0));
+
+        root.addView(feedCard, Ui.lp(this, -1, -2, 0, 16, 0, 0));
+        setContentView(sv);
+        AppUpdater.check(this, true);
+    }
+
+    private String formatWhere(String village) {
+        String v = (village == null || village.trim().isEmpty()) ? "Moonak" : village.trim();
+        return v + "  •  HSP RSN Records";
+    }
+
+    private String formatMobile(String mobile) {
+        String m = mobile == null ? "" : mobile.trim();
+        return m.isEmpty() ? "Add Mobile" : "M: " + m;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (Cloud.uid() == null) return;
+        load();
+    }
+
+    private void load() {
+        Cloud.col("engineers").document(Cloud.uid()).get().addOnSuccessListener(this::show)
+                .addOnFailureListener(e -> message("Could not check: " + e.getMessage(), true));
+    }
+
+    private void message(String m, boolean retry) {
+        body.removeAllViews();
+        TextView t = Ui.text(this, m, 15, 0xFFFFB74D, false);
+        t.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16));
+        t.setBackground(Ui.round(this, 0xFF3A2A10, 16));
+        body.addView(t);
+        if (retry) {
+            TextView again = Ui.button(this, "Check Again", 0xFF6B5CE7);
+            again.setOnClickListener(v -> load());
+            body.addView(again, Ui.lp(this, -1, -2, 0, 12, 0, 0));
+        }
+    }
+
+    private void show(DocumentSnapshot d) {
+        if (!d.exists()) {
+            message("Your profile was not found. Tap Profile card to Logout and create a new profile.", false);
+            return;
+        }
+        String name = nz(d.getString("name"));
+        String fatherName = nz(d.getString("fatherName"));
+        String village = nz(d.getString("village"));
+        String address = nz(d.getString("address"));
+        String mobile = nz(d.getString("mobile"));
+        String cardNo = nz(d.getString("cardNumber"));
+        String issueDate = nz(d.getString("issueDate"));
+        boolean isApproved = Boolean.TRUE.equals(d.getBoolean("approved"));
+        String email = nz(d.getString("email"));
+        if (email.isEmpty()) {
+            FirebaseUser fu = Cloud.auth().getCurrentUser();
+            if (fu != null && fu.getEmail() != null) email = fu.getEmail();
+        }
+        String photoB64 = d.getString("photoB64");
+        sp.edit()
+                .putString("name", name)
+                .putString("fatherName", fatherName)
+                .putString("village", village)
+                .putString("address", address)
+                .putString("mobile", mobile)
+                .putString("cardNumber", cardNo)
+                .putString("issueDate", issueDate)
+                .putBoolean("approved", isApproved)
+                .putString("email", email)
+                .apply();
+        hello.setText(name.isEmpty() ? "Engineer" : name);
+        where.setText(formatWhere(village));
+        mobileLine.setText(formatMobile(mobile));
+        if (photoB64 != null && !photoB64.isEmpty()) {
+            sp.edit().putString("photoB64", photoB64).apply();
+            setPhotoFromBase64(photoB64);
+        }
+        if (!Boolean.TRUE.equals(d.getBoolean("approved"))) {
+            message("⏳ Waiting for owner approval.\n\nRed Data and My Devices will open as soon as you are approved.", true);
+            return;
+        }
+        body.removeAllViews();
+        RedSync.get(this).start();
+        DevSync.pullIfEmpty(this);
+        body.addView(card("📖", "Red Data", "Village-wise customers • Status & Call", 0xFFFF3B6B, RedListActivity.class));
+        body.addView(card("📟", "My Devices", "Your IDU / STB / C6-ODU", 0xFF2ECC71, MyDevicesActivity.class),
+                Ui.lp(this, -1, -2, 0, 14, 0, 0));
+        int matchedCnt = MatchedWoActivity.countMatches(this);
+        String matchSub = matchedCnt > 0
+                ? matchedCnt + " devices matched in Red Data • Ready to close"
+                : "My Devices found in Red Data • Ready to close";
+        body.addView(card("✅", "WO Matched", matchSub, 0xFFF59E0B, MatchedWoActivity.class),
+                Ui.lp(this, -1, -2, 0, 14, 0, 0));
+        loadUpdates();
+    }
+
+    private void clearUpdates() {
+        sp.edit().putLong("updates_cleared_at", System.currentTimeMillis()).apply();
+        updatesContainer.removeAllViews();
+        updatesContainer.addView(Ui.text(this, "Updates cleared. Tap Refresh for new updates.", 13, Ui.MUTED, false));
+        Toast.makeText(this, "Updates साफ़ हो गए", Toast.LENGTH_SHORT).show();
+    }
+
+    private void loadUpdates() {
+        final long clearedAt = sp.getLong("updates_cleared_at", 0L);
+        Cloud.col("status").orderBy("ts", Query.Direction.DESCENDING).limit(8).get()
+                .addOnSuccessListener(snap -> {
+                    updatesContainer.removeAllViews();
+                    if (snap.isEmpty()) {
+                        updatesContainer.addView(Ui.text(this, "No recent updates yet.", 13, Ui.MUTED, false));
+                        return;
+                    }
+                    SimpleDateFormat f = new SimpleDateFormat("dd-MM HH:mm", Locale.US);
+                    for (DocumentSnapshot d : snap.getDocuments()) {
+                        String cname = nz(d.getString("cname"));
+                        String st = nz(d.getString("status"));
+                        String by = nz(d.getString("by"));
+                        Timestamp ts = d.getTimestamp("ts");
+                        String tStr = ts == null ? "" : f.format(ts.toDate());
+
+                        LinearLayout row = new LinearLayout(this);
+                        row.setOrientation(LinearLayout.VERTICAL);
+                        row.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+                        row.setBackground(Ui.round(this, 0xFF232542, 12));
+
+                        LinearLayout top = new LinearLayout(this);
+                        top.setGravity(Gravity.CENTER_VERTICAL);
+                        top.addView(Ui.text(this, cname.isEmpty() ? "Customer" : cname, 14, Color.WHITE, true),
+                                new LinearLayout.LayoutParams(0, -2, 1f));
+                        int sc = st.toLowerCase(Locale.ROOT).startsWith("done") ? 0xFF2ECC71
+                                : st.toLowerCase(Locale.ROOT).startsWith("pending") ? 0xFF3B82F6 : 0xFFFFA726;
+                        TextView pill = Ui.text(this, st, 11, Color.WHITE, true);
+                        pill.setPadding(Ui.dp(this, 8), Ui.dp(this, 2), Ui.dp(this, 8), Ui.dp(this, 2));
+                        pill.setBackground(Ui.round(this, sc, 8));
+                        top.addView(pill);
+                        row.addView(top);
+
+                        row.addView(Ui.text(this, (by.isEmpty() ? "Update" : by) + (tStr.isEmpty() ? "" : "  •  " + tStr),
+                                11, Ui.MUTED, false), Ui.lp(this, -2, -2, 0, 2, 0, 0));
+                        updatesContainer.addView(row, Ui.lp(this, -1, -2, 0, 0, 0, 6));
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    updatesContainer.removeAllViews();
+                    updatesContainer.addView(Ui.text(this, "Updates unavailable offline.", 13, Ui.MUTED, false));
+                });
+    }
+
+    private static String nz(String s) { return s == null ? "" : s; }
+
+    private View card(String emoji, String title, String sub, int color, final Class<?> target) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        c.setPadding(Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18));
+        c.setBackground(Ui.card(this, color));
+        TextView e = Ui.text(this, emoji, 32, Color.WHITE, false);
+        c.addView(e, Ui.lp(this, -2, -2, 0, 0, 14, 0));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(Ui.text(this, title, 20, Color.WHITE, true));
+        col.addView(Ui.text(this, sub, 12, Ui.MUTED, false));
+        c.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+        c.setOnClickListener(v -> startActivity(new Intent(this, target)));
+        return c;
+    }
+
+    // ---------- Edit Profile + Graceful Logout Inside Profile Section ----------
+    private void editProfile() {
+        ScrollView sv = new ScrollView(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), Ui.dp(this, 20), Ui.dp(this, 8));
+        sv.addView(box);
+
+        box.addView(Ui.text(this, "Full Name (नाम)", 12, Ui.MUTED, false));
+        final EditText eName = Ui.input(this, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        eName.setHint("Your name");
+        eName.setText(sp.getString("name", ""));
+        box.addView(eName, Ui.lp(this, -1, -2, 0, 4, 0, 10));
+
+        box.addView(Ui.text(this, "Father's Name (पिता का नाम)", 12, Ui.MUTED, false));
+        final EditText eFather = Ui.input(this, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        eFather.setHint("Father's name");
+        eFather.setText(sp.getString("fatherName", ""));
+        box.addView(eFather, Ui.lp(this, -1, -2, 0, 4, 0, 10));
+
+        box.addView(Ui.text(this, "Mobile Number (मोबाइल)", 12, Ui.MUTED, false));
+        final EditText eMobile = Ui.input(this, InputType.TYPE_CLASS_NUMBER);
+        eMobile.setHint("10-digit mobile");
+        eMobile.setText(sp.getString("mobile", ""));
+        box.addView(eMobile, Ui.lp(this, -1, -2, 0, 4, 0, 10));
+
+        box.addView(Ui.text(this, "Village / Area (गाँव)", 12, Ui.MUTED, false));
+        final EditText eVillage = Ui.input(this, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        eVillage.setHint("Village name");
+        eVillage.setText(sp.getString("village", ""));
+        box.addView(eVillage, Ui.lp(this, -1, -2, 0, 4, 0, 10));
+
+        box.addView(Ui.text(this, "Full Address (पूरा पता - ID कार्ड के लिए)", 12, Ui.MUTED, false));
+        final EditText eAddress = Ui.input(this, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        eAddress.setHint("House No., Village, Tehsil, District");
+        eAddress.setText(sp.getString("address", ""));
+        box.addView(eAddress, Ui.lp(this, -1, -2, 0, 4, 0, 10));
+
+        final String curCardNo = sp.getString("cardNumber", "");
+        final boolean isApproved = sp.getBoolean("approved", false);
+        box.addView(Ui.text(this, "Card Number: " + (curCardNo.isEmpty() ? "एडमिन अप्रूवल के बाद अपने आप बनेगा" : curCardNo),
+                13, curCardNo.isEmpty() ? 0xFFFFB74D : 0xFF2ECC71, true), Ui.lp(this, -2, -2, 0, 2, 0, 10));
+
+        String emailVal = sp.getString("email", "");
+        if (emailVal.isEmpty() && Cloud.auth().getCurrentUser() != null && Cloud.auth().getCurrentUser().getEmail() != null) {
+            emailVal = Cloud.auth().getCurrentUser().getEmail();
+        }
+        if (!emailVal.isEmpty()) {
+            box.addView(Ui.text(this, "Email: " + emailVal, 12, Ui.MUTED, false), Ui.lp(this, -2, -2, 0, 0, 0, 12));
+        }
+
+        TextView btnDownloadCard = null;
+        if (isApproved && !curCardNo.isEmpty()) {
+            btnDownloadCard = Ui.button(this, "🪪  Download ID Card", 0xFF16A34A);
+            box.addView(btnDownloadCard, Ui.lp(this, -1, -2, 0, 0, 0, 10));
+        }
+
+        TextView btnPhoto = Ui.button(this, "📷  Change Profile Photo", 0xFF3B82F6);
+        box.addView(btnPhoto, Ui.lp(this, -1, -2, 0, 0, 0, 10));
+
+        TextView btnLogout = Ui.button(this, "Logout Account", 0xFFB91C1C);
+        box.addView(btnLogout, Ui.lp(this, -1, -2, 0, 0, 0, 4));
+
+        final AlertDialog dlg = new AlertDialog.Builder(this)
+                .setTitle("Profile")
+                .setView(sv)
+                .setPositiveButton("Save", (d, w) -> saveProfile(
+                        eName.getText().toString().trim(),
+                        eFather.getText().toString().trim(),
+                        eMobile.getText().toString().trim(),
+                        eVillage.getText().toString().trim(),
+                        eAddress.getText().toString().trim()))
+                .setNegativeButton("Cancel", null)
+                .create();
+
+        if (btnDownloadCard != null) {
+            btnDownloadCard.setOnClickListener(v -> {
+                dlg.dismiss();
+                downloadIdCard();
+            });
+        }
+        btnPhoto.setOnClickListener(v -> {
+            dlg.dismiss();
+            choosePhoto();
+        });
+        btnLogout.setOnClickListener(v -> {
+            dlg.dismiss();
+            confirmLogout();
+        });
+        dlg.show();
+    }
+
+    private void confirmLogout() {
+        new AlertDialog.Builder(this)
+                .setTitle("Logout?")
+                .setMessage("Your local copy will be cleared from this phone. All cloud data stays safe.")
+                .setPositiveButton("Logout", (d, w) -> {
+                    RedSync.get(this).clear();
+                    getSharedPreferences("eng_dev", MODE_PRIVATE).edit().clear().apply();
+                    sp.edit().clear().apply();
+                    Cloud.auth().signOut();
+                    startActivity(new Intent(this, LoginActivity.class));
+                    finish();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void downloadIdCard() {
+        String name = sp.getString("name", "");
+        String father = sp.getString("fatherName", "");
+        String mobile = sp.getString("mobile", "");
+        String cardNo = sp.getString("cardNumber", "");
+        String address = sp.getString("address", "");
+        if (address.isEmpty()) address = sp.getString("village", "");
+        String issueDate = sp.getString("issueDate", "");
+
+        Bitmap photoBmp = null;
+        File localFile = new File(getFilesDir(), "eng_profile_photo.jpg");
+        if (localFile.exists()) {
+            photoBmp = BitmapFactory.decodeFile(localFile.getAbsolutePath());
+        } else {
+            String b64 = sp.getString("photoB64", null);
+            if (b64 != null && !b64.isEmpty()) {
+                try {
+                    byte[] raw = Base64.decode(b64, Base64.DEFAULT);
+                    photoBmp = BitmapFactory.decodeByteArray(raw, 0, raw.length);
+                } catch (Exception ignored) { }
+            }
+        }
+        try {
+            String saved = EngineerIdCardGenerator.generateAndSave(
+                    this, name, father, mobile, cardNo, address, issueDate, photoBmp);
+            Toast.makeText(this, "✅ ID Card सेव हो गया:\n" + saved, Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "ID Card सेव नहीं हो सका: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void saveProfile(String name, String fatherName, String mobile, String village, String address) {
+        if (name.isEmpty()) { Toast.makeText(this, "Name can't be empty", Toast.LENGTH_SHORT).show(); return; }
+        String email = sp.getString("email", "");
+        if (email.isEmpty() && Cloud.auth().getCurrentUser() != null && Cloud.auth().getCurrentUser().getEmail() != null) {
+            email = Cloud.auth().getCurrentUser().getEmail();
+        }
+        sp.edit()
+                .putString("name", name)
+                .putString("fatherName", fatherName)
+                .putString("mobile", mobile)
+                .putString("village", village)
+                .putString("address", address)
+                .putString("email", email)
+                .apply();
+        hello.setText(name);
+        where.setText(formatWhere(village));
+        mobileLine.setText(formatMobile(mobile));
+        Map<String, Object> m = new HashMap<>();
+        m.put("name", name);
+        m.put("fatherName", fatherName);
+        m.put("mobile", mobile);
+        m.put("village", village);
+        m.put("address", address);
+        if (!email.isEmpty()) m.put("email", email);
+        m.put("updatedAt", FieldValue.serverTimestamp());
+        Cloud.col("engineers").document(Cloud.uid()).set(m, com.google.firebase.firestore.SetOptions.merge())
+                .addOnSuccessListener(x -> Toast.makeText(this, "Profile saved", Toast.LENGTH_SHORT).show())
+                .addOnFailureListener(e -> Toast.makeText(this, "Could not save: " + e.getMessage(), Toast.LENGTH_LONG).show());
+    }
+
+    // ---------- Modern Square Photo Picker + Crop ----------
+    private void choosePhoto() {
+        PhotoCropDialog.showSourcePicker(this, this::openCamera, this::openGallery);
+    }
+
+    private void openCamera() {
+        try {
+            File f = File.createTempFile("eng_photo_", ".jpg", getCacheDir());
+            cameraUri = FileProvider.getUriForFile(this, "com.mannatcommunication.engineer.fileprovider", f);
+            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            i.putExtra(MediaStore.EXTRA_OUTPUT, cameraUri);
+            i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            if (i.resolveActivity(getPackageManager()) != null) startActivityForResult(i, REQ_CAMERA);
+            else Toast.makeText(this, "No camera app found", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Camera did not open: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void openGallery() {
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+        i.setType("image/*");
+        startActivityForResult(Intent.createChooser(i, "Select Photo"), REQ_GALLERY);
+    }
+
+    @Override
+    protected void onActivityResult(int reqCode, int resultCode, Intent data) {
+        super.onActivityResult(reqCode, resultCode, data);
+        if (resultCode != RESULT_OK) return;
+        try {
+            Bitmap bmp = null;
+            if (reqCode == REQ_CAMERA && cameraUri != null) {
+                try (InputStream in = getContentResolver().openInputStream(cameraUri)) {
+                    bmp = BitmapFactory.decodeStream(in);
+                }
+            } else if (reqCode == REQ_GALLERY && data != null && data.getData() != null) {
+                try (InputStream in = getContentResolver().openInputStream(data.getData())) {
+                    bmp = BitmapFactory.decodeStream(in);
+                }
+            }
+            if (bmp == null) return;
+            PhotoCropDialog.showCrop(this, bmp, cropped -> {
+                saveSquarePhoto(cropped);
+            });
+        } catch (Exception e) {
+            Toast.makeText(this, "Photo could not be loaded: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void saveSquarePhoto(Bitmap bmp) {
+        try {
+            File localFile = new File(getFilesDir(), "eng_profile_photo.jpg");
+            try (FileOutputStream fos = new FileOutputStream(localFile)) {
+                bmp.compress(Bitmap.CompressFormat.JPEG, 82, fos);
+            }
+            String b64 = toBase64(bmp);
+            sp.edit().putString("photoB64", b64).apply();
+            photo.setImageBitmap(bmp);
+            Map<String, Object> m = new HashMap<>();
+            m.put("photoB64", b64);
+            m.put("updatedAt", FieldValue.serverTimestamp());
+            Cloud.col("engineers").document(Cloud.uid()).set(m, com.google.firebase.firestore.SetOptions.merge())
+                    .addOnSuccessListener(x -> Toast.makeText(this, "Profile photo updated", Toast.LENGTH_SHORT).show())
+                    .addOnFailureListener(e -> Toast.makeText(this, "Photo sync failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+        } catch (Exception e) {
+            Toast.makeText(this, "Photo save failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void loadLocalPhoto() {
+        File localFile = new File(getFilesDir(), "eng_profile_photo.jpg");
+        if (localFile.exists()) {
+            Bitmap bmp = BitmapFactory.decodeFile(localFile.getAbsolutePath());
+            if (bmp != null) { photo.setImageBitmap(bmp); return; }
+        }
+        String b64 = sp.getString("photoB64", null);
+        if (b64 != null && !b64.isEmpty()) setPhotoFromBase64(b64);
+    }
+
+    private void setPhotoFromBase64(String b64) {
+        try {
+            byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+            Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            if (bmp != null) photo.setImageBitmap(bmp);
+        } catch (Exception ignored) { }
+    }
+
+    private Bitmap defaultAvatar() {
+        Bitmap bmp = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        c.drawColor(0xFF2D304D);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(Color.WHITE);
+        p.setTextSize(130);
+        p.setTextAlign(Paint.Align.CENTER);
+        c.drawText("👤", 150, 195, p);
+        return bmp;
+    }
+
+    private String toBase64(Bitmap bmp) {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        bmp.compress(Bitmap.CompressFormat.JPEG, 72, bos);
+        return Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
+    }
+}

@@ -1,0 +1,66 @@
+package com.mannatcommunication.engineer;
+
+import android.content.Context;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/** छोटे-छोटे दिखावट वाले सहायक (सब स्क्रीन कोड से बनती हैं) */
+final class Ui {
+    private Ui() { }
+
+    static final int BG = 0xFF0F1020, CARD = 0xFF1B1C30, LINE = 0xFF3A3D5C, MUTED = 0xFF9A9CB5, ACCENT = 0xFF7B6CFF;
+
+    static int dp(Context c, float v) { return (int) (v * c.getResources().getDisplayMetrics().density + 0.5f); }
+
+    static GradientDrawable round(Context c, int fill, float radiusDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill);
+        g.setCornerRadius(dp(c, radiusDp));
+        return g;
+    }
+
+    static GradientDrawable card(Context c, int accent) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF1B1C30, 0xFF15162A});
+        g.setCornerRadius(dp(c, 20));
+        g.setStroke(dp(c, 2), (accent & 0x00FFFFFF) | 0x99000000);
+        return g;
+    }
+
+    static TextView text(Context c, String t, float sp, int color, boolean bold) {
+        TextView v = new TextView(c);
+        v.setText(t);
+        v.setTextSize(sp);
+        v.setTextColor(color);
+        if (bold) v.setTypeface(null, Typeface.BOLD);
+        return v;
+    }
+
+    static TextView button(Context c, String t, int bg) {
+        TextView v = text(c, t, 16, 0xFFFFFFFF, true);
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(dp(c, 14), dp(c, 14), dp(c, 14), dp(c, 14));
+        v.setBackground(round(c, bg, 16));
+        return v;
+    }
+
+    static EditText input(Context c, int inputType) {
+        EditText e = new EditText(c);
+        e.setInputType(inputType);
+        e.setSingleLine(true);
+        e.setTextColor(0xFFFFFFFF);
+        e.setTextSize(16);
+        e.setBackground(round(c, 0xFF242636, 14));
+        e.setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
+        return e;
+    }
+
+    static LinearLayout.LayoutParams lp(Context c, int w, int h, int l, int t, int r, int b) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
+        p.setMargins(dp(c, l), dp(c, t), dp(c, r), dp(c, b));
+        return p;
+    }
+}

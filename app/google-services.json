@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "802906268755",
+    "project_id": "mannathub-ed88b",
+    "storage_bucket": "mannathub-ed88b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:802906268755:android:f2c0e5360782b424df12a6",
+        "android_client_info": {
+          "package_name": "com.mannatcommunication.hub"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC2xt8m6LIM5NYDklXMtVYeFGB1OnjP4PA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

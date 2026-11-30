@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ad_hsp_sheet_bg">#17171F</color>
+    <color name="ad_hsp_card">#22222E</color>
+    <color name="ad_hsp_stroke">#34344A</color>
+    <color name="ad_hsp_purple">#6C5DF5</color>
+    <color name="ad_hsp_purple_dark">#2F2A66</color>
+    <color name="ad_hsp_text">#FFFFFF</color>
+    <color name="ad_hsp_text_dim">#A6A6B8</color>
+    <color name="ad_hsp_green">#22C55E</color>
+    <color name="ad_hsp_orange">#F59E0B</color>
+    <color name="ad_hsp_blue">#38BDF8</color>
+    <color name="ad_hsp_red">#EF4444</color>
+    <color name="ad_hsp_icon_bg">#FFFFFF</color>
+</resources>

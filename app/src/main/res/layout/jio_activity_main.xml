@@ -1,0 +1,521 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/jio_background">
+
+    <!-- ================= होम स्क्रीन: हेडर + सर्च + गिनती/Message/Send all + लिस्ट (नीचे खींचो = स्कैनर) ================= -->
+    <ScrollView
+        android:id="@+id/homeScroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/imgOwner"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
+                    android:contentDescription="Owner photo"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/jio_owner_portrait" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Mannat Communication"
+                        android:textColor="@color/jio_purple"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Jio AirFiber Customer Records"
+                        android:textColor="@color/jio_text_secondary"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Tarsem ji"
+                    android:textColor="@color/jio_text_primary"
+                    android:textSize="16sp" />
+
+                <ImageView
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:contentDescription="Jio logo"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/jio_jio_logo" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="end"
+                    android:text="M: 9988863580"
+                    android:textColor="@color/jio_text_primary"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <!-- ऐक्सेसिबिलिटी बंद हो तो चेतावनी (कोड में दिखती/छिपती है) -->
+            <TextView
+                android:id="@+id/tvAccessWarn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:padding="12dp"
+                android:text="⚠ ऐक्सेसिबिलिटी बंद है — ऑटो-सेंड के मैसेज नहीं जाएँगे। चालू करने के लिए यहाँ दबाएँ"
+                android:textColor="#FFB4B4"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <!-- 1) सर्च: नाम / मोबाइल / लोकेशन / सीरियल (दो बार दबाओ = डिवाइस स्कैन करके कस्टमर देखो) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:background="@drawable/hub_search_bg"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="4dp"
+                    android:text="🔍"
+                    android:textSize="20sp" />
+
+                <com.mannatcommunication.hub.SearchEditText
+                    android:id="@+id/etSearch"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:inputType="text"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="16dp"
+                    android:singleLine="true"
+                    android:textColor="@color/jio_text_primary"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvCount"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="@color/jio_text_secondary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tvMsgEdit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Message"
+                    android:padding="8dp"
+                    android:text="✏ Message"
+                    android:textColor="#8B7FFF"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tvSendAll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Send all"
+                    android:padding="8dp"
+                    android:text="📨 Send all (0)"
+                    android:textColor="#8B7FFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- 3) सारे कस्टमर की लिस्ट -->
+            <LinearLayout
+                android:id="@+id/homeRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- ================= प्रोफ़ाइल / फ़ॉर्म स्क्रीन (नया या एडिट) ================= -->
+    <ScrollView
+        android:id="@+id/formScroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/jio_background"
+        android:fillViewport="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btnBack"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:contentDescription="Back"
+                    android:gravity="center"
+                    android:text="←"
+                    android:textColor="@color/jio_text_primary"
+                    android:textSize="26sp" />
+
+                <TextView
+                    android:id="@+id/tvFormTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="New Customer"
+                    android:textColor="@color/jio_purple"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- कस्टमर की फ़ोटो: दबाओ तो कैमरा खुलेगा -->
+            <FrameLayout
+                android:id="@+id/photoBox"
+                android:layout_width="120dp"
+                android:layout_height="160dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="12dp"
+                android:contentDescription="Customer photo">
+
+                <TextView
+                    android:id="@+id/tvPhotoHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:text="📷\nPhoto"
+                    android:textColor="@color/jio_text_primary"
+                    android:textSize="16sp" />
+
+                <ImageView
+                    android:id="@+id/imgCustomerPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop" />
+            </FrameLayout>
+
+            <EditText
+                android:id="@+id/etCustomerName"
+                android:layout_width="match_parent"
+                android:layout_height="58dp"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/jio_edittext_border"
+                android:hint="Customer Name"
+                android:inputType="textCapWords"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:singleLine="true"
+                android:textColor="@color/jio_text_primary"
+                android:textColorHint="@color/jio_text_secondary"
+                android:textSize="17sp" />
+
+            <EditText
+                android:id="@+id/etFatherName"
+                android:layout_width="match_parent"
+                android:layout_height="58dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/jio_edittext_border"
+                android:hint="Father Name"
+                android:inputType="textCapWords"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:singleLine="true"
+                android:textColor="@color/jio_text_primary"
+                android:textColorHint="@color/jio_text_secondary"
+                android:textSize="17sp" />
+
+            <EditText
+                android:id="@+id/etMobileNumber"
+                android:layout_width="match_parent"
+                android:layout_height="58dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/jio_edittext_border"
+                android:hint="Mobile Number (optional)"
+                android:inputType="phone"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:singleLine="true"
+                android:textColor="@color/jio_text_primary"
+                android:textColorHint="@color/jio_text_secondary"
+                android:textSize="17sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="58dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/jio_edittext_border"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/etLocation"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="Location"
+                    android:inputType="textCapSentences"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="8dp"
+                    android:singleLine="true"
+                    android:textColor="@color/jio_text_primary"
+                    android:textColorHint="@color/jio_text_secondary"
+                    android:textSize="17sp" />
+
+                <TextView
+                    android:id="@+id/btnPickLocation"
+                    android:layout_width="56dp"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Pick location on map"
+                    android:gravity="center"
+                    android:text="🗺️"
+                    android:textSize="24sp" />
+            </LinearLayout>
+
+            <EditText
+                android:id="@+id/etAddress"
+                android:layout_width="match_parent"
+                android:layout_height="58dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/jio_edittext_border"
+                android:hint="Full Address"
+                android:inputType="textCapSentences"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:singleLine="true"
+                android:textColor="@color/jio_text_primary"
+                android:textColorHint="@color/jio_text_secondary"
+                android:textSize="17sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="58dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/jio_edittext_border"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/etStartDate"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="Connection Date (DD-MM-YYYY)"
+                    android:inputType="datetime"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="8dp"
+                    android:singleLine="true"
+                    android:textColor="@color/jio_text_primary"
+                    android:textColorHint="@color/jio_text_secondary"
+                    android:textSize="17sp" />
+
+                <TextView
+                    android:id="@+id/btnPickDate"
+                    android:layout_width="56dp"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Pick date"
+                    android:gravity="center"
+                    android:text="📅"
+                    android:textSize="24sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnScanDevice"
+                android:layout_width="match_parent"
+                android:layout_height="58dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/jio_edittext_border"
+                android:contentDescription="Scan device"
+                android:gravity="center"
+                android:text="📷  Scan device (ODU / IDU / STB)"
+                android:textColor="@color/jio_text_primary"
+                android:textSize="16sp" />
+
+            <LinearLayout
+                android:id="@+id/rowOdu"
+                android:layout_width="match_parent"
+                android:layout_height="58dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/jio_edittext_border"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="60dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="ODU"
+                    android:textColor="@color/jio_purple"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/etOduSerial"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="ODU Serial"
+                    android:inputType="textCapCharacters"
+                    android:singleLine="true"
+                    android:textColor="@color/jio_text_primary"
+                    android:textColorHint="@color/jio_text_secondary"
+                    android:textSize="17sp" />
+
+                <TextView
+                    android:id="@+id/clrOdu"
+                    android:layout_width="48dp"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Remove"
+                    android:gravity="center"
+                    android:text="✕"
+                    android:textColor="@color/jio_text_secondary"
+                    android:textSize="18sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/rowIdu"
+                android:layout_width="match_parent"
+                android:layout_height="58dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/jio_edittext_border"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="60dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="IDU"
+                    android:textColor="@color/jio_purple"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/etIduSerial"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="IDU Serial"
+                    android:inputType="textCapCharacters"
+                    android:singleLine="true"
+                    android:textColor="@color/jio_text_primary"
+                    android:textColorHint="@color/jio_text_secondary"
+                    android:textSize="17sp" />
+
+                <TextView
+                    android:id="@+id/clrIdu"
+                    android:layout_width="48dp"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Remove"
+                    android:gravity="center"
+                    android:text="✕"
+                    android:textColor="@color/jio_text_secondary"
+                    android:textSize="18sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/rowStb"
+                android:layout_width="match_parent"
+                android:layout_height="58dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/jio_edittext_border"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="60dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="STB"
+                    android:textColor="@color/jio_purple"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/etStbSerial"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="STB Serial"
+                    android:inputType="textCapCharacters"
+                    android:singleLine="true"
+                    android:textColor="@color/jio_text_primary"
+                    android:textColorHint="@color/jio_text_secondary"
+                    android:textSize="17sp" />
+
+                <TextView
+                    android:id="@+id/clrStb"
+                    android:layout_width="48dp"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Remove"
+                    android:gravity="center"
+                    android:text="✕"
+                    android:textColor="@color/jio_text_secondary"
+                    android:textSize="18sp" />
+            </LinearLayout>
+
+
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

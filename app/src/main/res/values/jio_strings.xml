@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jio_app_name">Jio Customers</string>
+    <string name="jio_accessibility_desc">सिर्फ़ तब WhatsApp का "भेजें" बटन दबाता है जब आप Red Data या Jio स्क्रीन से कस्टमर को मैसेज भेजते हैं। यह और कुछ नहीं पढ़ता या दबाता।</string>
+</resources>

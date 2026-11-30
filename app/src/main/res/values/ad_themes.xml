@@ -1,0 +1,12 @@
+<resources>
+    <style name="ad_Theme.AllDevices" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="colorPrimary">@color/ad_accent</item>
+        <item name="colorPrimaryVariant">#1D4ED8</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">@color/ad_accent</item>
+        <item name="android:windowBackground">@color/ad_bg</item>
+        <item name="android:statusBarColor">#131318</item>
+        <item name="android:navigationBarColor">@color/ad_bg</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>
