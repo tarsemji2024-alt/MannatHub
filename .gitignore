@@ -3,6 +3,9 @@ build/
 app/build/
 engineer/build/
 local.properties
-*.apk
 *.iml
 .idea/
+.DS_Store
+*:Zone.Identifier
+*.jks
+*.keystore

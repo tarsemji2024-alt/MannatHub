@@ -10,7 +10,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="Mannat Engineer"
+        android:label="Jio Engineer"
         android:icon="@drawable/engineer_launcher"
         android:roundIcon="@drawable/engineer_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar">

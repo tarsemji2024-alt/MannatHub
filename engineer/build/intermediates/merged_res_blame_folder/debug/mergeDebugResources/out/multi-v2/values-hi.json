@@ -4,7 +4,7 @@
             "outputFile": "com.mannatcommunication.engineer-mergeDebugResources-24:/values-hi/values-hi.xml",
             "map": [
                 {
-                    "source": "/home/minu/.gradle/caches/transforms-4/c7f63017b54af2ffddf87557f02bacd7/transformed/browser-1.4.0/res/values-hi/values-hi.xml",
+                    "source": "/home/minu/.gradle/caches/8.14.6/transforms/f61ae79f0d1680e46156c123684150f3/transformed/browser-1.4.0/res/values-hi/values-hi.xml",
                     "from": {
                         "startLines": "2,3,4,5",
                         "startColumns": "4,4,4,4",
@@ -21,7 +21,7 @@
                     }
                 },
                 {
-                    "source": "/home/minu/.gradle/caches/transforms-4/efdb01fdc04113b6ecfbd60c2436694a/transformed/credentials-1.2.0-rc01/res/values-hi/values-hi.xml",
+                    "source": "/home/minu/.gradle/caches/8.14.6/transforms/47160c221f2035d29d2d35d9f1de3e62/transformed/credentials-1.2.0-rc01/res/values-hi/values-hi.xml",
                     "from": {
                         "startLines": "2,3",
                         "startColumns": "4,4",
@@ -31,24 +31,24 @@
                     }
                 },
                 {
-                    "source": "/home/minu/.gradle/caches/transforms-4/2c75fdf93a72155c1c4745ad79c19d43/transformed/play-services-basement-18.4.0/res/values-hi/values.xml",
+                    "source": "/home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/res/values-hi/values-hi.xml",
                     "from": {
-                        "startLines": "4",
-                        "startColumns": "0",
-                        "startOffsets": "195",
-                        "endColumns": "141",
-                        "endOffsets": "336"
+                        "startLines": "2,3,4,5,6,7,8,9",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,153,256,361,462,575,681,808",
+                        "endColumns": "97,102,104,100,112,105,126,100",
+                        "endOffsets": "148,251,356,457,570,676,803,904"
                     },
                     "to": {
-                        "startLines": "19",
-                        "startColumns": "4",
-                        "startOffsets": "2042",
-                        "endColumns": "145",
-                        "endOffsets": "2183"
+                        "startLines": "4,5,6,7,8,9,10,33",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "278,376,479,584,685,798,904,3685",
+                        "endColumns": "97,102,104,100,112,105,126,100",
+                        "endOffsets": "371,474,579,680,793,899,1026,3781"
                     }
                 },
                 {
-                    "source": "/home/minu/.gradle/caches/transforms-4/00dcf5594724a5156342a1556806107c/transformed/play-services-base-18.5.0/res/values-hi/values.xml",
+                    "source": "/home/minu/.gradle/caches/8.14.6/transforms/73729f9071c619179329c02077aef0f5/transformed/play-services-base-18.5.0/res/values-hi/values.xml",
                     "from": {
                         "startLines": "4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20",
                         "startColumns": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0",
@@ -65,20 +65,20 @@
                     }
                 },
                 {
-                    "source": "/home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/res/values-hi/values-hi.xml",
+                    "source": "/home/minu/.gradle/caches/8.14.6/transforms/b2475fcfa37a8ed513f3c3078bfe445c/transformed/play-services-basement-18.4.0/res/values-hi/values.xml",
                     "from": {
-                        "startLines": "2,3,4,5,6,7,8,9",
-                        "startColumns": "4,4,4,4,4,4,4,4",
-                        "startOffsets": "55,153,256,361,462,575,681,808",
-                        "endColumns": "97,102,104,100,112,105,126,100",
-                        "endOffsets": "148,251,356,457,570,676,803,904"
+                        "startLines": "4",
+                        "startColumns": "0",
+                        "startOffsets": "195",
+                        "endColumns": "141",
+                        "endOffsets": "336"
                     },
                     "to": {
-                        "startLines": "4,5,6,7,8,9,10,33",
-                        "startColumns": "4,4,4,4,4,4,4,4",
-                        "startOffsets": "278,376,479,584,685,798,904,3685",
-                        "endColumns": "97,102,104,100,112,105,126,100",
-                        "endOffsets": "371,474,579,680,793,899,1026,3781"
+                        "startLines": "19",
+                        "startColumns": "4",
+                        "startOffsets": "2042",
+                        "endColumns": "145",
+                        "endOffsets": "2183"
                     }
                 }
             ]

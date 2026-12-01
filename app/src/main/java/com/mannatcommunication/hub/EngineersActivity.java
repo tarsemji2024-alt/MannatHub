@@ -58,6 +58,7 @@ public class EngineersActivity extends Activity {
     private static final class Eng {
         String uid = "", name = "", fatherName = "", village = "", address = "", mobile = "", email = "", cardNo = "", issueDate = "", photoB64 = "";
         boolean approved;
+        boolean reapprovalRequested;
     }
 
     private static final class CallEntry {
@@ -179,6 +180,7 @@ public class EngineersActivity extends Activity {
                 e.issueDate = nz(d.getString("issueDate"));
                 e.photoB64 = nz(d.getString("photoB64"));
                 e.approved = Boolean.TRUE.equals(d.getBoolean("approved"));
+                    e.reapprovalRequested = Boolean.TRUE.equals(d.getBoolean("reapprovalRequested"));
                 engs.add(e);
             }
             loading = false;
@@ -329,6 +331,12 @@ public class EngineersActivity extends Activity {
             box.setBackground(card(0xFFFFB020));
             box.addView(text("⏳ " + e.name, 18, Color.WHITE, true));
             box.addView(text(e.village + (e.mobile.isEmpty() ? "" : "  •  " + e.mobile) + "  •  Waiting approval", 13, 0xFFFFB74D, false));
+            if (e.reapprovalRequested) {
+                TextView reqBadge = text("🔔 Request approval again", 12, Color.WHITE, true);
+                reqBadge.setPadding(dp(10), dp(4), dp(10), dp(4));
+                reqBadge.setBackground(round(0xFFE65100, 10));
+                box.addView(reqBadge, lp(-2, -2, 0, 6, 0, 0));
+            }
             LinearLayout acts = new LinearLayout(this);
             TextView ok = text("✔ Approve", 15, Color.WHITE, true);
             ok.setGravity(Gravity.CENTER);
@@ -375,18 +383,22 @@ public class EngineersActivity extends Activity {
             row.setPadding(dp(14), dp(14), dp(14), dp(14));
             row.setBackground(card(0xFF5B6BC0));
 
-            // Square rounded profile photo
+            // Bordered square rounded profile photo
+            android.widget.FrameLayout ring = new android.widget.FrameLayout(this);
+            GradientDrawable ringBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF00D4FF, 0xFF7B6CFF, 0xFFEC4899});
+            ringBg.setCornerRadius(dp(14));
+            ring.setBackground(ringBg);
+            ring.setPadding(dp(2), dp(2), dp(2), dp(2));
             ImageView iv = new ImageView(this);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            GradientDrawable imgBg = round(0xFF2D3250, 12);
-            imgBg.setStroke(dp(2), 0xFF7B6CFF);
-            iv.setBackground(imgBg);
+            iv.setBackground(round(0xFF2D3250, 12));
             iv.setClipToOutline(true);
             Bitmap bmp = decodePhoto(e.photoB64);
             if (bmp != null) iv.setImageBitmap(bmp);
-            else iv.setImageResource(R.drawable.ad_owner_photo);
+            else iv.setImageBitmap(defaultEngAvatar(e.name));
             iv.setOnClickListener(v -> showEngineerProfileCard(e));
-            row.addView(iv, lp(dp(56), dp(56), 0, 0, 12, 0));
+            ring.addView(iv, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            row.addView(ring, lp(dp(60), dp(60), 0, 0, 12, 0));
 
             LinearLayout info = new LinearLayout(this);
             info.setOrientation(LinearLayout.VERTICAL);
@@ -425,16 +437,20 @@ public class EngineersActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
 
+        android.widget.FrameLayout ring = new android.widget.FrameLayout(this);
+        GradientDrawable ringBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF00D4FF, 0xFF6366F1, 0xFFEC4899});
+        ringBg.setCornerRadius(dp(18));
+        ring.setBackground(ringBg);
+        ring.setPadding(dp(3), dp(3), dp(3), dp(3));
         ImageView iv = new ImageView(this);
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        GradientDrawable imgBg = round(0xFF2D3250, 16);
-        imgBg.setStroke(dp(2), 0xFF6EC6FF);
-        iv.setBackground(imgBg);
+        iv.setBackground(round(0xFF2D3250, 15));
         iv.setClipToOutline(true);
         Bitmap bmp = decodePhoto(e.photoB64);
         if (bmp != null) iv.setImageBitmap(bmp);
-        else iv.setImageResource(R.drawable.ad_owner_photo);
-        header.addView(iv, lp(dp(84), dp(84), 0, 0, 16, 0));
+        else iv.setImageBitmap(defaultEngAvatar(e.name));
+        ring.addView(iv, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        header.addView(ring, lp(dp(90), dp(90), 0, 0, 16, 0));
 
         LinearLayout headCol = new LinearLayout(this);
         headCol.setOrientation(LinearLayout.VERTICAL);
@@ -863,6 +879,7 @@ public class EngineersActivity extends Activity {
         }
         java.util.Map<String, Object> upd = new java.util.HashMap<>();
         upd.put("approved", true);
+        upd.put("reapprovalRequested", false);
         String cardNo = e.cardNo == null ? "" : e.cardNo.trim();
         if (cardNo.isEmpty()) {
             cardNo = nextAutoCardNumber();
@@ -986,5 +1003,23 @@ public class EngineersActivity extends Activity {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
+    }
+
+    private Bitmap defaultEngAvatar(String name) {
+        int s = 160;
+        Bitmap bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(bmp);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        p.setColor(0xFF2D3250);
+        c.drawRect(0, 0, s, s, p);
+        p.setColor(0xFF8B9DFF);
+        p.setTextSize(68f);
+        p.setTextAlign(android.graphics.Paint.Align.CENTER);
+        p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        String ch = (name != null && !name.trim().isEmpty()) ? name.trim().substring(0, 1).toUpperCase() : "E";
+        android.graphics.Paint.FontMetrics fm = p.getFontMetrics();
+        float y = s / 2f - (fm.ascent + fm.descent) / 2f;
+        c.drawText(ch, s / 2f, y, p);
+        return bmp;
     }
 }

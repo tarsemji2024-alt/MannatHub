@@ -1,6 +1,6 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0",
+  "versionCode": 3,
+  "versionName": "3.0",
   "apkUrl": "https://github.com/tarsemji2024-alt/MannatHub/releases/latest/download/MannatHub.apk",
   "releaseNotes": "ऑटो कार्ड नंबर, इंजीनियर प्रोफ़ाइल में Approve/Unapprove बटन और ऑटो-अपडेट जोड़ा गया।",
   "forceUpdate": false

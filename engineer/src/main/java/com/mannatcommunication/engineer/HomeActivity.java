@@ -202,6 +202,7 @@ public class HomeActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        AppUpdater.onResume(this);
         if (Cloud.uid() == null) return;
         load();
     }
@@ -263,6 +264,16 @@ public class HomeActivity extends Activity {
         }
         if (!Boolean.TRUE.equals(d.getBoolean("approved"))) {
             message("⏳ Waiting for owner approval.\n\nRed Data and My Devices will open as soon as you are approved.", true);
+            TextView reqBtn = Ui.button(this, "🔄  Request approval again", 0xFFE65100);
+            reqBtn.setOnClickListener(v -> {
+                java.util.Map<String, Object> m = new java.util.HashMap<>();
+                m.put("reapprovalRequested", true);
+                m.put("reapprovalRequestedAt", System.currentTimeMillis());
+                Cloud.col("engineers").document(Cloud.uid()).set(m, com.google.firebase.firestore.SetOptions.merge())
+                        .addOnSuccessListener(x -> Toast.makeText(this, "✅ Approval request sent to owner!", Toast.LENGTH_LONG).show())
+                        .addOnFailureListener(e -> Toast.makeText(this, "Request failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            });
+            body.addView(reqBtn, Ui.lp(this, -1, -2, 0, 14, 0, 0));
             return;
         }
         body.removeAllViews();
@@ -411,6 +422,9 @@ public class HomeActivity extends Activity {
         TextView btnPhoto = Ui.button(this, "📷  Change Profile Photo", 0xFF3B82F6);
         box.addView(btnPhoto, Ui.lp(this, -1, -2, 0, 0, 0, 10));
 
+        TextView btnUpdate = Ui.button(this, "🔄  Check for Update", 0xFF7C3AED);
+        box.addView(btnUpdate, Ui.lp(this, -1, -2, 0, 0, 0, 10));
+
         TextView btnLogout = Ui.button(this, "Logout Account", 0xFFB91C1C);
         box.addView(btnLogout, Ui.lp(this, -1, -2, 0, 0, 0, 4));
 
@@ -435,6 +449,10 @@ public class HomeActivity extends Activity {
         btnPhoto.setOnClickListener(v -> {
             dlg.dismiss();
             choosePhoto();
+        });
+        btnUpdate.setOnClickListener(v -> {
+            dlg.dismiss();
+            AppUpdater.check(this, true);
         });
         btnLogout.setOnClickListener(v -> {
             dlg.dismiss();

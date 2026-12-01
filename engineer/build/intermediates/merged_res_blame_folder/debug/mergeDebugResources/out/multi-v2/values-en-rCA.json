@@ -4,7 +4,7 @@
             "outputFile": "com.mannatcommunication.engineer-mergeDebugResources-24:/values-en-rCA/values-en-rCA.xml",
             "map": [
                 {
-                    "source": "/home/minu/.gradle/caches/transforms-4/c7f63017b54af2ffddf87557f02bacd7/transformed/browser-1.4.0/res/values-en-rCA/values-en-rCA.xml",
+                    "source": "/home/minu/.gradle/caches/8.14.6/transforms/f61ae79f0d1680e46156c123684150f3/transformed/browser-1.4.0/res/values-en-rCA/values-en-rCA.xml",
                     "from": {
                         "startLines": "2,3,4,5",
                         "startColumns": "4,4,4,4",
@@ -21,7 +21,7 @@
                     }
                 },
                 {
-                    "source": "/home/minu/.gradle/caches/transforms-4/efdb01fdc04113b6ecfbd60c2436694a/transformed/credentials-1.2.0-rc01/res/values-en-rCA/values-en-rCA.xml",
+                    "source": "/home/minu/.gradle/caches/8.14.6/transforms/47160c221f2035d29d2d35d9f1de3e62/transformed/credentials-1.2.0-rc01/res/values-en-rCA/values-en-rCA.xml",
                     "from": {
                         "startLines": "2,3",
                         "startColumns": "4,4",
@@ -31,7 +31,7 @@
                     }
                 },
                 {
-                    "source": "/home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/res/values-en-rCA/values-en-rCA.xml",
+                    "source": "/home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/res/values-en-rCA/values-en-rCA.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9",
                         "startColumns": "4,4,4,4,4,4,4,4",

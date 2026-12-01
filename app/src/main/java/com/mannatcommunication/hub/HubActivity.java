@@ -280,6 +280,7 @@ public class HubActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        AppUpdater.onResume(this);
         WhatsAppSendService.appVisible = false;
         tvAccess.setVisibility(WhatsAppSendService.isEnabled(this) ? View.GONE : View.VISIBLE);
         if (searchGestures != null) searchGestures.reset();       // दूसरी स्क्रीन से लौटे: फिर एक टैप = स्कैनर
@@ -430,6 +431,18 @@ public class HubActivity extends Activity {
             btnSync.setBackground(round(0xFF3B82F6, 14));
             box.addView(btnSync, lp(-1, -2, 0, 0, 0, 12));
 
+            TextView btnBackup = text("💾  Backup Data", 16, Color.WHITE, true);
+            btnBackup.setGravity(Gravity.CENTER);
+            btnBackup.setPadding(dp(16), dp(14), dp(16), dp(14));
+            btnBackup.setBackground(round(0xFF16A34A, 14));
+            box.addView(btnBackup, lp(-1, -2, 0, 0, 0, 12));
+
+            TextView btnUpdate = text("🔄  Check for Update", 16, Color.WHITE, true);
+            btnUpdate.setGravity(Gravity.CENTER);
+            btnUpdate.setPadding(dp(16), dp(14), dp(16), dp(14));
+            btnUpdate.setBackground(round(0xFF7C3AED, 14));
+            box.addView(btnUpdate, lp(-1, -2, 0, 0, 0, 12));
+
             TextView btnLogout = text("Logout", 16, Color.WHITE, true);
             btnLogout.setGravity(Gravity.CENTER);
             btnLogout.setPadding(dp(16), dp(14), dp(16), dp(14));
@@ -437,13 +450,21 @@ public class HubActivity extends Activity {
             box.addView(btnLogout, lp(-1, -2, 0, 0, 0, 0));
 
             final AlertDialog dlg = new AlertDialog.Builder(this)
-                    .setTitle("Account")
+                    .setTitle("Profile & Settings")
                     .setView(box)
                     .create();
             btnSync.setOnClickListener(v -> {
                 dlg.dismiss();
                 sm.syncNow();
                 Toast.makeText(this, "Syncing data...", Toast.LENGTH_SHORT).show();
+            });
+            btnBackup.setOnClickListener(v -> {
+                dlg.dismiss();
+                fullBackupMenu();
+            });
+            btnUpdate.setOnClickListener(v -> {
+                dlg.dismiss();
+                AppUpdater.check(this, true);
             });
             btnLogout.setOnClickListener(v -> {
                 dlg.dismiss();

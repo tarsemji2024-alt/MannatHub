@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.mannatcommunication.engineer"
-    android:versionCode="1"
-    android:versionName="1.0" >
+    android:versionCode="3"
+    android:versionName="3.0" >
 
     <uses-sdk
         android:minSdkVersion="23"
@@ -32,7 +32,7 @@
         android:debuggable="true"
         android:extractNativeLibs="false"
         android:icon="@drawable/engineer_launcher"
-        android:label="Mannat Engineer"
+        android:label="Jio Engineer"
         android:roundIcon="@drawable/engineer_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar" >
         <meta-data

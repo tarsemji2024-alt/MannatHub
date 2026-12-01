@@ -4,61 +4,61 @@ ADDED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:2:1-46:12
 INJECTED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:2:1-46:12
 INJECTED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:2:1-46:12
 INJECTED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:2:1-46:12
-MERGED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/transforms-4/ffaae471e184843759112537ad6c68dc/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:2:1-23:12
-MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:2:1-26:12
-MERGED from [com.google.mlkit:barcode-scanning-common:17.0.0] /home/minu/.gradle/caches/transforms-4/719cffc03a87cf306e08dda399bb28f3/transformed/barcode-scanning-common-17.0.0/AndroidManifest.xml:2:1-7:12
-MERGED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/transforms-4/cbe0d856877a93fb446369ecba249f47/transformed/vision-common-17.0.0/AndroidManifest.xml:2:1-18:12
-MERGED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:2:1-26:12
-MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:17:1-75:12
-MERGED from [androidx.credentials:credentials:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/efdb01fdc04113b6ecfbd60c2436694a/transformed/credentials-1.2.0-rc01/AndroidManifest.xml:2:1-7:12
-MERGED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:17:1-44:12
-MERGED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/transforms-4/2e59becd276a7661bc61237f6fdd5666/transformed/play-services-auth-20.7.0/AndroidManifest.xml:17:1-40:12
-MERGED from [com.google.android.gms:play-services-auth-api-phone:18.0.2] /home/minu/.gradle/caches/transforms-4/5c7cf24163a826f0686d38f6f6a88d19/transformed/play-services-auth-api-phone-18.0.2/AndroidManifest.xml:2:1-7:12
-MERGED from [com.google.firebase:firebase-appcheck-interop:17.0.0] /home/minu/.gradle/caches/transforms-4/e3edd29a271bf8706288a088257fca94/transformed/firebase-appcheck-interop-17.0.0/AndroidManifest.xml:15:1-25:12
-MERGED from [com.google.firebase:firebase-database-collection:18.0.1] /home/minu/.gradle/caches/transforms-4/745e69a0e7b90d02251171822dbd69b5/transformed/firebase-database-collection-18.0.1/AndroidManifest.xml:2:1-9:12
-MERGED from [com.google.android.gms:play-services-fido:20.1.0] /home/minu/.gradle/caches/transforms-4/a0af3b6941d330e4ded049a8eb97bce9/transformed/play-services-fido-20.1.0/AndroidManifest.xml:2:1-10:12
-MERGED from [com.google.android.gms:play-services-auth-base:18.0.4] /home/minu/.gradle/caches/transforms-4/e488d3dfc8132c7f82bf29f1968f7285/transformed/play-services-auth-base-18.0.4/AndroidManifest.xml:2:1-7:12
-MERGED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/transforms-4/00dcf5594724a5156342a1556806107c/transformed/play-services-base-18.5.0/AndroidManifest.xml:2:1-7:12
-MERGED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/transforms-4/75bf180e48dbb031d43e150a6c559b65/transformed/recaptcha-18.5.1/AndroidManifest.xml:2:1-11:12
-MERGED from [com.google.android.play:integrity:1.3.0] /home/minu/.gradle/caches/transforms-4/b6a0265090672b7eab68b0cb4b42a8d6/transformed/integrity-1.3.0/AndroidManifest.xml:2:1-7:12
-MERGED from [com.google.firebase:firebase-auth-interop:20.0.0] /home/minu/.gradle/caches/transforms-4/47e0733db25dbd6b60d7aad8ac8559cd/transformed/firebase-auth-interop-20.0.0/AndroidManifest.xml:2:1-10:12
-MERGED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/transforms-4/3a3942fca233bd6fa9fdc308b3781070/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:2:1-18:12
-MERGED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:15:1-41:12
-MERGED from [androidx.loader:loader:1.0.0] /home/minu/.gradle/caches/transforms-4/9a87a6d98c88bd9b1bbd68f66772d431/transformed/loader-1.0.0/AndroidManifest.xml:17:1-22:12
-MERGED from [androidx.lifecycle:lifecycle-livedata:2.6.2] /home/minu/.gradle/caches/transforms-4/33ac8436d31b0813ca771f09301cd5c1/transformed/lifecycle-livedata-2.6.2/AndroidManifest.xml:17:1-22:12
-MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.6.2] /home/minu/.gradle/caches/transforms-4/6f76dcf07131e40614211bd20019574c/transformed/lifecycle-livedata-core-2.6.2/AndroidManifest.xml:17:1-22:12
-MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2] /home/minu/.gradle/caches/transforms-4/fed66d92a316f49d7c75cf31b8030f65/transformed/lifecycle-viewmodel-savedstate-2.6.2/AndroidManifest.xml:17:1-22:12
-MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.6.2] /home/minu/.gradle/caches/transforms-4/6b75ca9c55ffe4d00c72689b8d702a5f/transformed/lifecycle-viewmodel-2.6.2/AndroidManifest.xml:17:1-22:12
-MERGED from [androidx.lifecycle:lifecycle-runtime:2.6.2] /home/minu/.gradle/caches/transforms-4/7773451117de72353e63d37c5ddde863/transformed/lifecycle-runtime-2.6.2/AndroidManifest.xml:2:1-7:12
-MERGED from [androidx.savedstate:savedstate:1.2.1] /home/minu/.gradle/caches/transforms-4/50af11ec51f3d53269335da2e6c39c30/transformed/savedstate-1.2.1/AndroidManifest.xml:17:1-22:12
-MERGED from [com.google.android.gms:play-services-tasks:18.2.0] /home/minu/.gradle/caches/transforms-4/f497feb35c2a9b452fe1369d6df64116/transformed/play-services-tasks-18.2.0/AndroidManifest.xml:2:1-5:12
-MERGED from [com.google.android.gms:play-services-basement:18.4.0] /home/minu/.gradle/caches/transforms-4/2c75fdf93a72155c1c4745ad79c19d43/transformed/play-services-basement-18.4.0/AndroidManifest.xml:2:1-9:12
-MERGED from [androidx.fragment:fragment:1.1.0] /home/minu/.gradle/caches/transforms-4/08d55968751eb3a7e3430b259e29e0a6/transformed/fragment-1.1.0/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.activity:activity:1.3.1] /home/minu/.gradle/caches/transforms-4/e2299730d96013ec72e05daf89b26bc0/transformed/activity-1.3.1/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.browser:browser:1.4.0] /home/minu/.gradle/caches/transforms-4/c7f63017b54af2ffddf87557f02bacd7/transformed/browser-1.4.0/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.viewpager:viewpager:1.0.0] /home/minu/.gradle/caches/transforms-4/17485d652e1d94bb676039d377e4984d/transformed/viewpager-1.0.0/AndroidManifest.xml:17:1-22:12
-MERGED from [androidx.core:core-ktx:1.13.1] /home/minu/.gradle/caches/transforms-4/c9a18756168c4a7ab0cf997e2910e84c/transformed/core-ktx-1.13.1/AndroidManifest.xml:2:1-7:12
-MERGED from [androidx.customview:customview:1.0.0] /home/minu/.gradle/caches/transforms-4/f6a035ebc428f06186d473fa1bb4f003/transformed/customview-1.0.0/AndroidManifest.xml:17:1-22:12
-MERGED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/AndroidManifest.xml:17:1-30:12
-MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/transforms-4/b2ad448497778cc86fab33be1efc8b64/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:15:1-38:12
-MERGED from [com.google.firebase:firebase-encoders-json:17.1.0] /home/minu/.gradle/caches/transforms-4/26489e7c7e35148cac2186378ad1962a/transformed/firebase-encoders-json-17.1.0/AndroidManifest.xml:15:1-23:12
-MERGED from [androidx.interpolator:interpolator:1.0.0] /home/minu/.gradle/caches/transforms-4/6a9d18a20c1ed2293dcb65a762c82822/transformed/interpolator-1.0.0/AndroidManifest.xml:17:1-22:12
-MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/minu/.gradle/caches/transforms-4/a2331f1b20a265d0d1b940eac40b8c88/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:17:1-27:12
-MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/transforms-4/b52c466ec8043d7b1ae8d397d69749f7/transformed/transport-runtime-2.2.6/AndroidManifest.xml:15:1-41:12
-MERGED from [com.google.android.datatransport:transport-api:2.2.1] /home/minu/.gradle/caches/transforms-4/c7fb905dc4db0d23238b0d3ed786fd08/transformed/transport-api-2.2.1/AndroidManifest.xml:15:1-22:12
-MERGED from [com.google.firebase:firebase-components:18.0.0] /home/minu/.gradle/caches/transforms-4/0fe4ffcdfa0f88304fc505e51f0bde00/transformed/firebase-components-18.0.0/AndroidManifest.xml:15:1-20:12
-MERGED from [androidx.localbroadcastmanager:localbroadcastmanager:1.0.0] /home/minu/.gradle/caches/transforms-4/a8db6f32889f5c2d595ea156f7ab3a2c/transformed/localbroadcastmanager-1.0.0/AndroidManifest.xml:17:1-22:12
-MERGED from [androidx.arch.core:core-runtime:2.2.0] /home/minu/.gradle/caches/transforms-4/e9dc5e97f7c97f703fac8316d19bbad4/transformed/core-runtime-2.2.0/AndroidManifest.xml:17:1-22:12
-MERGED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:17:1-55:12
-MERGED from [androidx.startup:startup-runtime:1.1.1] /home/minu/.gradle/caches/transforms-4/f9a730f0af47041fd6da89ace290ca84/transformed/startup-runtime-1.1.1/AndroidManifest.xml:17:1-33:12
-MERGED from [androidx.tracing:tracing:1.0.0] /home/minu/.gradle/caches/transforms-4/44f71369e8a8510ad34d14928da5c6eb/transformed/tracing-1.0.0/AndroidManifest.xml:17:1-24:12
-MERGED from [androidx.exifinterface:exifinterface:1.0.0] /home/minu/.gradle/caches/transforms-4/94fae8876e494ed30f708d87234d0a03/transformed/exifinterface-1.0.0/AndroidManifest.xml:17:1-22:12
-MERGED from [androidx.annotation:annotation-experimental:1.4.0] /home/minu/.gradle/caches/transforms-4/7b050996d6611385cac41fee205eb2d3/transformed/annotation-experimental-1.4.0/AndroidManifest.xml:2:1-7:12
-MERGED from [com.google.android.libraries.identity.googleid:googleid:1.1.0] /home/minu/.gradle/caches/transforms-4/c8b19fb6882b3cc2c92e0337856e8df9/transformed/googleid-1.1.0/AndroidManifest.xml:2:1-7:12
-MERGED from [com.google.firebase:protolite-well-known-types:18.0.0] /home/minu/.gradle/caches/transforms-4/bf0b5563bd5d0cecfdc7441bc881e255/transformed/protolite-well-known-types-18.0.0/AndroidManifest.xml:2:1-11:12
-MERGED from [io.grpc:grpc-android:1.62.2] /home/minu/.gradle/caches/transforms-4/43f6e8f2950db8b0cc4d1b33922db71e/transformed/grpc-android-1.62.2/AndroidManifest.xml:2:1-9:12
-MERGED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/transforms-4/f926b899fa4eadb974a9dc8aee76bb88/transformed/core-common-2.0.3/AndroidManifest.xml:2:1-21:12
-MERGED from [com.google.android.odml:image:1.0.0-beta1] /home/minu/.gradle/caches/transforms-4/c0fb6b8be607aed040ebc1f6b42f8575/transformed/image-1.0.0-beta1/AndroidManifest.xml:2:1-9:12
+MERGED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/8.14.6/transforms/472da8433e34994e24e8d5b40482417f/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:2:1-23:12
+MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:2:1-26:12
+MERGED from [com.google.mlkit:barcode-scanning-common:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/a33776c4bd06ca35fe7fa3c3bd5f2e08/transformed/barcode-scanning-common-17.0.0/AndroidManifest.xml:2:1-7:12
+MERGED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/39cd9f655f4f038696b191b481812212/transformed/vision-common-17.0.0/AndroidManifest.xml:2:1-18:12
+MERGED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:2:1-26:12
+MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:17:1-75:12
+MERGED from [androidx.credentials:credentials:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/47160c221f2035d29d2d35d9f1de3e62/transformed/credentials-1.2.0-rc01/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:17:1-44:12
+MERGED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/8.14.6/transforms/009d064bea624f713086be226677aa40/transformed/play-services-auth-20.7.0/AndroidManifest.xml:17:1-40:12
+MERGED from [com.google.android.gms:play-services-auth-api-phone:18.0.2] /home/minu/.gradle/caches/8.14.6/transforms/5ddf5ffe3a8fa813a6415490acf542cf/transformed/play-services-auth-api-phone-18.0.2/AndroidManifest.xml:2:1-7:12
+MERGED from [com.google.firebase:firebase-appcheck-interop:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/7d8510114956d5cd63f1d8152e6b505a/transformed/firebase-appcheck-interop-17.0.0/AndroidManifest.xml:15:1-25:12
+MERGED from [com.google.firebase:firebase-database-collection:18.0.1] /home/minu/.gradle/caches/8.14.6/transforms/78a6887a50cee8f763ae978c5b957267/transformed/firebase-database-collection-18.0.1/AndroidManifest.xml:2:1-9:12
+MERGED from [com.google.android.gms:play-services-fido:20.1.0] /home/minu/.gradle/caches/8.14.6/transforms/32286c389cc16dea0e714a108a0e4af9/transformed/play-services-fido-20.1.0/AndroidManifest.xml:2:1-10:12
+MERGED from [com.google.android.gms:play-services-auth-base:18.0.4] /home/minu/.gradle/caches/8.14.6/transforms/746bd27d6f2a6175136759b0bbb4e043/transformed/play-services-auth-base-18.0.4/AndroidManifest.xml:2:1-7:12
+MERGED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/8.14.6/transforms/73729f9071c619179329c02077aef0f5/transformed/play-services-base-18.5.0/AndroidManifest.xml:2:1-7:12
+MERGED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/8.14.6/transforms/85cc03016a8d0b17b9c8f0c65f06a578/transformed/recaptcha-18.5.1/AndroidManifest.xml:2:1-11:12
+MERGED from [com.google.android.play:integrity:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/b9dc714be6218a7a3fc7c12e56d1d344/transformed/integrity-1.3.0/AndroidManifest.xml:2:1-7:12
+MERGED from [com.google.firebase:firebase-auth-interop:20.0.0] /home/minu/.gradle/caches/8.14.6/transforms/ba7ae53d5444ac4a5ce5db57c87ae4b5/transformed/firebase-auth-interop-20.0.0/AndroidManifest.xml:2:1-10:12
+MERGED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/0b3d212eae035ef549a7076843af9ff3/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:2:1-18:12
+MERGED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:15:1-41:12
+MERGED from [androidx.loader:loader:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/2110d46bad698decd63bc9e483b8bfac/transformed/loader-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-livedata:2.6.2] /home/minu/.gradle/caches/8.14.6/transforms/217f1af5fc091f4b6c910dc5a006d74c/transformed/lifecycle-livedata-2.6.2/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.6.2] /home/minu/.gradle/caches/8.14.6/transforms/2a04be9f93cbe7b569a551b76463145d/transformed/lifecycle-livedata-core-2.6.2/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2] /home/minu/.gradle/caches/8.14.6/transforms/915233e172d5bbc6ed93557ffe60d734/transformed/lifecycle-viewmodel-savedstate-2.6.2/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.6.2] /home/minu/.gradle/caches/8.14.6/transforms/11d3e0c6f72ab666f4873f32026c3e93/transformed/lifecycle-viewmodel-2.6.2/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.lifecycle:lifecycle-runtime:2.6.2] /home/minu/.gradle/caches/8.14.6/transforms/80b90699b111cba1e5f5ae48cb3aa5a3/transformed/lifecycle-runtime-2.6.2/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.savedstate:savedstate:1.2.1] /home/minu/.gradle/caches/8.14.6/transforms/4d90539c7fd245a2230943698a747db1/transformed/savedstate-1.2.1/AndroidManifest.xml:17:1-22:12
+MERGED from [com.google.android.gms:play-services-tasks:18.2.0] /home/minu/.gradle/caches/8.14.6/transforms/23f117b53e993aa49d73aa6757ebac2d/transformed/play-services-tasks-18.2.0/AndroidManifest.xml:2:1-5:12
+MERGED from [com.google.android.gms:play-services-basement:18.4.0] /home/minu/.gradle/caches/8.14.6/transforms/b2475fcfa37a8ed513f3c3078bfe445c/transformed/play-services-basement-18.4.0/AndroidManifest.xml:2:1-9:12
+MERGED from [androidx.fragment:fragment:1.1.0] /home/minu/.gradle/caches/8.14.6/transforms/187426d2e0126ca7bd15db626a9ecf3d/transformed/fragment-1.1.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.activity:activity:1.3.1] /home/minu/.gradle/caches/8.14.6/transforms/029aaf127b99d1aad047ae4cfc73c1d2/transformed/activity-1.3.1/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.browser:browser:1.4.0] /home/minu/.gradle/caches/8.14.6/transforms/f61ae79f0d1680e46156c123684150f3/transformed/browser-1.4.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.viewpager:viewpager:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/dc947469725d1a257eb2fa2285c1dfa2/transformed/viewpager-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.core:core-ktx:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/d81b541a84aea814e9b07d182ffb4485/transformed/core-ktx-1.13.1/AndroidManifest.xml:2:1-7:12
+MERGED from [androidx.customview:customview:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/4fcf399f644d9950a72debced5617db3/transformed/customview-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/AndroidManifest.xml:17:1-30:12
+MERGED from [androidx.interpolator:interpolator:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/85f670c2d6f681a0fce00cbe38c0829d/transformed/interpolator-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/minu/.gradle/caches/8.14.6/transforms/d24633ff7452ca686de6321a6e8bb30d/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:17:1-27:12
+MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/8.14.6/transforms/5e6711269bf1cfe6fd39b9c2e57c2832/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:15:1-38:12
+MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/8.14.6/transforms/4953e9d411e11834ce4cafa79a357fc1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:15:1-41:12
+MERGED from [com.google.android.datatransport:transport-api:2.2.1] /home/minu/.gradle/caches/8.14.6/transforms/af8b77277da126f57924d000d9b2649f/transformed/transport-api-2.2.1/AndroidManifest.xml:15:1-22:12
+MERGED from [com.google.firebase:firebase-encoders-json:17.1.0] /home/minu/.gradle/caches/8.14.6/transforms/091d8a00a96d5471efe95a04e25cede8/transformed/firebase-encoders-json-17.1.0/AndroidManifest.xml:15:1-23:12
+MERGED from [androidx.arch.core:core-runtime:2.2.0] /home/minu/.gradle/caches/8.14.6/transforms/84db64d0c21a6579021a611b95b19216/transformed/core-runtime-2.2.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:17:1-55:12
+MERGED from [com.google.firebase:firebase-components:18.0.0] /home/minu/.gradle/caches/8.14.6/transforms/f046b04f4831100587e11ceaedc1d595/transformed/firebase-components-18.0.0/AndroidManifest.xml:15:1-20:12
+MERGED from [androidx.localbroadcastmanager:localbroadcastmanager:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/76b572c6eda06c49c1bfe83a0291f6e4/transformed/localbroadcastmanager-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/minu/.gradle/caches/8.14.6/transforms/2633b61c88dadeb142fd0bce7032e5fa/transformed/startup-runtime-1.1.1/AndroidManifest.xml:17:1-33:12
+MERGED from [androidx.tracing:tracing:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/9c1668b139cd2018fd5b0ca0992062d2/transformed/tracing-1.0.0/AndroidManifest.xml:17:1-24:12
+MERGED from [androidx.exifinterface:exifinterface:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/8180a74b7f724373ecadeadfd38a6885/transformed/exifinterface-1.0.0/AndroidManifest.xml:17:1-22:12
+MERGED from [androidx.annotation:annotation-experimental:1.4.0] /home/minu/.gradle/caches/8.14.6/transforms/831405b6b08275a95388c4c4624967a9/transformed/annotation-experimental-1.4.0/AndroidManifest.xml:2:1-7:12
+MERGED from [com.google.android.libraries.identity.googleid:googleid:1.1.0] /home/minu/.gradle/caches/8.14.6/transforms/b54eea3af497e84df52801fca126eef5/transformed/googleid-1.1.0/AndroidManifest.xml:2:1-7:12
+MERGED from [io.grpc:grpc-android:1.62.2] /home/minu/.gradle/caches/8.14.6/transforms/06091b7c806a83020f11c1171f3a94d6/transformed/grpc-android-1.62.2/AndroidManifest.xml:2:1-9:12
+MERGED from [com.google.firebase:protolite-well-known-types:18.0.0] /home/minu/.gradle/caches/8.14.6/transforms/1199a6cf3ee05c61c7732560f6c6575d/transformed/protolite-well-known-types-18.0.0/AndroidManifest.xml:2:1-11:12
+MERGED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/8.14.6/transforms/9d0cef39909a25a6aad9e91988fbe112/transformed/core-common-2.0.3/AndroidManifest.xml:2:1-21:12
+MERGED from [com.google.android.odml:image:1.0.0-beta1] /home/minu/.gradle/caches/8.14.6/transforms/d46db9e9bda071d2b6ce02a9f2eeccbf/transformed/image-1.0.0-beta1/AndroidManifest.xml:2:1-9:12
 	package
 		INJECTED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml
 	android:versionName
@@ -69,14 +69,14 @@ MERGED from [com.google.android.odml:image:1.0.0-beta1] /home/minu/.gradle/cache
 		ADDED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:2:11-69
 uses-permission#android.permission.INTERNET
 ADDED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:4:5-67
-MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:11:5-67
-MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:11:5-67
-MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:25:5-67
-MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:25:5-67
-MERGED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/transforms-4/75bf180e48dbb031d43e150a6c559b65/transformed/recaptcha-18.5.1/AndroidManifest.xml:7:5-67
-MERGED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/transforms-4/75bf180e48dbb031d43e150a6c559b65/transformed/recaptcha-18.5.1/AndroidManifest.xml:7:5-67
-MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/transforms-4/b2ad448497778cc86fab33be1efc8b64/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:26:5-67
-MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/transforms-4/b2ad448497778cc86fab33be1efc8b64/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:26:5-67
+MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:11:5-67
+MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:11:5-67
+MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:25:5-67
+MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:25:5-67
+MERGED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/8.14.6/transforms/85cc03016a8d0b17b9c8f0c65f06a578/transformed/recaptcha-18.5.1/AndroidManifest.xml:7:5-67
+MERGED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/8.14.6/transforms/85cc03016a8d0b17b9c8f0c65f06a578/transformed/recaptcha-18.5.1/AndroidManifest.xml:7:5-67
+MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/8.14.6/transforms/5e6711269bf1cfe6fd39b9c2e57c2832/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:26:5-67
+MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/8.14.6/transforms/5e6711269bf1cfe6fd39b9c2e57c2832/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:26:5-67
 	android:name
 		ADDED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:4:22-64
 uses-permission#android.permission.REQUEST_INSTALL_PACKAGES
@@ -85,18 +85,18 @@ ADDED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:5:5-83
 		ADDED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:5:22-80
 uses-permission#android.permission.ACCESS_NETWORK_STATE
 ADDED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:6:5-79
-MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:10:5-79
-MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:10:5-79
-MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:26:5-79
-MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:26:5-79
-MERGED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/transforms-4/75bf180e48dbb031d43e150a6c559b65/transformed/recaptcha-18.5.1/AndroidManifest.xml:8:5-79
-MERGED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/transforms-4/75bf180e48dbb031d43e150a6c559b65/transformed/recaptcha-18.5.1/AndroidManifest.xml:8:5-79
-MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/transforms-4/b2ad448497778cc86fab33be1efc8b64/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:25:5-79
-MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/transforms-4/b2ad448497778cc86fab33be1efc8b64/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:25:5-79
-MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/transforms-4/b52c466ec8043d7b1ae8d397d69749f7/transformed/transport-runtime-2.2.6/AndroidManifest.xml:22:5-79
-MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/transforms-4/b52c466ec8043d7b1ae8d397d69749f7/transformed/transport-runtime-2.2.6/AndroidManifest.xml:22:5-79
-MERGED from [io.grpc:grpc-android:1.62.2] /home/minu/.gradle/caches/transforms-4/43f6e8f2950db8b0cc4d1b33922db71e/transformed/grpc-android-1.62.2/AndroidManifest.xml:7:5-79
-MERGED from [io.grpc:grpc-android:1.62.2] /home/minu/.gradle/caches/transforms-4/43f6e8f2950db8b0cc4d1b33922db71e/transformed/grpc-android-1.62.2/AndroidManifest.xml:7:5-79
+MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:10:5-79
+MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:10:5-79
+MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:26:5-79
+MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:26:5-79
+MERGED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/8.14.6/transforms/85cc03016a8d0b17b9c8f0c65f06a578/transformed/recaptcha-18.5.1/AndroidManifest.xml:8:5-79
+MERGED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/8.14.6/transforms/85cc03016a8d0b17b9c8f0c65f06a578/transformed/recaptcha-18.5.1/AndroidManifest.xml:8:5-79
+MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/8.14.6/transforms/5e6711269bf1cfe6fd39b9c2e57c2832/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:25:5-79
+MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/8.14.6/transforms/5e6711269bf1cfe6fd39b9c2e57c2832/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:25:5-79
+MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/8.14.6/transforms/4953e9d411e11834ce4cafa79a357fc1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:22:5-79
+MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/8.14.6/transforms/4953e9d411e11834ce4cafa79a357fc1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:22:5-79
+MERGED from [io.grpc:grpc-android:1.62.2] /home/minu/.gradle/caches/8.14.6/transforms/06091b7c806a83020f11c1171f3a94d6/transformed/grpc-android-1.62.2/AndroidManifest.xml:7:5-79
+MERGED from [io.grpc:grpc-android:1.62.2] /home/minu/.gradle/caches/8.14.6/transforms/06091b7c806a83020f11c1171f3a94d6/transformed/grpc-android-1.62.2/AndroidManifest.xml:7:5-79
 	android:name
 		ADDED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:6:22-76
 uses-permission#android.permission.CALL_PHONE
@@ -116,60 +116,60 @@ ADDED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:9:5-88
 application
 ADDED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:11:5-45:19
 INJECTED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:11:5-45:19
-MERGED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/transforms-4/ffaae471e184843759112537ad6c68dc/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:8:5-21:19
-MERGED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/transforms-4/ffaae471e184843759112537ad6c68dc/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:8:5-21:19
-MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:13:5-24:19
-MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:13:5-24:19
-MERGED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/transforms-4/cbe0d856877a93fb446369ecba249f47/transformed/vision-common-17.0.0/AndroidManifest.xml:8:5-16:19
-MERGED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/transforms-4/cbe0d856877a93fb446369ecba249f47/transformed/vision-common-17.0.0/AndroidManifest.xml:8:5-16:19
-MERGED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:8:5-24:19
-MERGED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:8:5-24:19
-MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:28:5-73:19
-MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:28:5-73:19
-MERGED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:23:5-42:19
-MERGED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:23:5-42:19
-MERGED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/transforms-4/2e59becd276a7661bc61237f6fdd5666/transformed/play-services-auth-20.7.0/AndroidManifest.xml:22:5-38:19
-MERGED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/transforms-4/2e59becd276a7661bc61237f6fdd5666/transformed/play-services-auth-20.7.0/AndroidManifest.xml:22:5-38:19
-MERGED from [com.google.firebase:firebase-appcheck-interop:17.0.0] /home/minu/.gradle/caches/transforms-4/e3edd29a271bf8706288a088257fca94/transformed/firebase-appcheck-interop-17.0.0/AndroidManifest.xml:23:5-20
-MERGED from [com.google.firebase:firebase-appcheck-interop:17.0.0] /home/minu/.gradle/caches/transforms-4/e3edd29a271bf8706288a088257fca94/transformed/firebase-appcheck-interop-17.0.0/AndroidManifest.xml:23:5-20
-MERGED from [com.google.android.gms:play-services-fido:20.1.0] /home/minu/.gradle/caches/transforms-4/a0af3b6941d330e4ded049a8eb97bce9/transformed/play-services-fido-20.1.0/AndroidManifest.xml:7:5-8:19
-MERGED from [com.google.android.gms:play-services-fido:20.1.0] /home/minu/.gradle/caches/transforms-4/a0af3b6941d330e4ded049a8eb97bce9/transformed/play-services-fido-20.1.0/AndroidManifest.xml:7:5-8:19
-MERGED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/transforms-4/00dcf5594724a5156342a1556806107c/transformed/play-services-base-18.5.0/AndroidManifest.xml:4:5-6:19
-MERGED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/transforms-4/00dcf5594724a5156342a1556806107c/transformed/play-services-base-18.5.0/AndroidManifest.xml:4:5-6:19
-MERGED from [com.google.android.play:integrity:1.3.0] /home/minu/.gradle/caches/transforms-4/b6a0265090672b7eab68b0cb4b42a8d6/transformed/integrity-1.3.0/AndroidManifest.xml:5:5-6:19
-MERGED from [com.google.android.play:integrity:1.3.0] /home/minu/.gradle/caches/transforms-4/b6a0265090672b7eab68b0cb4b42a8d6/transformed/integrity-1.3.0/AndroidManifest.xml:5:5-6:19
-MERGED from [com.google.firebase:firebase-auth-interop:20.0.0] /home/minu/.gradle/caches/transforms-4/47e0733db25dbd6b60d7aad8ac8559cd/transformed/firebase-auth-interop-20.0.0/AndroidManifest.xml:7:5-8:19
-MERGED from [com.google.firebase:firebase-auth-interop:20.0.0] /home/minu/.gradle/caches/transforms-4/47e0733db25dbd6b60d7aad8ac8559cd/transformed/firebase-auth-interop-20.0.0/AndroidManifest.xml:7:5-8:19
-MERGED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/transforms-4/3a3942fca233bd6fa9fdc308b3781070/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:8:5-16:19
-MERGED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/transforms-4/3a3942fca233bd6fa9fdc308b3781070/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:8:5-16:19
-MERGED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:22:5-39:19
-MERGED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:22:5-39:19
-MERGED from [com.google.android.gms:play-services-tasks:18.2.0] /home/minu/.gradle/caches/transforms-4/f497feb35c2a9b452fe1369d6df64116/transformed/play-services-tasks-18.2.0/AndroidManifest.xml:4:5-20
-MERGED from [com.google.android.gms:play-services-tasks:18.2.0] /home/minu/.gradle/caches/transforms-4/f497feb35c2a9b452fe1369d6df64116/transformed/play-services-tasks-18.2.0/AndroidManifest.xml:4:5-20
-MERGED from [com.google.android.gms:play-services-basement:18.4.0] /home/minu/.gradle/caches/transforms-4/2c75fdf93a72155c1c4745ad79c19d43/transformed/play-services-basement-18.4.0/AndroidManifest.xml:5:5-7:19
-MERGED from [com.google.android.gms:play-services-basement:18.4.0] /home/minu/.gradle/caches/transforms-4/2c75fdf93a72155c1c4745ad79c19d43/transformed/play-services-basement-18.4.0/AndroidManifest.xml:5:5-7:19
-MERGED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/AndroidManifest.xml:28:5-89
-MERGED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/AndroidManifest.xml:28:5-89
-MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/transforms-4/b2ad448497778cc86fab33be1efc8b64/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:28:5-36:19
-MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/transforms-4/b2ad448497778cc86fab33be1efc8b64/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:28:5-36:19
-MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/minu/.gradle/caches/transforms-4/a2331f1b20a265d0d1b940eac40b8c88/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
-MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/minu/.gradle/caches/transforms-4/a2331f1b20a265d0d1b940eac40b8c88/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
-MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/transforms-4/b52c466ec8043d7b1ae8d397d69749f7/transformed/transport-runtime-2.2.6/AndroidManifest.xml:25:5-39:19
-MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/transforms-4/b52c466ec8043d7b1ae8d397d69749f7/transformed/transport-runtime-2.2.6/AndroidManifest.xml:25:5-39:19
-MERGED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:23:5-53:19
-MERGED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:23:5-53:19
-MERGED from [androidx.startup:startup-runtime:1.1.1] /home/minu/.gradle/caches/transforms-4/f9a730f0af47041fd6da89ace290ca84/transformed/startup-runtime-1.1.1/AndroidManifest.xml:25:5-31:19
-MERGED from [androidx.startup:startup-runtime:1.1.1] /home/minu/.gradle/caches/transforms-4/f9a730f0af47041fd6da89ace290ca84/transformed/startup-runtime-1.1.1/AndroidManifest.xml:25:5-31:19
-MERGED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/transforms-4/f926b899fa4eadb974a9dc8aee76bb88/transformed/core-common-2.0.3/AndroidManifest.xml:11:5-19:19
-MERGED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/transforms-4/f926b899fa4eadb974a9dc8aee76bb88/transformed/core-common-2.0.3/AndroidManifest.xml:11:5-19:19
-MERGED from [com.google.android.odml:image:1.0.0-beta1] /home/minu/.gradle/caches/transforms-4/c0fb6b8be607aed040ebc1f6b42f8575/transformed/image-1.0.0-beta1/AndroidManifest.xml:7:5-20
-MERGED from [com.google.android.odml:image:1.0.0-beta1] /home/minu/.gradle/caches/transforms-4/c0fb6b8be607aed040ebc1f6b42f8575/transformed/image-1.0.0-beta1/AndroidManifest.xml:7:5-20
+MERGED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/8.14.6/transforms/472da8433e34994e24e8d5b40482417f/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:8:5-21:19
+MERGED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/8.14.6/transforms/472da8433e34994e24e8d5b40482417f/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:8:5-21:19
+MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:13:5-24:19
+MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:13:5-24:19
+MERGED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/39cd9f655f4f038696b191b481812212/transformed/vision-common-17.0.0/AndroidManifest.xml:8:5-16:19
+MERGED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/39cd9f655f4f038696b191b481812212/transformed/vision-common-17.0.0/AndroidManifest.xml:8:5-16:19
+MERGED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:8:5-24:19
+MERGED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:8:5-24:19
+MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:28:5-73:19
+MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:28:5-73:19
+MERGED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:23:5-42:19
+MERGED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:23:5-42:19
+MERGED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/8.14.6/transforms/009d064bea624f713086be226677aa40/transformed/play-services-auth-20.7.0/AndroidManifest.xml:22:5-38:19
+MERGED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/8.14.6/transforms/009d064bea624f713086be226677aa40/transformed/play-services-auth-20.7.0/AndroidManifest.xml:22:5-38:19
+MERGED from [com.google.firebase:firebase-appcheck-interop:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/7d8510114956d5cd63f1d8152e6b505a/transformed/firebase-appcheck-interop-17.0.0/AndroidManifest.xml:23:5-20
+MERGED from [com.google.firebase:firebase-appcheck-interop:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/7d8510114956d5cd63f1d8152e6b505a/transformed/firebase-appcheck-interop-17.0.0/AndroidManifest.xml:23:5-20
+MERGED from [com.google.android.gms:play-services-fido:20.1.0] /home/minu/.gradle/caches/8.14.6/transforms/32286c389cc16dea0e714a108a0e4af9/transformed/play-services-fido-20.1.0/AndroidManifest.xml:7:5-8:19
+MERGED from [com.google.android.gms:play-services-fido:20.1.0] /home/minu/.gradle/caches/8.14.6/transforms/32286c389cc16dea0e714a108a0e4af9/transformed/play-services-fido-20.1.0/AndroidManifest.xml:7:5-8:19
+MERGED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/8.14.6/transforms/73729f9071c619179329c02077aef0f5/transformed/play-services-base-18.5.0/AndroidManifest.xml:4:5-6:19
+MERGED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/8.14.6/transforms/73729f9071c619179329c02077aef0f5/transformed/play-services-base-18.5.0/AndroidManifest.xml:4:5-6:19
+MERGED from [com.google.android.play:integrity:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/b9dc714be6218a7a3fc7c12e56d1d344/transformed/integrity-1.3.0/AndroidManifest.xml:5:5-6:19
+MERGED from [com.google.android.play:integrity:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/b9dc714be6218a7a3fc7c12e56d1d344/transformed/integrity-1.3.0/AndroidManifest.xml:5:5-6:19
+MERGED from [com.google.firebase:firebase-auth-interop:20.0.0] /home/minu/.gradle/caches/8.14.6/transforms/ba7ae53d5444ac4a5ce5db57c87ae4b5/transformed/firebase-auth-interop-20.0.0/AndroidManifest.xml:7:5-8:19
+MERGED from [com.google.firebase:firebase-auth-interop:20.0.0] /home/minu/.gradle/caches/8.14.6/transforms/ba7ae53d5444ac4a5ce5db57c87ae4b5/transformed/firebase-auth-interop-20.0.0/AndroidManifest.xml:7:5-8:19
+MERGED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/0b3d212eae035ef549a7076843af9ff3/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:8:5-16:19
+MERGED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/0b3d212eae035ef549a7076843af9ff3/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:8:5-16:19
+MERGED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:22:5-39:19
+MERGED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:22:5-39:19
+MERGED from [com.google.android.gms:play-services-tasks:18.2.0] /home/minu/.gradle/caches/8.14.6/transforms/23f117b53e993aa49d73aa6757ebac2d/transformed/play-services-tasks-18.2.0/AndroidManifest.xml:4:5-20
+MERGED from [com.google.android.gms:play-services-tasks:18.2.0] /home/minu/.gradle/caches/8.14.6/transforms/23f117b53e993aa49d73aa6757ebac2d/transformed/play-services-tasks-18.2.0/AndroidManifest.xml:4:5-20
+MERGED from [com.google.android.gms:play-services-basement:18.4.0] /home/minu/.gradle/caches/8.14.6/transforms/b2475fcfa37a8ed513f3c3078bfe445c/transformed/play-services-basement-18.4.0/AndroidManifest.xml:5:5-7:19
+MERGED from [com.google.android.gms:play-services-basement:18.4.0] /home/minu/.gradle/caches/8.14.6/transforms/b2475fcfa37a8ed513f3c3078bfe445c/transformed/play-services-basement-18.4.0/AndroidManifest.xml:5:5-7:19
+MERGED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/AndroidManifest.xml:28:5-89
+MERGED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/AndroidManifest.xml:28:5-89
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/minu/.gradle/caches/8.14.6/transforms/d24633ff7452ca686de6321a6e8bb30d/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/minu/.gradle/caches/8.14.6/transforms/d24633ff7452ca686de6321a6e8bb30d/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:24:5-25:19
+MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/8.14.6/transforms/5e6711269bf1cfe6fd39b9c2e57c2832/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:28:5-36:19
+MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/8.14.6/transforms/5e6711269bf1cfe6fd39b9c2e57c2832/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:28:5-36:19
+MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/8.14.6/transforms/4953e9d411e11834ce4cafa79a357fc1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:25:5-39:19
+MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/8.14.6/transforms/4953e9d411e11834ce4cafa79a357fc1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:25:5-39:19
+MERGED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:23:5-53:19
+MERGED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:23:5-53:19
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/minu/.gradle/caches/8.14.6/transforms/2633b61c88dadeb142fd0bce7032e5fa/transformed/startup-runtime-1.1.1/AndroidManifest.xml:25:5-31:19
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/minu/.gradle/caches/8.14.6/transforms/2633b61c88dadeb142fd0bce7032e5fa/transformed/startup-runtime-1.1.1/AndroidManifest.xml:25:5-31:19
+MERGED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/8.14.6/transforms/9d0cef39909a25a6aad9e91988fbe112/transformed/core-common-2.0.3/AndroidManifest.xml:11:5-19:19
+MERGED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/8.14.6/transforms/9d0cef39909a25a6aad9e91988fbe112/transformed/core-common-2.0.3/AndroidManifest.xml:11:5-19:19
+MERGED from [com.google.android.odml:image:1.0.0-beta1] /home/minu/.gradle/caches/8.14.6/transforms/d46db9e9bda071d2b6ce02a9f2eeccbf/transformed/image-1.0.0-beta1/AndroidManifest.xml:7:5-20
+MERGED from [com.google.android.odml:image:1.0.0-beta1] /home/minu/.gradle/caches/8.14.6/transforms/d46db9e9bda071d2b6ce02a9f2eeccbf/transformed/image-1.0.0-beta1/AndroidManifest.xml:7:5-20
 	android:extractNativeLibs
 		INJECTED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml
 	android:appComponentFactory
-		ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/AndroidManifest.xml:28:18-86
+		ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/AndroidManifest.xml:28:18-86
 	android:label
-		ADDED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:13:9-40
+		ADDED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:13:9-37
 	android:roundIcon
 		ADDED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml:15:9-56
 	android:icon
@@ -250,449 +250,449 @@ uses-sdk
 INJECTED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml reason: use-sdk injection requested
 INJECTED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml
 INJECTED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml
-MERGED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/transforms-4/ffaae471e184843759112537ad6c68dc/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:6:5-44
-MERGED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/transforms-4/ffaae471e184843759112537ad6c68dc/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:6:5-44
-MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:6:5-44
-MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:6:5-44
-MERGED from [com.google.mlkit:barcode-scanning-common:17.0.0] /home/minu/.gradle/caches/transforms-4/719cffc03a87cf306e08dda399bb28f3/transformed/barcode-scanning-common-17.0.0/AndroidManifest.xml:5:5-44
-MERGED from [com.google.mlkit:barcode-scanning-common:17.0.0] /home/minu/.gradle/caches/transforms-4/719cffc03a87cf306e08dda399bb28f3/transformed/barcode-scanning-common-17.0.0/AndroidManifest.xml:5:5-44
-MERGED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/transforms-4/cbe0d856877a93fb446369ecba249f47/transformed/vision-common-17.0.0/AndroidManifest.xml:6:5-44
-MERGED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/transforms-4/cbe0d856877a93fb446369ecba249f47/transformed/vision-common-17.0.0/AndroidManifest.xml:6:5-44
-MERGED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:6:5-44
-MERGED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:6:5-44
-MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:21:5-23:151
-MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:21:5-23:151
-MERGED from [androidx.credentials:credentials:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/efdb01fdc04113b6ecfbd60c2436694a/transformed/credentials-1.2.0-rc01/AndroidManifest.xml:5:5-44
-MERGED from [androidx.credentials:credentials:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/efdb01fdc04113b6ecfbd60c2436694a/transformed/credentials-1.2.0-rc01/AndroidManifest.xml:5:5-44
-MERGED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:21:5-44
-MERGED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:21:5-44
-MERGED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/transforms-4/2e59becd276a7661bc61237f6fdd5666/transformed/play-services-auth-20.7.0/AndroidManifest.xml:20:5-44
-MERGED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/transforms-4/2e59becd276a7661bc61237f6fdd5666/transformed/play-services-auth-20.7.0/AndroidManifest.xml:20:5-44
-MERGED from [com.google.android.gms:play-services-auth-api-phone:18.0.2] /home/minu/.gradle/caches/transforms-4/5c7cf24163a826f0686d38f6f6a88d19/transformed/play-services-auth-api-phone-18.0.2/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.gms:play-services-auth-api-phone:18.0.2] /home/minu/.gradle/caches/transforms-4/5c7cf24163a826f0686d38f6f6a88d19/transformed/play-services-auth-api-phone-18.0.2/AndroidManifest.xml:5:5-44
-MERGED from [com.google.firebase:firebase-appcheck-interop:17.0.0] /home/minu/.gradle/caches/transforms-4/e3edd29a271bf8706288a088257fca94/transformed/firebase-appcheck-interop-17.0.0/AndroidManifest.xml:18:5-20:41
-MERGED from [com.google.firebase:firebase-appcheck-interop:17.0.0] /home/minu/.gradle/caches/transforms-4/e3edd29a271bf8706288a088257fca94/transformed/firebase-appcheck-interop-17.0.0/AndroidManifest.xml:18:5-20:41
-MERGED from [com.google.firebase:firebase-database-collection:18.0.1] /home/minu/.gradle/caches/transforms-4/745e69a0e7b90d02251171822dbd69b5/transformed/firebase-database-collection-18.0.1/AndroidManifest.xml:5:5-7:41
-MERGED from [com.google.firebase:firebase-database-collection:18.0.1] /home/minu/.gradle/caches/transforms-4/745e69a0e7b90d02251171822dbd69b5/transformed/firebase-database-collection-18.0.1/AndroidManifest.xml:5:5-7:41
-MERGED from [com.google.android.gms:play-services-fido:20.1.0] /home/minu/.gradle/caches/transforms-4/a0af3b6941d330e4ded049a8eb97bce9/transformed/play-services-fido-20.1.0/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.gms:play-services-fido:20.1.0] /home/minu/.gradle/caches/transforms-4/a0af3b6941d330e4ded049a8eb97bce9/transformed/play-services-fido-20.1.0/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.gms:play-services-auth-base:18.0.4] /home/minu/.gradle/caches/transforms-4/e488d3dfc8132c7f82bf29f1968f7285/transformed/play-services-auth-base-18.0.4/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.gms:play-services-auth-base:18.0.4] /home/minu/.gradle/caches/transforms-4/e488d3dfc8132c7f82bf29f1968f7285/transformed/play-services-auth-base-18.0.4/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/transforms-4/00dcf5594724a5156342a1556806107c/transformed/play-services-base-18.5.0/AndroidManifest.xml:3:5-44
-MERGED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/transforms-4/00dcf5594724a5156342a1556806107c/transformed/play-services-base-18.5.0/AndroidManifest.xml:3:5-44
-MERGED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/transforms-4/75bf180e48dbb031d43e150a6c559b65/transformed/recaptcha-18.5.1/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/transforms-4/75bf180e48dbb031d43e150a6c559b65/transformed/recaptcha-18.5.1/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.play:integrity:1.3.0] /home/minu/.gradle/caches/transforms-4/b6a0265090672b7eab68b0cb4b42a8d6/transformed/integrity-1.3.0/AndroidManifest.xml:4:5-44
-MERGED from [com.google.android.play:integrity:1.3.0] /home/minu/.gradle/caches/transforms-4/b6a0265090672b7eab68b0cb4b42a8d6/transformed/integrity-1.3.0/AndroidManifest.xml:4:5-44
-MERGED from [com.google.firebase:firebase-auth-interop:20.0.0] /home/minu/.gradle/caches/transforms-4/47e0733db25dbd6b60d7aad8ac8559cd/transformed/firebase-auth-interop-20.0.0/AndroidManifest.xml:5:5-44
-MERGED from [com.google.firebase:firebase-auth-interop:20.0.0] /home/minu/.gradle/caches/transforms-4/47e0733db25dbd6b60d7aad8ac8559cd/transformed/firebase-auth-interop-20.0.0/AndroidManifest.xml:5:5-44
-MERGED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/transforms-4/3a3942fca233bd6fa9fdc308b3781070/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:5:5-44
-MERGED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/transforms-4/3a3942fca233bd6fa9fdc308b3781070/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:5:5-44
-MERGED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:19:5-44
-MERGED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:19:5-44
-MERGED from [androidx.loader:loader:1.0.0] /home/minu/.gradle/caches/transforms-4/9a87a6d98c88bd9b1bbd68f66772d431/transformed/loader-1.0.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.loader:loader:1.0.0] /home/minu/.gradle/caches/transforms-4/9a87a6d98c88bd9b1bbd68f66772d431/transformed/loader-1.0.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.lifecycle:lifecycle-livedata:2.6.2] /home/minu/.gradle/caches/transforms-4/33ac8436d31b0813ca771f09301cd5c1/transformed/lifecycle-livedata-2.6.2/AndroidManifest.xml:20:5-44
-MERGED from [androidx.lifecycle:lifecycle-livedata:2.6.2] /home/minu/.gradle/caches/transforms-4/33ac8436d31b0813ca771f09301cd5c1/transformed/lifecycle-livedata-2.6.2/AndroidManifest.xml:20:5-44
-MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.6.2] /home/minu/.gradle/caches/transforms-4/6f76dcf07131e40614211bd20019574c/transformed/lifecycle-livedata-core-2.6.2/AndroidManifest.xml:20:5-44
-MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.6.2] /home/minu/.gradle/caches/transforms-4/6f76dcf07131e40614211bd20019574c/transformed/lifecycle-livedata-core-2.6.2/AndroidManifest.xml:20:5-44
-MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2] /home/minu/.gradle/caches/transforms-4/fed66d92a316f49d7c75cf31b8030f65/transformed/lifecycle-viewmodel-savedstate-2.6.2/AndroidManifest.xml:20:5-44
-MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2] /home/minu/.gradle/caches/transforms-4/fed66d92a316f49d7c75cf31b8030f65/transformed/lifecycle-viewmodel-savedstate-2.6.2/AndroidManifest.xml:20:5-44
-MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.6.2] /home/minu/.gradle/caches/transforms-4/6b75ca9c55ffe4d00c72689b8d702a5f/transformed/lifecycle-viewmodel-2.6.2/AndroidManifest.xml:20:5-44
-MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.6.2] /home/minu/.gradle/caches/transforms-4/6b75ca9c55ffe4d00c72689b8d702a5f/transformed/lifecycle-viewmodel-2.6.2/AndroidManifest.xml:20:5-44
-MERGED from [androidx.lifecycle:lifecycle-runtime:2.6.2] /home/minu/.gradle/caches/transforms-4/7773451117de72353e63d37c5ddde863/transformed/lifecycle-runtime-2.6.2/AndroidManifest.xml:5:5-44
-MERGED from [androidx.lifecycle:lifecycle-runtime:2.6.2] /home/minu/.gradle/caches/transforms-4/7773451117de72353e63d37c5ddde863/transformed/lifecycle-runtime-2.6.2/AndroidManifest.xml:5:5-44
-MERGED from [androidx.savedstate:savedstate:1.2.1] /home/minu/.gradle/caches/transforms-4/50af11ec51f3d53269335da2e6c39c30/transformed/savedstate-1.2.1/AndroidManifest.xml:20:5-44
-MERGED from [androidx.savedstate:savedstate:1.2.1] /home/minu/.gradle/caches/transforms-4/50af11ec51f3d53269335da2e6c39c30/transformed/savedstate-1.2.1/AndroidManifest.xml:20:5-44
-MERGED from [com.google.android.gms:play-services-tasks:18.2.0] /home/minu/.gradle/caches/transforms-4/f497feb35c2a9b452fe1369d6df64116/transformed/play-services-tasks-18.2.0/AndroidManifest.xml:3:5-44
-MERGED from [com.google.android.gms:play-services-tasks:18.2.0] /home/minu/.gradle/caches/transforms-4/f497feb35c2a9b452fe1369d6df64116/transformed/play-services-tasks-18.2.0/AndroidManifest.xml:3:5-44
-MERGED from [com.google.android.gms:play-services-basement:18.4.0] /home/minu/.gradle/caches/transforms-4/2c75fdf93a72155c1c4745ad79c19d43/transformed/play-services-basement-18.4.0/AndroidManifest.xml:3:5-44
-MERGED from [com.google.android.gms:play-services-basement:18.4.0] /home/minu/.gradle/caches/transforms-4/2c75fdf93a72155c1c4745ad79c19d43/transformed/play-services-basement-18.4.0/AndroidManifest.xml:3:5-44
-MERGED from [androidx.fragment:fragment:1.1.0] /home/minu/.gradle/caches/transforms-4/08d55968751eb3a7e3430b259e29e0a6/transformed/fragment-1.1.0/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.fragment:fragment:1.1.0] /home/minu/.gradle/caches/transforms-4/08d55968751eb3a7e3430b259e29e0a6/transformed/fragment-1.1.0/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.activity:activity:1.3.1] /home/minu/.gradle/caches/transforms-4/e2299730d96013ec72e05daf89b26bc0/transformed/activity-1.3.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.activity:activity:1.3.1] /home/minu/.gradle/caches/transforms-4/e2299730d96013ec72e05daf89b26bc0/transformed/activity-1.3.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.browser:browser:1.4.0] /home/minu/.gradle/caches/transforms-4/c7f63017b54af2ffddf87557f02bacd7/transformed/browser-1.4.0/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.browser:browser:1.4.0] /home/minu/.gradle/caches/transforms-4/c7f63017b54af2ffddf87557f02bacd7/transformed/browser-1.4.0/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.viewpager:viewpager:1.0.0] /home/minu/.gradle/caches/transforms-4/17485d652e1d94bb676039d377e4984d/transformed/viewpager-1.0.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.viewpager:viewpager:1.0.0] /home/minu/.gradle/caches/transforms-4/17485d652e1d94bb676039d377e4984d/transformed/viewpager-1.0.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.core:core-ktx:1.13.1] /home/minu/.gradle/caches/transforms-4/c9a18756168c4a7ab0cf997e2910e84c/transformed/core-ktx-1.13.1/AndroidManifest.xml:5:5-44
-MERGED from [androidx.core:core-ktx:1.13.1] /home/minu/.gradle/caches/transforms-4/c9a18756168c4a7ab0cf997e2910e84c/transformed/core-ktx-1.13.1/AndroidManifest.xml:5:5-44
-MERGED from [androidx.customview:customview:1.0.0] /home/minu/.gradle/caches/transforms-4/f6a035ebc428f06186d473fa1bb4f003/transformed/customview-1.0.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.customview:customview:1.0.0] /home/minu/.gradle/caches/transforms-4/f6a035ebc428f06186d473fa1bb4f003/transformed/customview-1.0.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/AndroidManifest.xml:20:5-44
-MERGED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/AndroidManifest.xml:20:5-44
-MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/transforms-4/b2ad448497778cc86fab33be1efc8b64/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:19:5-21:41
-MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/transforms-4/b2ad448497778cc86fab33be1efc8b64/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:19:5-21:41
-MERGED from [com.google.firebase:firebase-encoders-json:17.1.0] /home/minu/.gradle/caches/transforms-4/26489e7c7e35148cac2186378ad1962a/transformed/firebase-encoders-json-17.1.0/AndroidManifest.xml:19:5-21:41
-MERGED from [com.google.firebase:firebase-encoders-json:17.1.0] /home/minu/.gradle/caches/transforms-4/26489e7c7e35148cac2186378ad1962a/transformed/firebase-encoders-json-17.1.0/AndroidManifest.xml:19:5-21:41
-MERGED from [androidx.interpolator:interpolator:1.0.0] /home/minu/.gradle/caches/transforms-4/6a9d18a20c1ed2293dcb65a762c82822/transformed/interpolator-1.0.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.interpolator:interpolator:1.0.0] /home/minu/.gradle/caches/transforms-4/6a9d18a20c1ed2293dcb65a762c82822/transformed/interpolator-1.0.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/minu/.gradle/caches/transforms-4/a2331f1b20a265d0d1b940eac40b8c88/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/minu/.gradle/caches/transforms-4/a2331f1b20a265d0d1b940eac40b8c88/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
-MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/transforms-4/b52c466ec8043d7b1ae8d397d69749f7/transformed/transport-runtime-2.2.6/AndroidManifest.xml:18:5-20:41
-MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/transforms-4/b52c466ec8043d7b1ae8d397d69749f7/transformed/transport-runtime-2.2.6/AndroidManifest.xml:18:5-20:41
-MERGED from [com.google.android.datatransport:transport-api:2.2.1] /home/minu/.gradle/caches/transforms-4/c7fb905dc4db0d23238b0d3ed786fd08/transformed/transport-api-2.2.1/AndroidManifest.xml:18:5-20:41
-MERGED from [com.google.android.datatransport:transport-api:2.2.1] /home/minu/.gradle/caches/transforms-4/c7fb905dc4db0d23238b0d3ed786fd08/transformed/transport-api-2.2.1/AndroidManifest.xml:18:5-20:41
-MERGED from [com.google.firebase:firebase-components:18.0.0] /home/minu/.gradle/caches/transforms-4/0fe4ffcdfa0f88304fc505e51f0bde00/transformed/firebase-components-18.0.0/AndroidManifest.xml:18:5-44
-MERGED from [com.google.firebase:firebase-components:18.0.0] /home/minu/.gradle/caches/transforms-4/0fe4ffcdfa0f88304fc505e51f0bde00/transformed/firebase-components-18.0.0/AndroidManifest.xml:18:5-44
-MERGED from [androidx.localbroadcastmanager:localbroadcastmanager:1.0.0] /home/minu/.gradle/caches/transforms-4/a8db6f32889f5c2d595ea156f7ab3a2c/transformed/localbroadcastmanager-1.0.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.localbroadcastmanager:localbroadcastmanager:1.0.0] /home/minu/.gradle/caches/transforms-4/a8db6f32889f5c2d595ea156f7ab3a2c/transformed/localbroadcastmanager-1.0.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.arch.core:core-runtime:2.2.0] /home/minu/.gradle/caches/transforms-4/e9dc5e97f7c97f703fac8316d19bbad4/transformed/core-runtime-2.2.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.arch.core:core-runtime:2.2.0] /home/minu/.gradle/caches/transforms-4/e9dc5e97f7c97f703fac8316d19bbad4/transformed/core-runtime-2.2.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:21:5-44
-MERGED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:21:5-44
-MERGED from [androidx.startup:startup-runtime:1.1.1] /home/minu/.gradle/caches/transforms-4/f9a730f0af47041fd6da89ace290ca84/transformed/startup-runtime-1.1.1/AndroidManifest.xml:21:5-23:41
-MERGED from [androidx.startup:startup-runtime:1.1.1] /home/minu/.gradle/caches/transforms-4/f9a730f0af47041fd6da89ace290ca84/transformed/startup-runtime-1.1.1/AndroidManifest.xml:21:5-23:41
-MERGED from [androidx.tracing:tracing:1.0.0] /home/minu/.gradle/caches/transforms-4/44f71369e8a8510ad34d14928da5c6eb/transformed/tracing-1.0.0/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.tracing:tracing:1.0.0] /home/minu/.gradle/caches/transforms-4/44f71369e8a8510ad34d14928da5c6eb/transformed/tracing-1.0.0/AndroidManifest.xml:20:5-22:41
-MERGED from [androidx.exifinterface:exifinterface:1.0.0] /home/minu/.gradle/caches/transforms-4/94fae8876e494ed30f708d87234d0a03/transformed/exifinterface-1.0.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.exifinterface:exifinterface:1.0.0] /home/minu/.gradle/caches/transforms-4/94fae8876e494ed30f708d87234d0a03/transformed/exifinterface-1.0.0/AndroidManifest.xml:20:5-44
-MERGED from [androidx.annotation:annotation-experimental:1.4.0] /home/minu/.gradle/caches/transforms-4/7b050996d6611385cac41fee205eb2d3/transformed/annotation-experimental-1.4.0/AndroidManifest.xml:5:5-44
-MERGED from [androidx.annotation:annotation-experimental:1.4.0] /home/minu/.gradle/caches/transforms-4/7b050996d6611385cac41fee205eb2d3/transformed/annotation-experimental-1.4.0/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.libraries.identity.googleid:googleid:1.1.0] /home/minu/.gradle/caches/transforms-4/c8b19fb6882b3cc2c92e0337856e8df9/transformed/googleid-1.1.0/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.libraries.identity.googleid:googleid:1.1.0] /home/minu/.gradle/caches/transforms-4/c8b19fb6882b3cc2c92e0337856e8df9/transformed/googleid-1.1.0/AndroidManifest.xml:5:5-44
-MERGED from [com.google.firebase:protolite-well-known-types:18.0.0] /home/minu/.gradle/caches/transforms-4/bf0b5563bd5d0cecfdc7441bc881e255/transformed/protolite-well-known-types-18.0.0/AndroidManifest.xml:7:5-9:41
-MERGED from [com.google.firebase:protolite-well-known-types:18.0.0] /home/minu/.gradle/caches/transforms-4/bf0b5563bd5d0cecfdc7441bc881e255/transformed/protolite-well-known-types-18.0.0/AndroidManifest.xml:7:5-9:41
-MERGED from [io.grpc:grpc-android:1.62.2] /home/minu/.gradle/caches/transforms-4/43f6e8f2950db8b0cc4d1b33922db71e/transformed/grpc-android-1.62.2/AndroidManifest.xml:5:5-44
-MERGED from [io.grpc:grpc-android:1.62.2] /home/minu/.gradle/caches/transforms-4/43f6e8f2950db8b0cc4d1b33922db71e/transformed/grpc-android-1.62.2/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/transforms-4/f926b899fa4eadb974a9dc8aee76bb88/transformed/core-common-2.0.3/AndroidManifest.xml:7:5-9:41
-MERGED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/transforms-4/f926b899fa4eadb974a9dc8aee76bb88/transformed/core-common-2.0.3/AndroidManifest.xml:7:5-9:41
-MERGED from [com.google.android.odml:image:1.0.0-beta1] /home/minu/.gradle/caches/transforms-4/c0fb6b8be607aed040ebc1f6b42f8575/transformed/image-1.0.0-beta1/AndroidManifest.xml:5:5-44
-MERGED from [com.google.android.odml:image:1.0.0-beta1] /home/minu/.gradle/caches/transforms-4/c0fb6b8be607aed040ebc1f6b42f8575/transformed/image-1.0.0-beta1/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/8.14.6/transforms/472da8433e34994e24e8d5b40482417f/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:6:5-44
+MERGED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/8.14.6/transforms/472da8433e34994e24e8d5b40482417f/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:6:5-44
+MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:6:5-44
+MERGED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:6:5-44
+MERGED from [com.google.mlkit:barcode-scanning-common:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/a33776c4bd06ca35fe7fa3c3bd5f2e08/transformed/barcode-scanning-common-17.0.0/AndroidManifest.xml:5:5-44
+MERGED from [com.google.mlkit:barcode-scanning-common:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/a33776c4bd06ca35fe7fa3c3bd5f2e08/transformed/barcode-scanning-common-17.0.0/AndroidManifest.xml:5:5-44
+MERGED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/39cd9f655f4f038696b191b481812212/transformed/vision-common-17.0.0/AndroidManifest.xml:6:5-44
+MERGED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/39cd9f655f4f038696b191b481812212/transformed/vision-common-17.0.0/AndroidManifest.xml:6:5-44
+MERGED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:6:5-44
+MERGED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:6:5-44
+MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:21:5-23:151
+MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:21:5-23:151
+MERGED from [androidx.credentials:credentials:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/47160c221f2035d29d2d35d9f1de3e62/transformed/credentials-1.2.0-rc01/AndroidManifest.xml:5:5-44
+MERGED from [androidx.credentials:credentials:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/47160c221f2035d29d2d35d9f1de3e62/transformed/credentials-1.2.0-rc01/AndroidManifest.xml:5:5-44
+MERGED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:21:5-44
+MERGED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:21:5-44
+MERGED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/8.14.6/transforms/009d064bea624f713086be226677aa40/transformed/play-services-auth-20.7.0/AndroidManifest.xml:20:5-44
+MERGED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/8.14.6/transforms/009d064bea624f713086be226677aa40/transformed/play-services-auth-20.7.0/AndroidManifest.xml:20:5-44
+MERGED from [com.google.android.gms:play-services-auth-api-phone:18.0.2] /home/minu/.gradle/caches/8.14.6/transforms/5ddf5ffe3a8fa813a6415490acf542cf/transformed/play-services-auth-api-phone-18.0.2/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-auth-api-phone:18.0.2] /home/minu/.gradle/caches/8.14.6/transforms/5ddf5ffe3a8fa813a6415490acf542cf/transformed/play-services-auth-api-phone-18.0.2/AndroidManifest.xml:5:5-44
+MERGED from [com.google.firebase:firebase-appcheck-interop:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/7d8510114956d5cd63f1d8152e6b505a/transformed/firebase-appcheck-interop-17.0.0/AndroidManifest.xml:18:5-20:41
+MERGED from [com.google.firebase:firebase-appcheck-interop:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/7d8510114956d5cd63f1d8152e6b505a/transformed/firebase-appcheck-interop-17.0.0/AndroidManifest.xml:18:5-20:41
+MERGED from [com.google.firebase:firebase-database-collection:18.0.1] /home/minu/.gradle/caches/8.14.6/transforms/78a6887a50cee8f763ae978c5b957267/transformed/firebase-database-collection-18.0.1/AndroidManifest.xml:5:5-7:41
+MERGED from [com.google.firebase:firebase-database-collection:18.0.1] /home/minu/.gradle/caches/8.14.6/transforms/78a6887a50cee8f763ae978c5b957267/transformed/firebase-database-collection-18.0.1/AndroidManifest.xml:5:5-7:41
+MERGED from [com.google.android.gms:play-services-fido:20.1.0] /home/minu/.gradle/caches/8.14.6/transforms/32286c389cc16dea0e714a108a0e4af9/transformed/play-services-fido-20.1.0/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-fido:20.1.0] /home/minu/.gradle/caches/8.14.6/transforms/32286c389cc16dea0e714a108a0e4af9/transformed/play-services-fido-20.1.0/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-auth-base:18.0.4] /home/minu/.gradle/caches/8.14.6/transforms/746bd27d6f2a6175136759b0bbb4e043/transformed/play-services-auth-base-18.0.4/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-auth-base:18.0.4] /home/minu/.gradle/caches/8.14.6/transforms/746bd27d6f2a6175136759b0bbb4e043/transformed/play-services-auth-base-18.0.4/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/8.14.6/transforms/73729f9071c619179329c02077aef0f5/transformed/play-services-base-18.5.0/AndroidManifest.xml:3:5-44
+MERGED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/8.14.6/transforms/73729f9071c619179329c02077aef0f5/transformed/play-services-base-18.5.0/AndroidManifest.xml:3:5-44
+MERGED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/8.14.6/transforms/85cc03016a8d0b17b9c8f0c65f06a578/transformed/recaptcha-18.5.1/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/8.14.6/transforms/85cc03016a8d0b17b9c8f0c65f06a578/transformed/recaptcha-18.5.1/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.play:integrity:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/b9dc714be6218a7a3fc7c12e56d1d344/transformed/integrity-1.3.0/AndroidManifest.xml:4:5-44
+MERGED from [com.google.android.play:integrity:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/b9dc714be6218a7a3fc7c12e56d1d344/transformed/integrity-1.3.0/AndroidManifest.xml:4:5-44
+MERGED from [com.google.firebase:firebase-auth-interop:20.0.0] /home/minu/.gradle/caches/8.14.6/transforms/ba7ae53d5444ac4a5ce5db57c87ae4b5/transformed/firebase-auth-interop-20.0.0/AndroidManifest.xml:5:5-44
+MERGED from [com.google.firebase:firebase-auth-interop:20.0.0] /home/minu/.gradle/caches/8.14.6/transforms/ba7ae53d5444ac4a5ce5db57c87ae4b5/transformed/firebase-auth-interop-20.0.0/AndroidManifest.xml:5:5-44
+MERGED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/0b3d212eae035ef549a7076843af9ff3/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:5:5-44
+MERGED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/0b3d212eae035ef549a7076843af9ff3/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:5:5-44
+MERGED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:19:5-44
+MERGED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:19:5-44
+MERGED from [androidx.loader:loader:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/2110d46bad698decd63bc9e483b8bfac/transformed/loader-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.loader:loader:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/2110d46bad698decd63bc9e483b8bfac/transformed/loader-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-livedata:2.6.2] /home/minu/.gradle/caches/8.14.6/transforms/217f1af5fc091f4b6c910dc5a006d74c/transformed/lifecycle-livedata-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-livedata:2.6.2] /home/minu/.gradle/caches/8.14.6/transforms/217f1af5fc091f4b6c910dc5a006d74c/transformed/lifecycle-livedata-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.6.2] /home/minu/.gradle/caches/8.14.6/transforms/2a04be9f93cbe7b569a551b76463145d/transformed/lifecycle-livedata-core-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-livedata-core:2.6.2] /home/minu/.gradle/caches/8.14.6/transforms/2a04be9f93cbe7b569a551b76463145d/transformed/lifecycle-livedata-core-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2] /home/minu/.gradle/caches/8.14.6/transforms/915233e172d5bbc6ed93557ffe60d734/transformed/lifecycle-viewmodel-savedstate-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2] /home/minu/.gradle/caches/8.14.6/transforms/915233e172d5bbc6ed93557ffe60d734/transformed/lifecycle-viewmodel-savedstate-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.6.2] /home/minu/.gradle/caches/8.14.6/transforms/11d3e0c6f72ab666f4873f32026c3e93/transformed/lifecycle-viewmodel-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-viewmodel:2.6.2] /home/minu/.gradle/caches/8.14.6/transforms/11d3e0c6f72ab666f4873f32026c3e93/transformed/lifecycle-viewmodel-2.6.2/AndroidManifest.xml:20:5-44
+MERGED from [androidx.lifecycle:lifecycle-runtime:2.6.2] /home/minu/.gradle/caches/8.14.6/transforms/80b90699b111cba1e5f5ae48cb3aa5a3/transformed/lifecycle-runtime-2.6.2/AndroidManifest.xml:5:5-44
+MERGED from [androidx.lifecycle:lifecycle-runtime:2.6.2] /home/minu/.gradle/caches/8.14.6/transforms/80b90699b111cba1e5f5ae48cb3aa5a3/transformed/lifecycle-runtime-2.6.2/AndroidManifest.xml:5:5-44
+MERGED from [androidx.savedstate:savedstate:1.2.1] /home/minu/.gradle/caches/8.14.6/transforms/4d90539c7fd245a2230943698a747db1/transformed/savedstate-1.2.1/AndroidManifest.xml:20:5-44
+MERGED from [androidx.savedstate:savedstate:1.2.1] /home/minu/.gradle/caches/8.14.6/transforms/4d90539c7fd245a2230943698a747db1/transformed/savedstate-1.2.1/AndroidManifest.xml:20:5-44
+MERGED from [com.google.android.gms:play-services-tasks:18.2.0] /home/minu/.gradle/caches/8.14.6/transforms/23f117b53e993aa49d73aa6757ebac2d/transformed/play-services-tasks-18.2.0/AndroidManifest.xml:3:5-44
+MERGED from [com.google.android.gms:play-services-tasks:18.2.0] /home/minu/.gradle/caches/8.14.6/transforms/23f117b53e993aa49d73aa6757ebac2d/transformed/play-services-tasks-18.2.0/AndroidManifest.xml:3:5-44
+MERGED from [com.google.android.gms:play-services-basement:18.4.0] /home/minu/.gradle/caches/8.14.6/transforms/b2475fcfa37a8ed513f3c3078bfe445c/transformed/play-services-basement-18.4.0/AndroidManifest.xml:3:5-44
+MERGED from [com.google.android.gms:play-services-basement:18.4.0] /home/minu/.gradle/caches/8.14.6/transforms/b2475fcfa37a8ed513f3c3078bfe445c/transformed/play-services-basement-18.4.0/AndroidManifest.xml:3:5-44
+MERGED from [androidx.fragment:fragment:1.1.0] /home/minu/.gradle/caches/8.14.6/transforms/187426d2e0126ca7bd15db626a9ecf3d/transformed/fragment-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.fragment:fragment:1.1.0] /home/minu/.gradle/caches/8.14.6/transforms/187426d2e0126ca7bd15db626a9ecf3d/transformed/fragment-1.1.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.activity:activity:1.3.1] /home/minu/.gradle/caches/8.14.6/transforms/029aaf127b99d1aad047ae4cfc73c1d2/transformed/activity-1.3.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.activity:activity:1.3.1] /home/minu/.gradle/caches/8.14.6/transforms/029aaf127b99d1aad047ae4cfc73c1d2/transformed/activity-1.3.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.browser:browser:1.4.0] /home/minu/.gradle/caches/8.14.6/transforms/f61ae79f0d1680e46156c123684150f3/transformed/browser-1.4.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.browser:browser:1.4.0] /home/minu/.gradle/caches/8.14.6/transforms/f61ae79f0d1680e46156c123684150f3/transformed/browser-1.4.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.viewpager:viewpager:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/dc947469725d1a257eb2fa2285c1dfa2/transformed/viewpager-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.viewpager:viewpager:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/dc947469725d1a257eb2fa2285c1dfa2/transformed/viewpager-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.core:core-ktx:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/d81b541a84aea814e9b07d182ffb4485/transformed/core-ktx-1.13.1/AndroidManifest.xml:5:5-44
+MERGED from [androidx.core:core-ktx:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/d81b541a84aea814e9b07d182ffb4485/transformed/core-ktx-1.13.1/AndroidManifest.xml:5:5-44
+MERGED from [androidx.customview:customview:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/4fcf399f644d9950a72debced5617db3/transformed/customview-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.customview:customview:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/4fcf399f644d9950a72debced5617db3/transformed/customview-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/AndroidManifest.xml:20:5-44
+MERGED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/AndroidManifest.xml:20:5-44
+MERGED from [androidx.interpolator:interpolator:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/85f670c2d6f681a0fce00cbe38c0829d/transformed/interpolator-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.interpolator:interpolator:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/85f670c2d6f681a0fce00cbe38c0829d/transformed/interpolator-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/minu/.gradle/caches/8.14.6/transforms/d24633ff7452ca686de6321a6e8bb30d/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] /home/minu/.gradle/caches/8.14.6/transforms/d24633ff7452ca686de6321a6e8bb30d/transformed/versionedparcelable-1.1.1/AndroidManifest.xml:20:5-22:41
+MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/8.14.6/transforms/5e6711269bf1cfe6fd39b9c2e57c2832/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:19:5-21:41
+MERGED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/8.14.6/transforms/5e6711269bf1cfe6fd39b9c2e57c2832/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:19:5-21:41
+MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/8.14.6/transforms/4953e9d411e11834ce4cafa79a357fc1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:18:5-20:41
+MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/8.14.6/transforms/4953e9d411e11834ce4cafa79a357fc1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:18:5-20:41
+MERGED from [com.google.android.datatransport:transport-api:2.2.1] /home/minu/.gradle/caches/8.14.6/transforms/af8b77277da126f57924d000d9b2649f/transformed/transport-api-2.2.1/AndroidManifest.xml:18:5-20:41
+MERGED from [com.google.android.datatransport:transport-api:2.2.1] /home/minu/.gradle/caches/8.14.6/transforms/af8b77277da126f57924d000d9b2649f/transformed/transport-api-2.2.1/AndroidManifest.xml:18:5-20:41
+MERGED from [com.google.firebase:firebase-encoders-json:17.1.0] /home/minu/.gradle/caches/8.14.6/transforms/091d8a00a96d5471efe95a04e25cede8/transformed/firebase-encoders-json-17.1.0/AndroidManifest.xml:19:5-21:41
+MERGED from [com.google.firebase:firebase-encoders-json:17.1.0] /home/minu/.gradle/caches/8.14.6/transforms/091d8a00a96d5471efe95a04e25cede8/transformed/firebase-encoders-json-17.1.0/AndroidManifest.xml:19:5-21:41
+MERGED from [androidx.arch.core:core-runtime:2.2.0] /home/minu/.gradle/caches/8.14.6/transforms/84db64d0c21a6579021a611b95b19216/transformed/core-runtime-2.2.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.arch.core:core-runtime:2.2.0] /home/minu/.gradle/caches/8.14.6/transforms/84db64d0c21a6579021a611b95b19216/transformed/core-runtime-2.2.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:21:5-44
+MERGED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:21:5-44
+MERGED from [com.google.firebase:firebase-components:18.0.0] /home/minu/.gradle/caches/8.14.6/transforms/f046b04f4831100587e11ceaedc1d595/transformed/firebase-components-18.0.0/AndroidManifest.xml:18:5-44
+MERGED from [com.google.firebase:firebase-components:18.0.0] /home/minu/.gradle/caches/8.14.6/transforms/f046b04f4831100587e11ceaedc1d595/transformed/firebase-components-18.0.0/AndroidManifest.xml:18:5-44
+MERGED from [androidx.localbroadcastmanager:localbroadcastmanager:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/76b572c6eda06c49c1bfe83a0291f6e4/transformed/localbroadcastmanager-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.localbroadcastmanager:localbroadcastmanager:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/76b572c6eda06c49c1bfe83a0291f6e4/transformed/localbroadcastmanager-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/minu/.gradle/caches/8.14.6/transforms/2633b61c88dadeb142fd0bce7032e5fa/transformed/startup-runtime-1.1.1/AndroidManifest.xml:21:5-23:41
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/minu/.gradle/caches/8.14.6/transforms/2633b61c88dadeb142fd0bce7032e5fa/transformed/startup-runtime-1.1.1/AndroidManifest.xml:21:5-23:41
+MERGED from [androidx.tracing:tracing:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/9c1668b139cd2018fd5b0ca0992062d2/transformed/tracing-1.0.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.tracing:tracing:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/9c1668b139cd2018fd5b0ca0992062d2/transformed/tracing-1.0.0/AndroidManifest.xml:20:5-22:41
+MERGED from [androidx.exifinterface:exifinterface:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/8180a74b7f724373ecadeadfd38a6885/transformed/exifinterface-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.exifinterface:exifinterface:1.0.0] /home/minu/.gradle/caches/8.14.6/transforms/8180a74b7f724373ecadeadfd38a6885/transformed/exifinterface-1.0.0/AndroidManifest.xml:20:5-44
+MERGED from [androidx.annotation:annotation-experimental:1.4.0] /home/minu/.gradle/caches/8.14.6/transforms/831405b6b08275a95388c4c4624967a9/transformed/annotation-experimental-1.4.0/AndroidManifest.xml:5:5-44
+MERGED from [androidx.annotation:annotation-experimental:1.4.0] /home/minu/.gradle/caches/8.14.6/transforms/831405b6b08275a95388c4c4624967a9/transformed/annotation-experimental-1.4.0/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.libraries.identity.googleid:googleid:1.1.0] /home/minu/.gradle/caches/8.14.6/transforms/b54eea3af497e84df52801fca126eef5/transformed/googleid-1.1.0/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.libraries.identity.googleid:googleid:1.1.0] /home/minu/.gradle/caches/8.14.6/transforms/b54eea3af497e84df52801fca126eef5/transformed/googleid-1.1.0/AndroidManifest.xml:5:5-44
+MERGED from [io.grpc:grpc-android:1.62.2] /home/minu/.gradle/caches/8.14.6/transforms/06091b7c806a83020f11c1171f3a94d6/transformed/grpc-android-1.62.2/AndroidManifest.xml:5:5-44
+MERGED from [io.grpc:grpc-android:1.62.2] /home/minu/.gradle/caches/8.14.6/transforms/06091b7c806a83020f11c1171f3a94d6/transformed/grpc-android-1.62.2/AndroidManifest.xml:5:5-44
+MERGED from [com.google.firebase:protolite-well-known-types:18.0.0] /home/minu/.gradle/caches/8.14.6/transforms/1199a6cf3ee05c61c7732560f6c6575d/transformed/protolite-well-known-types-18.0.0/AndroidManifest.xml:7:5-9:41
+MERGED from [com.google.firebase:protolite-well-known-types:18.0.0] /home/minu/.gradle/caches/8.14.6/transforms/1199a6cf3ee05c61c7732560f6c6575d/transformed/protolite-well-known-types-18.0.0/AndroidManifest.xml:7:5-9:41
+MERGED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/8.14.6/transforms/9d0cef39909a25a6aad9e91988fbe112/transformed/core-common-2.0.3/AndroidManifest.xml:7:5-9:41
+MERGED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/8.14.6/transforms/9d0cef39909a25a6aad9e91988fbe112/transformed/core-common-2.0.3/AndroidManifest.xml:7:5-9:41
+MERGED from [com.google.android.odml:image:1.0.0-beta1] /home/minu/.gradle/caches/8.14.6/transforms/d46db9e9bda071d2b6ce02a9f2eeccbf/transformed/image-1.0.0-beta1/AndroidManifest.xml:5:5-44
+MERGED from [com.google.android.odml:image:1.0.0-beta1] /home/minu/.gradle/caches/8.14.6/transforms/d46db9e9bda071d2b6ce02a9f2eeccbf/transformed/image-1.0.0-beta1/AndroidManifest.xml:5:5-44
 	tools:overrideLibrary
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:23:9-148
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:23:9-148
 	android:targetSdkVersion
 		INJECTED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml
 	android:minSdkVersion
 		INJECTED from /home/minu/MannatHub/engineer/src/main/AndroidManifest.xml
 activity#com.google.mlkit.vision.codescanner.internal.GmsBarcodeScanningDelegateActivity
-ADDED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/transforms-4/ffaae471e184843759112537ad6c68dc/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:15:9-20:20
+ADDED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/8.14.6/transforms/472da8433e34994e24e8d5b40482417f/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:15:9-20:20
 	android:screenOrientation
-		ADDED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/transforms-4/ffaae471e184843759112537ad6c68dc/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:18:13-49
+		ADDED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/8.14.6/transforms/472da8433e34994e24e8d5b40482417f/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:18:13-49
 	android:exported
-		ADDED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/transforms-4/ffaae471e184843759112537ad6c68dc/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:17:13-37
+		ADDED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/8.14.6/transforms/472da8433e34994e24e8d5b40482417f/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:17:13-37
 	tools:ignore
-		ADDED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/transforms-4/ffaae471e184843759112537ad6c68dc/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:19:13-42
+		ADDED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/8.14.6/transforms/472da8433e34994e24e8d5b40482417f/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:19:13-42
 	android:name
-		ADDED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/transforms-4/ffaae471e184843759112537ad6c68dc/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:16:13-107
+		ADDED from [com.google.android.gms:play-services-code-scanner:16.1.0] /home/minu/.gradle/caches/8.14.6/transforms/472da8433e34994e24e8d5b40482417f/transformed/play-services-code-scanner-16.1.0/AndroidManifest.xml:16:13-107
 service#com.google.firebase.components.ComponentDiscoveryService
-ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:14:9-23:19
-MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:66:9-72:19
-MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:66:9-72:19
-MERGED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/transforms-4/3a3942fca233bd6fa9fdc308b3781070/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:9:9-15:19
-MERGED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/transforms-4/3a3942fca233bd6fa9fdc308b3781070/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:9:9-15:19
-MERGED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:30:9-38:19
-MERGED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:30:9-38:19
+ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:14:9-23:19
+MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:66:9-72:19
+MERGED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:66:9-72:19
+MERGED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/0b3d212eae035ef549a7076843af9ff3/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:9:9-15:19
+MERGED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/0b3d212eae035ef549a7076843af9ff3/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:9:9-15:19
+MERGED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:30:9-38:19
+MERGED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:30:9-38:19
 	android:exported
-		ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:16:13-37
+		ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:16:13-37
 	tools:targetApi
-		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:34:13-32
+		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:34:13-32
 	android:directBootAware
-		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:32:13-43
+		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:32:13-43
 	android:name
-		ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:15:13-84
+		ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:15:13-84
 meta-data#com.google.firebase.components:com.google.firebase.firestore.FirebaseFirestoreKtxRegistrar
-ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:17:13-19:85
+ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:17:13-19:85
 	android:value
-		ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:19:17-82
+		ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:19:17-82
 	android:name
-		ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:18:17-122
+		ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:18:17-122
 meta-data#com.google.firebase.components:com.google.firebase.firestore.FirestoreRegistrar
-ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:20:13-22:85
+ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:20:13-22:85
 	android:value
-		ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:22:17-82
+		ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:22:17-82
 	android:name
-		ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/transforms-4/87913ff73469c6e2df396dd22028a5b4/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:21:17-111
+		ADDED from [com.google.firebase:firebase-firestore:25.1.1] /home/minu/.gradle/caches/8.14.6/transforms/980c005c5de73fde4aea89643fabe536/transformed/firebase-firestore-25.1.1/AndroidManifest.xml:21:17-111
 service#com.google.mlkit.common.internal.MlKitComponentDiscoveryService
-ADDED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/transforms-4/cbe0d856877a93fb446369ecba249f47/transformed/vision-common-17.0.0/AndroidManifest.xml:9:9-15:19
-MERGED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:15:9-23:19
-MERGED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:15:9-23:19
+ADDED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/39cd9f655f4f038696b191b481812212/transformed/vision-common-17.0.0/AndroidManifest.xml:9:9-15:19
+MERGED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:15:9-23:19
+MERGED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:15:9-23:19
 	android:exported
-		ADDED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/transforms-4/cbe0d856877a93fb446369ecba249f47/transformed/vision-common-17.0.0/AndroidManifest.xml:11:13-37
+		ADDED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/39cd9f655f4f038696b191b481812212/transformed/vision-common-17.0.0/AndroidManifest.xml:11:13-37
 	tools:targetApi
-		ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:19:13-32
+		ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:19:13-32
 	android:directBootAware
-		ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:17:13-43
+		ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:17:13-43
 	android:name
-		ADDED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/transforms-4/cbe0d856877a93fb446369ecba249f47/transformed/vision-common-17.0.0/AndroidManifest.xml:10:13-91
+		ADDED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/39cd9f655f4f038696b191b481812212/transformed/vision-common-17.0.0/AndroidManifest.xml:10:13-91
 meta-data#com.google.firebase.components:com.google.mlkit.vision.common.internal.VisionCommonRegistrar
-ADDED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/transforms-4/cbe0d856877a93fb446369ecba249f47/transformed/vision-common-17.0.0/AndroidManifest.xml:12:13-14:85
+ADDED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/39cd9f655f4f038696b191b481812212/transformed/vision-common-17.0.0/AndroidManifest.xml:12:13-14:85
 	android:value
-		ADDED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/transforms-4/cbe0d856877a93fb446369ecba249f47/transformed/vision-common-17.0.0/AndroidManifest.xml:14:17-82
+		ADDED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/39cd9f655f4f038696b191b481812212/transformed/vision-common-17.0.0/AndroidManifest.xml:14:17-82
 	android:name
-		ADDED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/transforms-4/cbe0d856877a93fb446369ecba249f47/transformed/vision-common-17.0.0/AndroidManifest.xml:13:17-124
+		ADDED from [com.google.mlkit:vision-common:17.0.0] /home/minu/.gradle/caches/8.14.6/transforms/39cd9f655f4f038696b191b481812212/transformed/vision-common-17.0.0/AndroidManifest.xml:13:17-124
 provider#com.google.mlkit.common.internal.MlKitInitProvider
-ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:9:9-13:38
+ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:9:9-13:38
 	android:authorities
-		ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:11:13-69
+		ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:11:13-69
 	android:exported
-		ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:12:13-37
+		ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:12:13-37
 	android:initOrder
-		ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:13:13-35
+		ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:13:13-35
 	android:name
-		ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:10:13-78
+		ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:10:13-78
 meta-data#com.google.firebase.components:com.google.mlkit.common.internal.CommonComponentRegistrar
-ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:20:13-22:85
+ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:20:13-22:85
 	android:value
-		ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:22:17-82
+		ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:22:17-82
 	android:name
-		ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/transforms-4/055fb459b674a857c9edb50af396e1af/transformed/common-18.9.0/AndroidManifest.xml:21:17-120
+		ADDED from [com.google.mlkit:common:18.9.0] /home/minu/.gradle/caches/8.14.6/transforms/ae3d0dbca142f61fe6e35047ee64a6a0/transformed/common-18.9.0/AndroidManifest.xml:21:17-120
 activity#com.google.firebase.auth.internal.GenericIdpActivity
-ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:29:9-46:20
+ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:29:9-46:20
 	android:excludeFromRecents
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:31:13-46
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:31:13-46
 	android:launchMode
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:33:13-44
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:33:13-44
 	android:exported
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:32:13-36
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:32:13-36
 	android:theme
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:34:13-72
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:34:13-72
 	android:name
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:30:13-80
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:30:13-80
 intent-filter#action:name:android.intent.action.VIEW+category:name:android.intent.category.BROWSABLE+category:name:android.intent.category.DEFAULT+data:host:firebase.auth+data:path:/+data:scheme:genericidp
-ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:35:13-45:29
+ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:35:13-45:29
 action#android.intent.action.VIEW
-ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:36:17-69
+ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:36:17-69
 	android:name
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:36:25-66
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:36:25-66
 category#android.intent.category.DEFAULT
-ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:38:17-76
+ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:38:17-76
 	android:name
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:38:27-73
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:38:27-73
 category#android.intent.category.BROWSABLE
-ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:39:17-78
+ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:39:17-78
 	android:name
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:39:27-75
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:39:27-75
 data
-ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:41:17-44:51
+ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:41:17-44:51
 	android:path
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:43:21-37
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:43:21-37
 	android:host
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:42:21-49
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:42:21-49
 	android:scheme
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:44:21-48
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:44:21-48
 activity#com.google.firebase.auth.internal.RecaptchaActivity
-ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:47:9-64:20
+ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:47:9-64:20
 	android:excludeFromRecents
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:49:13-46
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:49:13-46
 	android:launchMode
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:51:13-44
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:51:13-44
 	android:exported
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:50:13-36
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:50:13-36
 	android:theme
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:52:13-72
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:52:13-72
 	android:name
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:48:13-79
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:48:13-79
 intent-filter#action:name:android.intent.action.VIEW+category:name:android.intent.category.BROWSABLE+category:name:android.intent.category.DEFAULT+data:host:firebase.auth+data:path:/+data:scheme:recaptcha
-ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:53:13-63:29
+ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:53:13-63:29
 meta-data#com.google.firebase.components:com.google.firebase.auth.FirebaseAuthRegistrar
-ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:69:13-71:85
+ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:69:13-71:85
 	android:value
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:71:17-82
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:71:17-82
 	android:name
-		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/transforms-4/a3fff8261f140b74d8fcf4fadcfcedc4/transformed/firebase-auth-23.1.0/AndroidManifest.xml:70:17-109
+		ADDED from [com.google.firebase:firebase-auth:23.1.0] /home/minu/.gradle/caches/8.14.6/transforms/7efb6fae0a90ea52287b0a4b0d101456/transformed/firebase-auth-23.1.0/AndroidManifest.xml:70:17-109
 service#androidx.credentials.playservices.CredentialProviderMetadataHolder
-ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:24:9-32:19
+ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:24:9-32:19
 	android:enabled
-		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:26:13-35
+		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:26:13-35
 	android:exported
-		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:27:13-37
+		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:27:13-37
 	tools:ignore
-		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:28:13-60
+		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:28:13-60
 	android:name
-		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:25:13-94
+		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:25:13-94
 meta-data#androidx.credentials.CREDENTIAL_PROVIDER_KEY
-ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:29:13-31:104
+ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:29:13-31:104
 	android:value
-		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:31:17-101
+		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:31:17-101
 	android:name
-		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:30:17-76
+		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:30:17-76
 activity#androidx.credentials.playservices.HiddenActivity
-ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:34:9-41:20
+ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:34:9-41:20
 	android:fitsSystemWindows
-		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:39:13-45
+		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:39:13-45
 	android:enabled
-		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:37:13-35
+		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:37:13-35
 	android:exported
-		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:38:13-37
+		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:38:13-37
 	android:configChanges
-		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:36:13-87
+		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:36:13-87
 	android:theme
-		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:40:13-48
+		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:40:13-48
 	android:name
-		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/transforms-4/d19a5704420e4bddffcfb830ddeab81f/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:35:13-76
+		ADDED from [androidx.credentials:credentials-play-services-auth:1.2.0-rc01] /home/minu/.gradle/caches/8.14.6/transforms/02b1102b3625a2dc87f56933c4e578d0/transformed/credentials-play-services-auth-1.2.0-rc01/AndroidManifest.xml:35:13-76
 activity#com.google.android.gms.auth.api.signin.internal.SignInHubActivity
-ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/transforms-4/2e59becd276a7661bc61237f6fdd5666/transformed/play-services-auth-20.7.0/AndroidManifest.xml:23:9-27:75
+ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/8.14.6/transforms/009d064bea624f713086be226677aa40/transformed/play-services-auth-20.7.0/AndroidManifest.xml:23:9-27:75
 	android:excludeFromRecents
-		ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/transforms-4/2e59becd276a7661bc61237f6fdd5666/transformed/play-services-auth-20.7.0/AndroidManifest.xml:25:13-46
+		ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/8.14.6/transforms/009d064bea624f713086be226677aa40/transformed/play-services-auth-20.7.0/AndroidManifest.xml:25:13-46
 	android:exported
-		ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/transforms-4/2e59becd276a7661bc61237f6fdd5666/transformed/play-services-auth-20.7.0/AndroidManifest.xml:26:13-37
+		ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/8.14.6/transforms/009d064bea624f713086be226677aa40/transformed/play-services-auth-20.7.0/AndroidManifest.xml:26:13-37
 	android:theme
-		ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/transforms-4/2e59becd276a7661bc61237f6fdd5666/transformed/play-services-auth-20.7.0/AndroidManifest.xml:27:13-72
+		ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/8.14.6/transforms/009d064bea624f713086be226677aa40/transformed/play-services-auth-20.7.0/AndroidManifest.xml:27:13-72
 	android:name
-		ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/transforms-4/2e59becd276a7661bc61237f6fdd5666/transformed/play-services-auth-20.7.0/AndroidManifest.xml:24:13-93
+		ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/8.14.6/transforms/009d064bea624f713086be226677aa40/transformed/play-services-auth-20.7.0/AndroidManifest.xml:24:13-93
 service#com.google.android.gms.auth.api.signin.RevocationBoundService
-ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/transforms-4/2e59becd276a7661bc61237f6fdd5666/transformed/play-services-auth-20.7.0/AndroidManifest.xml:33:9-37:51
+ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/8.14.6/transforms/009d064bea624f713086be226677aa40/transformed/play-services-auth-20.7.0/AndroidManifest.xml:33:9-37:51
 	android:exported
-		ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/transforms-4/2e59becd276a7661bc61237f6fdd5666/transformed/play-services-auth-20.7.0/AndroidManifest.xml:35:13-36
+		ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/8.14.6/transforms/009d064bea624f713086be226677aa40/transformed/play-services-auth-20.7.0/AndroidManifest.xml:35:13-36
 	android:visibleToInstantApps
-		ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/transforms-4/2e59becd276a7661bc61237f6fdd5666/transformed/play-services-auth-20.7.0/AndroidManifest.xml:37:13-48
+		ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/8.14.6/transforms/009d064bea624f713086be226677aa40/transformed/play-services-auth-20.7.0/AndroidManifest.xml:37:13-48
 	android:permission
-		ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/transforms-4/2e59becd276a7661bc61237f6fdd5666/transformed/play-services-auth-20.7.0/AndroidManifest.xml:36:13-107
+		ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/8.14.6/transforms/009d064bea624f713086be226677aa40/transformed/play-services-auth-20.7.0/AndroidManifest.xml:36:13-107
 	android:name
-		ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/transforms-4/2e59becd276a7661bc61237f6fdd5666/transformed/play-services-auth-20.7.0/AndroidManifest.xml:34:13-89
+		ADDED from [com.google.android.gms:play-services-auth:20.7.0] /home/minu/.gradle/caches/8.14.6/transforms/009d064bea624f713086be226677aa40/transformed/play-services-auth-20.7.0/AndroidManifest.xml:34:13-89
 activity#com.google.android.gms.common.api.GoogleApiActivity
-ADDED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/transforms-4/00dcf5594724a5156342a1556806107c/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:9-173
+ADDED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/8.14.6/transforms/73729f9071c619179329c02077aef0f5/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:9-173
 	android:exported
-		ADDED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/transforms-4/00dcf5594724a5156342a1556806107c/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:146-170
+		ADDED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/8.14.6/transforms/73729f9071c619179329c02077aef0f5/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:146-170
 	android:theme
-		ADDED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/transforms-4/00dcf5594724a5156342a1556806107c/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:86-145
+		ADDED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/8.14.6/transforms/73729f9071c619179329c02077aef0f5/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:86-145
 	android:name
-		ADDED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/transforms-4/00dcf5594724a5156342a1556806107c/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:19-85
+		ADDED from [com.google.android.gms:play-services-base:18.5.0] /home/minu/.gradle/caches/8.14.6/transforms/73729f9071c619179329c02077aef0f5/transformed/play-services-base-18.5.0/AndroidManifest.xml:5:19-85
 uses-permission#com.google.android.providers.gsf.permission.READ_GSERVICES
-ADDED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/transforms-4/75bf180e48dbb031d43e150a6c559b65/transformed/recaptcha-18.5.1/AndroidManifest.xml:9:5-98
+ADDED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/8.14.6/transforms/85cc03016a8d0b17b9c8f0c65f06a578/transformed/recaptcha-18.5.1/AndroidManifest.xml:9:5-98
 	android:name
-		ADDED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/transforms-4/75bf180e48dbb031d43e150a6c559b65/transformed/recaptcha-18.5.1/AndroidManifest.xml:9:22-95
+		ADDED from [com.google.android.recaptcha:recaptcha:18.5.1] /home/minu/.gradle/caches/8.14.6/transforms/85cc03016a8d0b17b9c8f0c65f06a578/transformed/recaptcha-18.5.1/AndroidManifest.xml:9:22-95
 meta-data#com.google.firebase.components:com.google.firebase.ktx.FirebaseCommonLegacyRegistrar
-ADDED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/transforms-4/3a3942fca233bd6fa9fdc308b3781070/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:12:13-14:85
+ADDED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/0b3d212eae035ef549a7076843af9ff3/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:12:13-14:85
 	android:value
-		ADDED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/transforms-4/3a3942fca233bd6fa9fdc308b3781070/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:14:17-82
+		ADDED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/0b3d212eae035ef549a7076843af9ff3/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:14:17-82
 	android:name
-		ADDED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/transforms-4/3a3942fca233bd6fa9fdc308b3781070/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:13:17-116
+		ADDED from [com.google.firebase:firebase-common-ktx:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/0b3d212eae035ef549a7076843af9ff3/transformed/firebase-common-ktx-21.0.0/AndroidManifest.xml:13:17-116
 provider#com.google.firebase.provider.FirebaseInitProvider
-ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:23:9-28:39
+ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:23:9-28:39
 	android:authorities
-		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:25:13-72
+		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:25:13-72
 	android:exported
-		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:27:13-37
+		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:27:13-37
 	android:directBootAware
-		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:26:13-43
+		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:26:13-43
 	android:initOrder
-		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:28:13-36
+		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:28:13-36
 	android:name
-		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:24:13-77
+		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:24:13-77
 meta-data#com.google.firebase.components:com.google.firebase.FirebaseCommonKtxRegistrar
-ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:35:13-37:85
+ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:35:13-37:85
 	android:value
-		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:37:17-82
+		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:37:17-82
 	android:name
-		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/transforms-4/fa10697f263963146316e2c4ad6fdbc1/transformed/firebase-common-21.0.0/AndroidManifest.xml:36:17-109
+		ADDED from [com.google.firebase:firebase-common:21.0.0] /home/minu/.gradle/caches/8.14.6/transforms/daeb9fba8496cf2eec51478a56e539e1/transformed/firebase-common-21.0.0/AndroidManifest.xml:36:17-109
 meta-data#com.google.android.gms.version
-ADDED from [com.google.android.gms:play-services-basement:18.4.0] /home/minu/.gradle/caches/transforms-4/2c75fdf93a72155c1c4745ad79c19d43/transformed/play-services-basement-18.4.0/AndroidManifest.xml:6:9-122
+ADDED from [com.google.android.gms:play-services-basement:18.4.0] /home/minu/.gradle/caches/8.14.6/transforms/b2475fcfa37a8ed513f3c3078bfe445c/transformed/play-services-basement-18.4.0/AndroidManifest.xml:6:9-122
 	android:value
-		ADDED from [com.google.android.gms:play-services-basement:18.4.0] /home/minu/.gradle/caches/transforms-4/2c75fdf93a72155c1c4745ad79c19d43/transformed/play-services-basement-18.4.0/AndroidManifest.xml:6:66-119
+		ADDED from [com.google.android.gms:play-services-basement:18.4.0] /home/minu/.gradle/caches/8.14.6/transforms/b2475fcfa37a8ed513f3c3078bfe445c/transformed/play-services-basement-18.4.0/AndroidManifest.xml:6:66-119
 	android:name
-		ADDED from [com.google.android.gms:play-services-basement:18.4.0] /home/minu/.gradle/caches/transforms-4/2c75fdf93a72155c1c4745ad79c19d43/transformed/play-services-basement-18.4.0/AndroidManifest.xml:6:20-65
+		ADDED from [com.google.android.gms:play-services-basement:18.4.0] /home/minu/.gradle/caches/8.14.6/transforms/b2475fcfa37a8ed513f3c3078bfe445c/transformed/play-services-basement-18.4.0/AndroidManifest.xml:6:20-65
 permission#${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
-ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/AndroidManifest.xml:22:5-24:47
+ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/AndroidManifest.xml:22:5-24:47
 	android:protectionLevel
-		ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/AndroidManifest.xml:24:9-44
+		ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/AndroidManifest.xml:24:9-44
 	android:name
-		ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/AndroidManifest.xml:23:9-81
+		ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/AndroidManifest.xml:23:9-81
 permission#com.mannatcommunication.engineer.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
-ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/AndroidManifest.xml:22:5-24:47
+ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/AndroidManifest.xml:22:5-24:47
 	android:protectionLevel
-		ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/AndroidManifest.xml:24:9-44
+		ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/AndroidManifest.xml:24:9-44
 	android:name
-		ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/AndroidManifest.xml:23:9-81
+		ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/AndroidManifest.xml:23:9-81
 uses-permission#${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
-ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/AndroidManifest.xml:26:5-97
+ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/AndroidManifest.xml:26:5-97
 	android:name
-		ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/AndroidManifest.xml:26:22-94
+		ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/AndroidManifest.xml:26:22-94
 uses-permission#com.mannatcommunication.engineer.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
-ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/AndroidManifest.xml:26:5-97
+ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/AndroidManifest.xml:26:5-97
 	android:name
-		ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/AndroidManifest.xml:26:22-94
+		ADDED from [androidx.core:core:1.13.1] /home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/AndroidManifest.xml:26:22-94
 service#com.google.android.datatransport.runtime.backends.TransportBackendDiscovery
-ADDED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/transforms-4/b2ad448497778cc86fab33be1efc8b64/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:29:9-35:19
-MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/transforms-4/b52c466ec8043d7b1ae8d397d69749f7/transformed/transport-runtime-2.2.6/AndroidManifest.xml:36:9-38:40
-MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/transforms-4/b52c466ec8043d7b1ae8d397d69749f7/transformed/transport-runtime-2.2.6/AndroidManifest.xml:36:9-38:40
+ADDED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/8.14.6/transforms/5e6711269bf1cfe6fd39b9c2e57c2832/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:29:9-35:19
+MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/8.14.6/transforms/4953e9d411e11834ce4cafa79a357fc1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:36:9-38:40
+MERGED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/8.14.6/transforms/4953e9d411e11834ce4cafa79a357fc1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:36:9-38:40
 	android:exported
-		ADDED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/transforms-4/b2ad448497778cc86fab33be1efc8b64/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:31:13-37
+		ADDED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/8.14.6/transforms/5e6711269bf1cfe6fd39b9c2e57c2832/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:31:13-37
 	android:name
-		ADDED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/transforms-4/b2ad448497778cc86fab33be1efc8b64/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:30:13-103
+		ADDED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/8.14.6/transforms/5e6711269bf1cfe6fd39b9c2e57c2832/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:30:13-103
 meta-data#backend:com.google.android.datatransport.cct.CctBackendFactory
-ADDED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/transforms-4/b2ad448497778cc86fab33be1efc8b64/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:32:13-34:39
+ADDED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/8.14.6/transforms/5e6711269bf1cfe6fd39b9c2e57c2832/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:32:13-34:39
 	android:value
-		ADDED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/transforms-4/b2ad448497778cc86fab33be1efc8b64/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:34:17-36
+		ADDED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/8.14.6/transforms/5e6711269bf1cfe6fd39b9c2e57c2832/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:34:17-36
 	android:name
-		ADDED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/transforms-4/b2ad448497778cc86fab33be1efc8b64/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:33:17-94
+		ADDED from [com.google.android.datatransport:transport-backend-cct:2.3.3] /home/minu/.gradle/caches/8.14.6/transforms/5e6711269bf1cfe6fd39b9c2e57c2832/transformed/transport-backend-cct-2.3.3/AndroidManifest.xml:33:17-94
 service#com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService
-ADDED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/transforms-4/b52c466ec8043d7b1ae8d397d69749f7/transformed/transport-runtime-2.2.6/AndroidManifest.xml:26:9-30:19
+ADDED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/8.14.6/transforms/4953e9d411e11834ce4cafa79a357fc1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:26:9-30:19
 	android:exported
-		ADDED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/transforms-4/b52c466ec8043d7b1ae8d397d69749f7/transformed/transport-runtime-2.2.6/AndroidManifest.xml:28:13-37
+		ADDED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/8.14.6/transforms/4953e9d411e11834ce4cafa79a357fc1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:28:13-37
 	android:permission
-		ADDED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/transforms-4/b52c466ec8043d7b1ae8d397d69749f7/transformed/transport-runtime-2.2.6/AndroidManifest.xml:29:13-69
+		ADDED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/8.14.6/transforms/4953e9d411e11834ce4cafa79a357fc1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:29:13-69
 	android:name
-		ADDED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/transforms-4/b52c466ec8043d7b1ae8d397d69749f7/transformed/transport-runtime-2.2.6/AndroidManifest.xml:27:13-117
+		ADDED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/8.14.6/transforms/4953e9d411e11834ce4cafa79a357fc1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:27:13-117
 receiver#com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver
-ADDED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/transforms-4/b52c466ec8043d7b1ae8d397d69749f7/transformed/transport-runtime-2.2.6/AndroidManifest.xml:32:9-34:40
+ADDED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/8.14.6/transforms/4953e9d411e11834ce4cafa79a357fc1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:32:9-34:40
 	android:exported
-		ADDED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/transforms-4/b52c466ec8043d7b1ae8d397d69749f7/transformed/transport-runtime-2.2.6/AndroidManifest.xml:34:13-37
+		ADDED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/8.14.6/transforms/4953e9d411e11834ce4cafa79a357fc1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:34:13-37
 	android:name
-		ADDED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/transforms-4/b52c466ec8043d7b1ae8d397d69749f7/transformed/transport-runtime-2.2.6/AndroidManifest.xml:33:13-132
+		ADDED from [com.google.android.datatransport:transport-runtime:2.2.6] /home/minu/.gradle/caches/8.14.6/transforms/4953e9d411e11834ce4cafa79a357fc1/transformed/transport-runtime-2.2.6/AndroidManifest.xml:33:13-132
 provider#androidx.startup.InitializationProvider
-ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:24:9-32:20
-MERGED from [androidx.startup:startup-runtime:1.1.1] /home/minu/.gradle/caches/transforms-4/f9a730f0af47041fd6da89ace290ca84/transformed/startup-runtime-1.1.1/AndroidManifest.xml:26:9-30:34
-MERGED from [androidx.startup:startup-runtime:1.1.1] /home/minu/.gradle/caches/transforms-4/f9a730f0af47041fd6da89ace290ca84/transformed/startup-runtime-1.1.1/AndroidManifest.xml:26:9-30:34
+ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:24:9-32:20
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/minu/.gradle/caches/8.14.6/transforms/2633b61c88dadeb142fd0bce7032e5fa/transformed/startup-runtime-1.1.1/AndroidManifest.xml:26:9-30:34
+MERGED from [androidx.startup:startup-runtime:1.1.1] /home/minu/.gradle/caches/8.14.6/transforms/2633b61c88dadeb142fd0bce7032e5fa/transformed/startup-runtime-1.1.1/AndroidManifest.xml:26:9-30:34
 	tools:node
-		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:28:13-31
+		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:28:13-31
 	android:authorities
-		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:26:13-68
+		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:26:13-68
 	android:exported
-		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:27:13-37
+		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:27:13-37
 	android:name
-		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:25:13-67
+		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:25:13-67
 meta-data#androidx.profileinstaller.ProfileInstallerInitializer
-ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:29:13-31:52
+ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:29:13-31:52
 	android:value
-		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:31:17-49
+		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:31:17-49
 	android:name
-		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:30:17-85
+		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:30:17-85
 receiver#androidx.profileinstaller.ProfileInstallReceiver
-ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:34:9-52:20
+ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:34:9-52:20
 	android:enabled
-		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:37:13-35
+		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:37:13-35
 	android:exported
-		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:38:13-36
+		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:38:13-36
 	android:permission
-		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:39:13-57
+		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:39:13-57
 	android:directBootAware
-		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:36:13-44
+		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:36:13-44
 	android:name
-		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:35:13-76
+		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:35:13-76
 intent-filter#action:name:androidx.profileinstaller.action.INSTALL_PROFILE
-ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:40:13-42:29
+ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:40:13-42:29
 action#androidx.profileinstaller.action.INSTALL_PROFILE
-ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:41:17-91
+ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:41:17-91
 	android:name
-		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:41:25-88
+		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:41:25-88
 intent-filter#action:name:androidx.profileinstaller.action.SKIP_FILE
-ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:43:13-45:29
+ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:43:13-45:29
 action#androidx.profileinstaller.action.SKIP_FILE
-ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:44:17-85
+ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:44:17-85
 	android:name
-		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:44:25-82
+		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:44:25-82
 intent-filter#action:name:androidx.profileinstaller.action.SAVE_PROFILE
-ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:46:13-48:29
+ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:46:13-48:29
 action#androidx.profileinstaller.action.SAVE_PROFILE
-ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:47:17-88
+ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:47:17-88
 	android:name
-		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:47:25-85
+		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:47:25-85
 intent-filter#action:name:androidx.profileinstaller.action.BENCHMARK_OPERATION
-ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:49:13-51:29
+ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:49:13-51:29
 action#androidx.profileinstaller.action.BENCHMARK_OPERATION
-ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:50:17-95
+ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:50:17-95
 	android:name
-		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/transforms-4/83e39603efb23b845c4b83824128f8df/transformed/profileinstaller-1.3.0/AndroidManifest.xml:50:25-92
+		ADDED from [androidx.profileinstaller:profileinstaller:1.3.0] /home/minu/.gradle/caches/8.14.6/transforms/e199420b21f75fb04b603d09f6d71a72/transformed/profileinstaller-1.3.0/AndroidManifest.xml:50:25-92
 activity#com.google.android.play.core.common.PlayCoreDialogWrapperActivity
-ADDED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/transforms-4/f926b899fa4eadb974a9dc8aee76bb88/transformed/core-common-2.0.3/AndroidManifest.xml:14:9-18:65
+ADDED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/8.14.6/transforms/9d0cef39909a25a6aad9e91988fbe112/transformed/core-common-2.0.3/AndroidManifest.xml:14:9-18:65
 	android:stateNotNeeded
-		ADDED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/transforms-4/f926b899fa4eadb974a9dc8aee76bb88/transformed/core-common-2.0.3/AndroidManifest.xml:17:13-42
+		ADDED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/8.14.6/transforms/9d0cef39909a25a6aad9e91988fbe112/transformed/core-common-2.0.3/AndroidManifest.xml:17:13-42
 	android:exported
-		ADDED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/transforms-4/f926b899fa4eadb974a9dc8aee76bb88/transformed/core-common-2.0.3/AndroidManifest.xml:16:13-37
+		ADDED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/8.14.6/transforms/9d0cef39909a25a6aad9e91988fbe112/transformed/core-common-2.0.3/AndroidManifest.xml:16:13-37
 	android:theme
-		ADDED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/transforms-4/f926b899fa4eadb974a9dc8aee76bb88/transformed/core-common-2.0.3/AndroidManifest.xml:18:13-62
+		ADDED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/8.14.6/transforms/9d0cef39909a25a6aad9e91988fbe112/transformed/core-common-2.0.3/AndroidManifest.xml:18:13-62
 	android:name
-		ADDED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/transforms-4/f926b899fa4eadb974a9dc8aee76bb88/transformed/core-common-2.0.3/AndroidManifest.xml:15:13-93
+		ADDED from [com.google.android.play:core-common:2.0.3] /home/minu/.gradle/caches/8.14.6/transforms/9d0cef39909a25a6aad9e91988fbe112/transformed/core-common-2.0.3/AndroidManifest.xml:15:13-93
