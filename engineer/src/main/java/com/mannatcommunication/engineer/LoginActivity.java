@@ -23,7 +23,7 @@ public class LoginActivity extends Activity {
     private boolean signUp = false;
     private EditText eName, eVillage, eEmail, ePass;
     private LinearLayout profileBox;
-    private TextView title, action, toggle;
+    private TextView title, action, toggle, forgot;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -64,6 +64,12 @@ public class LoginActivity extends Activity {
         action = Ui.button(this, "", 0xFF6B5CE7);
         action.setOnClickListener(v -> submit());
         root.addView(action, Ui.lp(this, -1, -2, 0, 22, 0, 0));
+        forgot = Ui.text(this, "पासवर्ड भूल गए? Reset करें", 14, 0xFFF59E0B, true);
+        forgot.setGravity(Gravity.CENTER);
+        forgot.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 4));
+        forgot.setOnClickListener(v -> resetPassword());
+        root.addView(forgot);
+
         toggle = Ui.text(this, "", 15, 0xFF8B7CFF, true);
         toggle.setGravity(Gravity.CENTER);
         toggle.setPadding(0, Ui.dp(this, 18), 0, Ui.dp(this, 10));
@@ -84,6 +90,7 @@ public class LoginActivity extends Activity {
         profileBox.setVisibility(signUp ? View.VISIBLE : View.GONE);
         title.setText(signUp ? "नई प्रोफ़ाइल बनाइए" : "लॉगिन कीजिए");
         action.setText(signUp ? "PROFILE बनाओ" : "LOGIN");
+        forgot.setVisibility(signUp ? View.GONE : View.VISIBLE);
         toggle.setText(signUp ? "पहले से प्रोफ़ाइल है? Login करें" : "नए हैं? नई प्रोफ़ाइल बनाएँ");
     }
 
@@ -120,6 +127,22 @@ public class LoginActivity extends Activity {
                     .addOnSuccessListener(r -> goHome())
                     .addOnFailureListener(e -> fail(e.getMessage()));
         }
+    }
+
+
+    private void resetPassword() {
+        String email = eEmail.getText().toString().trim();
+        if (email.isEmpty()) {
+            fail("पासवर्ड रीसेट करने के लिए पहले ऊपर अपनी ईमेल आईडी लिखिए।");
+            return;
+        }
+        Cloud.auth().sendPasswordResetEmail(email)
+                .addOnSuccessListener(x -> new AlertDialog.Builder(this)
+                        .setTitle("रीसेट लिंक भेज दिया गया")
+                        .setMessage("आपकी ईमेल (" + email + ") पर पासवर्ड बदलने का लिंक भेज दिया गया है। अपना Inbox या Spam फ़ोल्डर चेक करें।")
+                        .setPositiveButton("OK", null)
+                        .show())
+                .addOnFailureListener(e -> fail("लिंक नहीं भेजा जा सका: " + e.getMessage()));
     }
 
     private void goHome() {
