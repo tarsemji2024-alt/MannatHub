@@ -12,6 +12,10 @@
         "source": "com.mannatcommunication.hub.app-main-54:/layout/ad_sheet_share.xml"
     },
     {
+        "merged": "com.mannatcommunication.hub.app-debug-52:/mipmap-xxxhdpi_rd_ic_launcher_round.png.flat",
+        "source": "com.mannatcommunication.hub.app-main-54:/mipmap-xxxhdpi/rd_ic_launcher_round.png"
+    },
+    {
         "merged": "com.mannatcommunication.hub.app-debug-52:/drawable_ad_owner_photo.png.flat",
         "source": "com.mannatcommunication.hub.app-main-54:/drawable/ad_owner_photo.png"
     },
@@ -40,6 +44,10 @@
         "source": "com.mannatcommunication.hub.app-main-54:/drawable/jio_owner_portrait.png"
     },
     {
+        "merged": "com.mannatcommunication.hub.app-debug-52:/mipmap-xxhdpi_rd_ic_launcher.png.flat",
+        "source": "com.mannatcommunication.hub.app-main-54:/mipmap-xxhdpi/rd_ic_launcher.png"
+    },
+    {
         "merged": "com.mannatcommunication.hub.app-debug-52:/drawable_ad_hsp_bg_chip.xml.flat",
         "source": "com.mannatcommunication.hub.app-main-54:/drawable/ad_hsp_bg_chip.xml"
     },
@@ -54,6 +62,10 @@
     {
         "merged": "com.mannatcommunication.hub.app-debug-52:/mipmap-anydpi-v26_rd_ic_launcher_round.xml.flat",
         "source": "com.mannatcommunication.hub.app-main-54:/mipmap-anydpi-v26/rd_ic_launcher_round.xml"
+    },
+    {
+        "merged": "com.mannatcommunication.hub.app-debug-52:/mipmap-mdpi_rd_ic_launcher_round.png.flat",
+        "source": "com.mannatcommunication.hub.app-main-54:/mipmap-mdpi/rd_ic_launcher_round.png"
     },
     {
         "merged": "com.mannatcommunication.hub.app-debug-52:/drawable_ad_hsp_bg_type.xml.flat",
@@ -90,6 +102,10 @@
     {
         "merged": "com.mannatcommunication.hub.app-debug-52:/drawable_rd_call_button.xml.flat",
         "source": "com.mannatcommunication.hub.app-main-54:/drawable/rd_call_button.xml"
+    },
+    {
+        "merged": "com.mannatcommunication.hub.app-debug-52:/mipmap-xhdpi_rd_ic_launcher.png.flat",
+        "source": "com.mannatcommunication.hub.app-main-54:/mipmap-xhdpi/rd_ic_launcher.png"
     },
     {
         "merged": "com.mannatcommunication.hub.app-debug-52:/drawable_ad_row_bg.xml.flat",
@@ -172,8 +188,16 @@
         "source": "com.mannatcommunication.hub.app-main-54:/drawable/rd_ic_launcher_fg.png"
     },
     {
+        "merged": "com.mannatcommunication.hub.app-debug-52:/mipmap-xxxhdpi_rd_ic_launcher.png.flat",
+        "source": "com.mannatcommunication.hub.app-main-54:/mipmap-xxxhdpi/rd_ic_launcher.png"
+    },
+    {
         "merged": "com.mannatcommunication.hub.app-debug-52:/drawable_ad_jio_logo.png.flat",
         "source": "com.mannatcommunication.hub.app-main-54:/drawable/ad_jio_logo.png"
+    },
+    {
+        "merged": "com.mannatcommunication.hub.app-debug-52:/mipmap-mdpi_rd_ic_launcher.png.flat",
+        "source": "com.mannatcommunication.hub.app-main-54:/mipmap-mdpi/rd_ic_launcher.png"
     },
     {
         "merged": "com.mannatcommunication.hub.app-debug-52:/drawable_rd_card_bg.xml.flat",
@@ -184,12 +208,12 @@
         "source": "com.mannatcommunication.hub.app-main-54:/drawable/ad_hsp_icon_foreground.png"
     },
     {
-        "merged": "com.mannatcommunication.hub.app-debug-52:/drawable_jio_ic_launcher_boy_bg.xml.flat",
-        "source": "com.mannatcommunication.hub.app-main-54:/drawable/jio_ic_launcher_boy_bg.xml"
-    },
-    {
         "merged": "com.mannatcommunication.hub.app-debug-52:/layout_rd_activity_main.xml.flat",
         "source": "com.mannatcommunication.hub.app-main-54:/layout/rd_activity_main.xml"
+    },
+    {
+        "merged": "com.mannatcommunication.hub.app-debug-52:/drawable_jio_ic_launcher_boy_bg.xml.flat",
+        "source": "com.mannatcommunication.hub.app-main-54:/drawable/jio_ic_launcher_boy_bg.xml"
     },
     {
         "merged": "com.mannatcommunication.hub.app-debug-52:/mipmap-anydpi-v26_ad_ic_hsp_round.xml.flat",
@@ -202,6 +226,14 @@
     {
         "merged": "com.mannatcommunication.hub.app-debug-52:/drawable_rd_search_bg.xml.flat",
         "source": "com.mannatcommunication.hub.app-main-54:/drawable/rd_search_bg.xml"
+    },
+    {
+        "merged": "com.mannatcommunication.hub.app-debug-52:/mipmap-xxhdpi_rd_ic_launcher_round.png.flat",
+        "source": "com.mannatcommunication.hub.app-main-54:/mipmap-xxhdpi/rd_ic_launcher_round.png"
+    },
+    {
+        "merged": "com.mannatcommunication.hub.app-debug-52:/mipmap-xhdpi_rd_ic_launcher_round.png.flat",
+        "source": "com.mannatcommunication.hub.app-main-54:/mipmap-xhdpi/rd_ic_launcher_round.png"
     },
     {
         "merged": "com.mannatcommunication.hub.app-debug-52:/drawable_jio_ic_camera_modern.xml.flat",

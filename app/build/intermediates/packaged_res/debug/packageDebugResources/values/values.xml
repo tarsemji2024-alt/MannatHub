@@ -27,14 +27,14 @@
     <color name="jio_text_secondary">#B8B7C2</color>
     <color name="rd_ic_launcher_bg">#55C1FE</color>
     <string name="ad_app_name">HSP Tarsem scanner</string>
-    <string name="gcm_defaultSenderId" translatable="false">802906268755</string>
-    <string name="google_api_key" translatable="false">AIzaSyC2xt8m6LIM5NYDklXMtVYeFGB1OnjP4PA</string>
-    <string name="google_app_id" translatable="false">1:802906268755:android:f2c0e5360782b424df12a6</string>
-    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyC2xt8m6LIM5NYDklXMtVYeFGB1OnjP4PA</string>
-    <string name="google_storage_bucket" translatable="false">mannathub-ed88b.firebasestorage.app</string>
+    <string name="gcm_defaultSenderId" translatable="false">594768395149</string>
+    <string name="google_api_key" translatable="false">AIzaSyDYLTvQuZbrBCKxnGXjlFSn3ZsV5jVDR5Q</string>
+    <string name="google_app_id" translatable="false">1:594768395149:android:322ca5c3e9fe72874c5bc4</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyDYLTvQuZbrBCKxnGXjlFSn3ZsV5jVDR5Q</string>
+    <string name="google_storage_bucket" translatable="false">mannathub-ed88b-35547.firebasestorage.app</string>
     <string name="jio_accessibility_desc">सिर्फ़ तब WhatsApp का "भेजें" बटन दबाता है जब आप Red Data या Jio स्क्रीन से कस्टमर को मैसेज भेजते हैं। यह और कुछ नहीं पढ़ता या दबाता।</string>
     <string name="jio_app_name">Jio Customers</string>
-    <string name="project_id" translatable="false">mannathub-ed88b</string>
+    <string name="project_id" translatable="false">mannathub-ed88b-35547</string>
     <string name="rd_wa_auto_desc">Lets Customer List tap the Send button in WhatsApp for messages you start from the app. It only looks at the WhatsApp screen while a message is being sent.</string>
     <style name="ad_Theme.AllDevices" parent="Theme.MaterialComponents.NoActionBar">
         <item name="colorPrimary">@color/ad_accent</item>

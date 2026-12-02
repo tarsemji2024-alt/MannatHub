@@ -2021,11 +2021,11 @@
     <string name="format_distance_only_mile">mi</string>
     <string name="format_distance_only_nautical_mile">nm</string>
     <string name="format_distance_value_unit">%1$s %2$s</string>
-    <string name="gcm_defaultSenderId" translatable="false">802906268755</string>
-    <string name="google_api_key" translatable="false">AIzaSyC2xt8m6LIM5NYDklXMtVYeFGB1OnjP4PA</string>
-    <string name="google_app_id" translatable="false">1:802906268755:android:f2c0e5360782b424df12a6</string>
-    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyC2xt8m6LIM5NYDklXMtVYeFGB1OnjP4PA</string>
-    <string name="google_storage_bucket" translatable="false">mannathub-ed88b.firebasestorage.app</string>
+    <string name="gcm_defaultSenderId" translatable="false">594768395149</string>
+    <string name="google_api_key" translatable="false">AIzaSyDYLTvQuZbrBCKxnGXjlFSn3ZsV5jVDR5Q</string>
+    <string name="google_app_id" translatable="false">1:594768395149:android:322ca5c3e9fe72874c5bc4</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyDYLTvQuZbrBCKxnGXjlFSn3ZsV5jVDR5Q</string>
+    <string name="google_storage_bucket" translatable="false">mannathub-ed88b-35547.firebasestorage.app</string>
     <string name="hide_bottom_view_on_scroll_behavior" translatable="false">com.google.android.material.behavior.HideBottomViewOnScrollBehavior</string>
     <string name="hills">Hills</string>
     <string description="Content description for an icon that appears in the title area of a dialog" name="icon_content_description">Dialog Icon</string>
@@ -2150,7 +2150,7 @@
     <string name="path_password_eye_mask_strike_through" translatable="false">M2,4.27 L19.73,22 L22.27,19.46 L4.54,1.73 L4.54,1 L23,1 L23,23 L1,23 L1,4.27 Z</string>
     <string name="path_password_eye_mask_visible" translatable="false">M2,4.27 L2,4.27 L4.54,1.73 L4.54,1.73 L4.54,1 L23,1 L23,23 L1,23 L1,4.27 Z</string>
     <string name="path_password_strike_through" translatable="false">M3.27,4.27 L19.74,20.74</string>
-    <string name="project_id" translatable="false">mannathub-ed88b</string>
+    <string name="project_id" translatable="false">mannathub-ed88b-35547</string>
     <string name="public_transport">Public transport</string>
     <string name="rd_wa_auto_desc">Lets Customer List tap the Send button in WhatsApp for messages you start from the app. It only looks at the WhatsApp screen while a message is being sent.</string>
     <string name="roads_nl">Netherlands roads overlay</string>
