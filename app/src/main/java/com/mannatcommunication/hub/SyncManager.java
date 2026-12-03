@@ -535,19 +535,15 @@ public final class SyncManager {
             if (no != null) o.put("nos", UnifiedSearch.mergeNo(o.optString("nos"), kind, no.intValue()));
             o.put("devby", tag);
             changed = true;
-            long entryMs = ts == null ? System.currentTimeMillis() : ts.toDate().getTime();
-            long clearedAt = logPrefs().getLong("clearedAt", 0);
-            if (entryMs > clearedAt) {
-                JSONObject e = new JSONObject();
-                e.put("n", o.optString("name"));
-                e.put("s", (all ? "Done (device received)" : "Pending (device received)") + " • " + kind + (no == null ? "" : " #" + no));
-                e.put("b", by);
-                e.put("v", o.optString("village"));
-                e.put("a", o.optString("near"));
-                e.put("m", "Device " + ser + " scanned by " + by);
-                e.put("t", entryMs);
-                newLog.put(e);
-            }
+            JSONObject e = new JSONObject();
+            e.put("n", o.optString("name"));
+            e.put("s", (all ? "Done (device received)" : "Pending (device received)") + " • " + kind + (no == null ? "" : " #" + no));
+            e.put("b", by);
+            e.put("v", o.optString("village"));
+            e.put("a", o.optString("near"));
+            e.put("m", "Device " + ser + " scanned by " + by);
+            e.put("t", ts == null ? System.currentTimeMillis() : ts.toDate().getTime());
+            newLog.put(e);
         }
         if (!changed) return false;
         rp.edit().putString(RedDataActivity.KEY, arr.toString()).commit();
@@ -593,19 +589,15 @@ public final class SyncManager {
             if (vNotes != null) o.put("notes", vNotes);
             changed = true;
             Timestamp ts = d.getTimestamp("ts");
-            long entryMs = ts == null ? System.currentTimeMillis() : ts.toDate().getTime();
-            long clearedAt = logPrefs().getLong("clearedAt", 0);
-            if (entryMs > clearedAt) {
-                JSONObject e = new JSONObject();
-                e.put("n", o.optString("name"));
-                e.put("s", st);
-                e.put("b", d.getString("by") == null ? "" : d.getString("by"));
-                e.put("v", o.optString("village"));
-                e.put("a", o.optString("near"));
-                e.put("m", o.optString("notes"));
-                e.put("t", entryMs);
-                newLog.put(e);
-            }
+            JSONObject e = new JSONObject();
+            e.put("n", o.optString("name"));
+            e.put("s", st);
+            e.put("b", d.getString("by") == null ? "" : d.getString("by"));
+            e.put("v", o.optString("village"));
+            e.put("a", o.optString("near"));
+            e.put("m", o.optString("notes"));
+            e.put("t", ts == null ? System.currentTimeMillis() : ts.toDate().getTime());
+            newLog.put(e);
         }
         if (!changed) return false;
         rp.edit().putString(RedDataActivity.KEY, arr.toString()).commit();
@@ -853,31 +845,17 @@ public final class SyncManager {
         DevSet() { super("dev"); }
 
         @Override
-        String fingerprint() {
-            DeviceStore st = new DeviceStore(app);
-            StringBuilder sb = new StringBuilder();
-            for (String t : DeviceStore.Companion.getTYPES()) {
-                sb.append(t).append(":").append(new JSONArray(st.list(t)).toString()).append("|");
-            }
-            return sb.toString();
-        }
-
-        @Override
         Map<String, String> local() throws Exception {
             DeviceStore st = new DeviceStore(app);
             Map<String, String> out = new HashMap<>();
-            for (String t : DeviceStore.Companion.getTYPES()) {
-                JSONArray arr = new JSONArray();
-                for (String s : st.list(t)) arr.put(s == null ? "" : s.trim().toUpperCase(Locale.ROOT).replace(" ", ""));
-                out.put(t, arr.toString());
-            }
+            for (String t : DeviceStore.Companion.getTYPES()) out.put(t, new JSONArray(st.list(t)).toString());
             return out;
         }
 
         private List<String> parse(String json) throws Exception {
             JSONArray a = new JSONArray(json);
             List<String> l = new ArrayList<>();
-            for (int i = 0; i < a.length(); i++) l.add(a.optString(i, "").trim().toUpperCase(Locale.ROOT).replace(" ", ""));
+            for (int i = 0; i < a.length(); i++) l.add(a.optString(i, ""));
             return l;
         }
 
@@ -888,14 +866,12 @@ public final class SyncManager {
             for (String t : DeviceStore.Companion.getTYPES()) {
                 List<String> mine = new ArrayList<>(st.list(t));
                 String remote = up.get(t);
-                if (remote == null || remote.trim().isEmpty()) { next.put(t, mine); continue; }
+                if (remote == null) { next.put(t, mine); continue; }
                 List<String> theirs = parse(remote);
-                boolean mineEmpty = true;
-                for (String v : mine) if (v != null && !v.trim().isEmpty()) { mineEmpty = false; break; }
-                boolean mineChanged = known.get(t) != null && !sha1(new JSONArray(mine).toString()).equals(known.get(t));
-                if (mineEmpty || !mineChanged || known.get(t) == null) {
-                    next.put(t, theirs);
-                } else {
+                boolean mineChanged = !sha1(new JSONArray(mine).toString()).equals(known.get(t));
+                if (!mineChanged || known.get(t) == null) {
+                    next.put(t, theirs);                                          // हमारा कुछ नहीं बदला: उनका ही रखो
+                } else {                                                           // दोनों ने बदला: दोनों के सीरियल रखो
                     List<String> merged = new ArrayList<>(theirs);
                     HashSet<String> have = new HashSet<>(theirs);
                     for (String v : mine) {
@@ -916,7 +892,7 @@ public final class SyncManager {
             Map<String, List<String>> next = new HashMap<>();
             for (String t : DeviceStore.Companion.getTYPES()) {
                 String j = all.get(t);
-                next.put(t, (j == null || j.trim().isEmpty()) ? new ArrayList<String>() : parse(j));
+                next.put(t, j == null ? new ArrayList<String>() : parse(j));
             }
             st.replaceAll(next);
         }

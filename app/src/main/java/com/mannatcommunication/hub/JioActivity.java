@@ -160,11 +160,12 @@ public class JioActivity extends Activity {
         // फ़ॉर्म के आइकन: 🗺 नक्शा, 📅 तारीख़, 📷 स्कैनर, ✕ डिवाइस हटाना
         findViewById(R.id.btnPickLocation).setOnClickListener(v -> onLocationIcon());
         findViewById(R.id.btnPickDate).setOnClickListener(v -> pickStartDate());
-        // 1 क्लिक = टाइप / पेस्ट (कोई भी नंबर), 2 क्लिक (डबल टैप) = स्कैनर
+        // एक टैप = टाइप / पेस्ट (कोई भी नंबर), दो टैप = स्कैनर
         final View btnScanDev = findViewById(R.id.btnScanDevice);
         final GestureDetector scanGd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
             @Override public boolean onSingleTapConfirmed(MotionEvent e) {
+                hideKeyboard(btnScanDev);
                 openManualRsnDialog();
                 return true;
             }
@@ -533,18 +534,12 @@ public class JioActivity extends Activity {
     private void attachTapScan(final EditText field) {
         final GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
-            @Override public boolean onSingleTapConfirmed(MotionEvent e) {
-                field.requestFocus();
-                InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-                if (imm != null) imm.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT);
-                return true;
-            }
-            @Override public boolean onDoubleTap(MotionEvent e) {
+            @Override public boolean onSingleTapUp(MotionEvent e) {
                 hideKeyboard(field);
                 scanDevice();
                 return true;
             }
-            @Override public void onLongPress(MotionEvent e) {
+            @Override public void onLongPress(MotionEvent e) {          // देर तक दबाओ = कॉपी / पेस्ट / बदलो
                 showSerialMenu(field);
             }
         });

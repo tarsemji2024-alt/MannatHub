@@ -839,19 +839,7 @@ public class HubActivity extends Activity {
                 .show();
     }
 
-    // स्मार्ट खोज (बोली / टाइप): स्थानीय डेटा (Red Data, Jio Customers, All Devices) से सीधा जवाब
-    private String normalizeSmartQuery(String raw) {
-        String s = raw.toLowerCase(Locale.ROOT)
-                .replaceAll("[\u0900-\u097F]+", " ") // Keep Latin/digits if needed, or clean filler words
-                .trim();
-        // Also preserve original Hindi/English tokens by stripping Hindi/English filler words
-        String cleaned = raw.trim()
-                .replaceAll("(?i)\b(के|का|की|कस्टमर|ग्राहक|का मोबाइल|मोबाइल|नंबर|दिखाओ|बताओ|खोजो|सर्च|the|of|customer|customers|mobile|number)\b", " ")
-                .replaceAll("\s+", " ")
-                .trim();
-        return cleaned.isEmpty() ? raw.trim() : cleaned;
-    }
-
+    // लिखकर खोजना (नाम, मोबाइल, गाँव, सीरियल, कुछ भी): तीनों डेटा में ढूँढता है, कुछ सेव नहीं करता
     private void runSearch(String q) {
         String text = q == null ? "" : q.trim();
         if (text.isEmpty()) return;
@@ -864,17 +852,13 @@ public class HubActivity extends Activity {
                 return;
             }
         }
-        String smartTerm = normalizeSmartQuery(text);
-        ArrayList<UnifiedSearch.Hit> list = UnifiedSearch.searchText(this, smartTerm);
-        if (list.isEmpty() && !smartTerm.equalsIgnoreCase(text)) {
-            list = UnifiedSearch.searchText(this, text);
-        }
+        ArrayList<UnifiedSearch.Hit> list = UnifiedSearch.searchText(this, text);
         if (!list.isEmpty()) {
             showMatches(text, list);
         } else if (serial.length() >= 10) {
             showResult(serial, new ArrayList<UnifiedSearch.Hit>(), null, null);
         } else {
-            Toast.makeText(this, "डेटा में कुछ नहीं मिला: \"" + text + "\"", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Nothing found for \"" + text + "\"", Toast.LENGTH_SHORT).show();
         }
     }
 

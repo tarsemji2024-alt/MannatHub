@@ -128,7 +128,7 @@ final class UnifiedSearch {
     static ArrayList<Hit> searchText(Context ctx, String raw) {
         ArrayList<Hit> out = new ArrayList<>();
         String q = raw == null ? "" : raw.trim().toLowerCase(Locale.ROOT);
-        if (q.length() < 1) return out;
+        if (q.length() < 2) return out;
         String[] words = q.split("\\s+");
         try {
             JSONArray a = new JSONArray(ctx.getSharedPreferences("customer_list", Context.MODE_PRIVATE).getString("data", "[]"));
