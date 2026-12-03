@@ -34,4 +34,11 @@ final class Kind {
     static String displayLabel(String type) {
         return "ODU".equalsIgnoreCase(type) ? "C6/ODU" : type;
     }
+
+    /** Combined label helper used by device list dialogs */
+    static String label(String rsn, String type) {
+        String resolved = (type != null && !type.trim().isEmpty()) ? type.trim() : of(rsn);
+        String shown = displayLabel(resolved);
+        return (shown == null || shown.isEmpty()) ? "Device" : shown;
+    }
 }
