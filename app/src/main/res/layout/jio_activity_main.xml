@@ -30,7 +30,7 @@
                     android:layout_height="72dp"
                     android:contentDescription="Owner photo"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/jio_owner_portrait" />
+                    android:src="@drawable/owner_photo" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -78,7 +78,7 @@
                     android:layout_height="48dp"
                     android:contentDescription="Jio logo"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/jio_jio_logo" />
+                    android:src="@drawable/jio_logo" />
 
                 <TextView
                     android:layout_width="0dp"
@@ -316,14 +316,14 @@
                     android:textColorHint="@color/jio_text_secondary"
                     android:textSize="17sp" />
 
-                <TextView
+                <ImageView
                     android:id="@+id/btnPickLocation"
                     android:layout_width="56dp"
                     android:layout_height="match_parent"
                     android:contentDescription="Pick location on map"
-                    android:gravity="center"
-                    android:text="🗺️"
-                    android:textSize="24sp" />
+                    android:padding="14dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_gmaps_pin" />
             </LinearLayout>
 
             <EditText

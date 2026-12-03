@@ -270,7 +270,7 @@ class DevicesActivity : AppCompatActivity() {
             .addOnSuccessListener { barcode -> handleScan(barcode.rawValue ?: "") }
             .addOnCanceledListener { /* scanner closed - scanning stops */ }
             .addOnFailureListener { e ->
-                Toast.makeText(this, "Scan failed: ${e.message}", Toast.LENGTH_LONG).show()
+                if (!ScanErrors.isCancel(e)) Toast.makeText(this, "Scan failed: ${e.message}", Toast.LENGTH_LONG).show()
             }
     }
 

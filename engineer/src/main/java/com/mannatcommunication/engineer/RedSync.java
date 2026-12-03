@@ -94,7 +94,12 @@ final class RedSync {
     private synchronized void listen() {
         if (reg != null) return;
         reg = Cloud.col("red").whereGreaterThan("ts", new Timestamp(tsS, tsN)).addSnapshotListener((snap, err) -> {
-            if (err != null) { error = err.getMessage() == null ? "error" : err.getMessage(); notifyAllListeners(); return; }
+            if (err != null) {
+                error = err.getMessage() == null ? "error" : err.getMessage();
+                stopListening();          // permission हटने पर Firestore listener मर जाता है; reg साफ़ करो ताकि दोबारा अप्रूव होने पर फिर शुरू हो सके
+                notifyAllListeners();
+                return;
+            }
             if (snap == null) return;
             error = "";
             Timestamp max = new Timestamp(tsS, tsN);
@@ -145,6 +150,12 @@ final class RedSync {
                 if (dirty) scheduleSave();
             }
         }).start(), 3000);
+    }
+
+    /** सुनना बंद (प्रति फ़ोन में रहती है); अगली बार start() से फिर शुरू होगा */
+    synchronized void stopListening() {
+        if (reg != null) { reg.remove(); reg = null; }
+        synced = false;
     }
 
     /** लॉगआउट पर यह प्रति मिटा दो */

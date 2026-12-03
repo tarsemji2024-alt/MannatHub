@@ -27,7 +27,7 @@
                 android:layout_width="88dp"
                 android:layout_height="88dp"
                 android:contentDescription="Tarsem ji photo"
-                android:src="@drawable/ad_header_photo" />
+                android:src="@drawable/owner_photo" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -74,7 +74,7 @@
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:contentDescription="Jio"
-                android:src="@drawable/ad_jio_logo" />
+                android:src="@drawable/jio_logo" />
 
             <TextView
                 android:layout_width="wrap_content"

@@ -2,6 +2,7 @@ package com.mannatcommunication.engineer;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.text.InputType;
@@ -250,61 +251,74 @@ public class MyDevicesActivity extends Activity {
         doAdd(kind, rsn);
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        DevSync.pullAdminChanges(this, this::refresh);      // मालिक ने जमा हो चुके डिवाइस हटाए हों तो यहाँ भी हट जाएँ
+    }
+
     private void doAdd(String type, String rsn) {
         int pos = store.add(type, rsn);
         if (pos < 0) {
             Toast.makeText(this, rsn + " पहले से लिस्ट में है (#" + (-pos) + ")", Toast.LENGTH_LONG).show();
             return;
         }
-        // Check if scanned RSN exists in Red Data
-        String matchedRedUid = findInRedData(rsn);
-        if (matchedRedUid != null) {
-            saveScanCountToRedData(matchedRedUid, type, rsn, pos);
-            store.removeAnywhere(rsn);
-            DevSync.push(this);
-            cur = type;
-            refresh();
-            Toast.makeText(this, "✅ Red Data में मिल गया! गिनती #" + pos + " सेव हुई और लिस्ट से हट गया।", Toast.LENGTH_LONG).show();
-            return;
-        }
-        Toast.makeText(this, Kind.displayLabel(type) + " #" + pos + " जुड़ा", Toast.LENGTH_SHORT).show();
         cur = type;
         DevSync.push(this);
         refresh();
+        // Red Data में सीरियल मिले तो: ग्राहक का वर्क ऑर्डर आ चुका है -> मुख्य ऐप में अपने-आप हरा/Pending, और WO Matched में दिखेगा
+        String[] hit = findCustomerInRedData(rsn);
+        if (hit != null) {
+            saveScanToRedData(hit[0], type, rsn, pos);
+            new AlertDialog.Builder(this)
+                    .setTitle("⚠ वर्क ऑर्डर आ चुका है")
+                    .setMessage("इस डिवाइस का वर्क ऑर्डर Red Data में पहले से है।\n\nनाम: " + hit[1]
+                            + (hit[2].isEmpty() ? "" : "\nगाँव: " + hit[2])
+                            + "\n\nगिनती नंबर: " + Kind.label(rsn, type) + " #" + pos
+                            + "\n(इसे डिवाइस पर लिख लीजिए)\n\nRed Data में इसकी स्थिति अपने-आप अपडेट हो गई है और मालिक को दिखेगी।")
+                    .setPositiveButton("ठीक है", null)
+                    .setNeutralButton("WO Matched खोलें", (d, w) -> startActivity(new Intent(this, MatchedWoActivity.class)))
+                    .show();
+            return;
+        }
+        Toast.makeText(this, Kind.displayLabel(type) + " #" + pos + " जुड़ा", Toast.LENGTH_SHORT).show();
     }
 
-    private String findInRedData(String rsn) {
+    /** {Red Data का uid, नाम, गाँव} या न मिले तो null */
+    private String[] findCustomerInRedData(String rsn) {
         String target = DevStore.clean(rsn);
         if (target.isEmpty()) return null;
         for (String[] pair : RedSync.get(this).snapshot()) {
             try {
                 org.json.JSONObject o = new org.json.JSONObject(pair[1]);
-                String r1 = DevStore.clean(o.optString("rsn", ""));
-                String r2 = DevStore.clean(o.optString("stb", ""));
-                String r3 = DevStore.clean(o.optString("odu", ""));
-                if (target.equals(r1) || target.equals(r2) || target.equals(r3)) {
-                    return pair[0];
+                if (hasSerial(o.optString("rsn", ""), target) || hasSerial(o.optString("stb", ""), target) || hasSerial(o.optString("odu", ""), target)) {
+                    return new String[]{pair[0], o.optString("name", ""), o.optString("village", "")};
                 }
             } catch (Exception ignored) { }
         }
         return null;
     }
 
-    private void saveScanCountToRedData(String redUid, String type, String rsn, int scanCount) {
+    private static boolean hasSerial(String field, String target) {
+        if (field == null || field.trim().isEmpty()) return false;
+        for (String part : field.trim().split("[\\s,;]+")) if (DevStore.clean(part).equals(target)) return true;
+        return false;
+    }
+
+    /** device_scans: सिर्फ़ जुड़ता है (Firestore नियम से इंजीनियर इसे बदल या मिटा नहीं सकता), मालिक के पैनल में सबूत रहता है */
+    private void saveScanToRedData(String redUid, String type, String rsn, int scanCount) {
         String engName = getSharedPreferences("eng_profile", MODE_PRIVATE).getString("name", "");
         java.util.Map<String, Object> m = new java.util.HashMap<>();
+        m.put("cuid", redUid);
+        m.put("matchedRsn", DevStore.clean(rsn));
+        m.put("kind", type);                 // IDU / STB / ODU
         m.put("scanCount", scanCount);
-        m.put("matchedRsn", rsn);
-        m.put("matchedType", Kind.displayLabel(type));
-        m.put("accountNo", ""); // अकाउंट नंबर खाली रहेगा जब तक डिवाइस जमा न हो
         m.put("by", engName);
         m.put("byUid", Cloud.uid());
         m.put("ts", com.google.firebase.firestore.FieldValue.serverTimestamp());
-        Cloud.col("red_updates").document(redUid)
-                .set(m, com.google.firebase.firestore.SetOptions.merge());
+        Cloud.col("device_scans").add(m);
     }
 
-    // ---------- स्कैन ----------
     private void scan() {
         final GmsBarcodeScanner scanner = GmsBarcodeScanning.getClient(this,
                 new GmsBarcodeScannerOptions.Builder().enableAutoZoom().build());
@@ -334,6 +348,6 @@ public class MyDevicesActivity extends Activity {
                     }
                     addSerial(rsn);
                 })
-                .addOnFailureListener(e -> Toast.makeText(this, "Scan नहीं हुआ", Toast.LENGTH_SHORT).show());
+                .addOnFailureListener(e -> { if (!ScanErrors.isCancel(e)) Toast.makeText(this, "Scan नहीं हुआ", Toast.LENGTH_SHORT).show(); });
     }
 }

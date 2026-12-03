@@ -1,0 +1,62 @@
+// Firestore -> Rules में यह पूरा चिपकाइए और Publish कीजिए।
+// ADMIN_EMAIL की जगह वह ईमेल लिखिए जिससे आप मुख्य ऐप में Sync लॉगिन करते हैं।
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email in ['ADMIN_EMAIL'];
+    }
+
+    function approved(ws) {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/workspaces/$(ws)/engineers/$(request.auth.uid)).data.approved == true;
+    }
+
+    match /workspaces/{ws} {
+
+      // मालिक (मुख्य ऐप): सब कुछ पढ़ना और लिखना
+      match /{document=**} {
+        allow read, write: if isAdmin();
+      }
+
+      // इंजीनियर की प्रोफ़ाइल: खुद बनाए (मंज़ूरी बाक़ी), अपनी देखे, अपनी जानकारी और फ़ोटो बदले,
+      // "दोबारा अप्रूवल माँगे"; पर approved / कार्ड नंबर सिर्फ़ मालिक बदल सकता है
+      match /engineers/{uid} {
+        allow create: if request.auth != null && request.auth.uid == uid
+                      && request.resource.data.approved == false
+                      && !('cardNumber' in request.resource.data);
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow update: if request.auth != null && request.auth.uid == uid
+                      && !request.resource.data.diff(resource.data).affectedKeys()
+                           .hasAny(['approved', 'cardNumber', 'issueDate']);
+      }
+
+      // Red Data: मंज़ूर इंजीनियर सिर्फ़ पढ़ सकते हैं
+      match /red/{doc} {
+        allow read: if approved(ws);
+      }
+
+      // स्टेटस: मंज़ूर इंजीनियर भेज सकते हैं (मुख्य ऐप उसे Red Data में लगा देता है)
+      match /status/{doc} {
+        allow read, create, update: if approved(ws);       // (delete नहीं: इंजीनियर स्टेटस का रिकॉर्ड मिटा नहीं सकता)
+      }
+
+      // स्कैन किए डिवाइस का रिकॉर्ड: इंजीनियर सिर्फ़ नया बना सकता है, अपने नाम से; बदल या मिटा नहीं सकता।
+      // मुख्य ऐप इसी से Red Data में स्टेटस हरा / गिनती नंबर / "डिवाइस किसके पास है" लगाता है।
+      match /device_scans/{doc} {
+        allow create: if approved(ws) && request.resource.data.byUid == request.auth.uid;
+      }
+
+      // इंजीनियर की अपनी All Devices: सिर्फ़ वही (और मालिक)
+      match /edev/{uid}/lists/{type} {
+        allow read, write: if approved(ws) && request.auth.uid == uid;
+      }
+
+      // इंजीनियर की कॉल रिपोर्ट: सिर्फ़ वही लिख सकता है (मालिक पढ़ता है)
+      match /ecalls/{uid}/logs/{doc} {
+        allow read, write: if approved(ws) && request.auth.uid == uid;
+      }
+    }
+  }
+}

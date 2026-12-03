@@ -4,7 +4,7 @@
             "outputFile": "com.mannatcommunication.hub.app-mergeDebugResources-50:/values-en-rIN/values-en-rIN.xml",
             "map": [
                 {
-                    "source": "/home/minu/.gradle/caches/8.14.6/transforms/f61ae79f0d1680e46156c123684150f3/transformed/browser-1.4.0/res/values-en-rIN/values-en-rIN.xml",
+                    "source": "/home/minu/.gradle/caches/transforms-4/c7f63017b54af2ffddf87557f02bacd7/transformed/browser-1.4.0/res/values-en-rIN/values-en-rIN.xml",
                     "from": {
                         "startLines": "2,3,4,5",
                         "startColumns": "4,4,4,4",
@@ -21,7 +21,24 @@
                     }
                 },
                 {
-                    "source": "/home/minu/.gradle/caches/8.14.6/transforms/38a74d43ed934d0e34a413c2d05894c3/transformed/appcompat-1.7.0/res/values-en-rIN/values-en-rIN.xml",
+                    "source": "/home/minu/.gradle/caches/transforms-4/86d139a0de0560a1a2e026d7936fd794/transformed/core-1.13.1/res/values-en-rIN/values-en-rIN.xml",
+                    "from": {
+                        "startLines": "2,3,4,5,6,7,8,9",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "55,151,253,352,451,555,658,774",
+                        "endColumns": "95,101,98,98,103,102,115,100",
+                        "endOffsets": "146,248,347,446,550,653,769,870"
+                    },
+                    "to": {
+                        "startLines": "31,32,33,34,35,36,37,43",
+                        "startColumns": "4,4,4,4,4,4,4,4",
+                        "startOffsets": "2988,3084,3186,3285,3384,3488,3591,4193",
+                        "endColumns": "95,101,98,98,103,102,115,100",
+                        "endOffsets": "3079,3181,3280,3379,3483,3586,3702,4289"
+                    }
+                },
+                {
+                    "source": "/home/minu/.gradle/caches/transforms-4/100256d850437ee2389d0bd3d608a9cf/transformed/appcompat-1.7.0/res/values-en-rIN/values-en-rIN.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -38,7 +55,7 @@
                     }
                 },
                 {
-                    "source": "/home/minu/.gradle/caches/8.14.6/transforms/47160c221f2035d29d2d35d9f1de3e62/transformed/credentials-1.2.0-rc01/res/values-en-rIN/values-en-rIN.xml",
+                    "source": "/home/minu/.gradle/caches/transforms-4/efdb01fdc04113b6ecfbd60c2436694a/transformed/credentials-1.2.0-rc01/res/values-en-rIN/values-en-rIN.xml",
                     "from": {
                         "startLines": "2,3",
                         "startColumns": "4,4",
@@ -52,23 +69,6 @@
                         "startOffsets": "2762,2874",
                         "endColumns": "111,113",
                         "endOffsets": "2869,2983"
-                    }
-                },
-                {
-                    "source": "/home/minu/.gradle/caches/8.14.6/transforms/4189fe17a25e9969f5d00221cc172555/transformed/core-1.13.1/res/values-en-rIN/values-en-rIN.xml",
-                    "from": {
-                        "startLines": "2,3,4,5,6,7,8,9",
-                        "startColumns": "4,4,4,4,4,4,4,4",
-                        "startOffsets": "55,151,253,352,451,555,658,774",
-                        "endColumns": "95,101,98,98,103,102,115,100",
-                        "endOffsets": "146,248,347,446,550,653,769,870"
-                    },
-                    "to": {
-                        "startLines": "31,32,33,34,35,36,37,43",
-                        "startColumns": "4,4,4,4,4,4,4,4",
-                        "startOffsets": "2988,3084,3186,3285,3384,3488,3591,4193",
-                        "endColumns": "95,101,98,98,103,102,115,100",
-                        "endOffsets": "3079,3181,3280,3379,3483,3586,3702,4289"
                     }
                 }
             ]

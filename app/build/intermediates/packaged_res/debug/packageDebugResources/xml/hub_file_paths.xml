@@ -10,4 +10,6 @@
     <!-- All Devices -->
     <cache-path name="shared" path="shared/" />
     <external-files-path name="downloads" path="Download/" />
+    <!-- अपडेट की डाउनलोड की हुई APK -->
+    <external-files-path name="updates" path="updates/" />
 </paths>

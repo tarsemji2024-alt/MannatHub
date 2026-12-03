@@ -12,34 +12,15 @@ android {
         applicationId = "com.mannatcommunication.hub"
         minSdk = 23
         targetSdk = 34
-        versionCode = 3
-        versionName = "3.0"
-    }
-
-    signingConfigs {
-        create("release") {
-            val ksPath = System.getenv("KEYSTORE_FILE")
-                ?: listOf(
-                    file("../mannat_release.jks"),
-                    file("mannat_release.jks"),
-                    file(System.getProperty("user.home") + "/.android/mannat_release.jks")
-                ).firstOrNull { it.exists() }?.absolutePath
-            if (ksPath != null) {
-                storeFile = file(ksPath)
-                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "mannat123"
-                keyAlias = System.getenv("KEY_ALIAS") ?: "mannat"
-                keyPassword = System.getenv("KEY_PASSWORD") ?: "mannat123"
-            }
-        }
+        versionCode = 5
+        versionName = "4.1"
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = if (signingConfigs.getByName("release").storeFile != null)
-                signingConfigs.getByName("release")
-            else
-                signingConfigs.getByName("debug")
+            // debug key se sign: release APK seedha install ho jaye
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     packaging {

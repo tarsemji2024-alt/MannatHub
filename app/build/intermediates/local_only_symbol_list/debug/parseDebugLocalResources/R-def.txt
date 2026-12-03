@@ -2,21 +2,17 @@ R_DEF: Internal format may change without notice
 local
 color ad_accent
 color ad_bg
-color ad_card
-color ad_hsp_blue
 color ad_hsp_card
-color ad_hsp_green
 color ad_hsp_icon_bg
-color ad_hsp_orange
 color ad_hsp_purple
 color ad_hsp_purple_dark
-color ad_hsp_red
 color ad_hsp_sheet_bg
 color ad_hsp_stroke
 color ad_hsp_text
 color ad_hsp_text_dim
 color ad_text_primary
 color ad_text_secondary
+color ic_launcher_frame
 color jio_background
 color jio_field_border
 color jio_pink
@@ -48,6 +44,9 @@ drawable ad_row_bg_selected
 drawable eng_id_card_back
 drawable eng_id_card_front
 drawable hub_search_bg
+drawable ic_gmaps_pin
+drawable ic_gmaps_pin_saved
+drawable ic_launcher_photo
 drawable jio_button_export
 drawable jio_button_save
 drawable jio_button_view
@@ -56,7 +55,9 @@ drawable jio_ic_bell
 drawable jio_ic_camera_modern
 drawable jio_ic_launcher_boy_bg
 drawable jio_jio_logo
+drawable jio_logo
 drawable jio_owner_portrait
+drawable owner_photo
 drawable rd_bg_input
 drawable rd_bin_bg
 drawable rd_call_button
@@ -173,6 +174,8 @@ layout rd_dialog_edit
 layout rd_item_customer
 mipmap ad_ic_hsp
 mipmap ad_ic_hsp_round
+mipmap ic_launcher
+mipmap ic_launcher_round
 mipmap rd_ic_launcher
 mipmap rd_ic_launcher_round
 string ad_app_name
@@ -182,7 +185,6 @@ string google_app_id
 string google_crash_reporting_api_key
 string google_storage_bucket
 string jio_accessibility_desc
-string jio_app_name
 string project_id
 string rd_wa_auto_desc
 style ad_Theme.AllDevices

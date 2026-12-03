@@ -21,8 +21,8 @@
 
     <application
         android:allowBackup="true"
-        android:icon="@mipmap/rd_ic_launcher"
-        android:roundIcon="@mipmap/rd_ic_launcher_round"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="Mannat Communication"
         android:supportsRtl="true"
         android:theme="@style/rd_AppTheme">

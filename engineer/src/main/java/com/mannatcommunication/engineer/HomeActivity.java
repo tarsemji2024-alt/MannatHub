@@ -186,7 +186,7 @@ public class HomeActivity extends Activity {
 
         root.addView(feedCard, Ui.lp(this, -1, -2, 0, 16, 0, 0));
         setContentView(sv);
-        AppUpdater.check(this, true);
+        AppUpdater.check(this);
     }
 
     private String formatWhere(String village) {
@@ -207,9 +207,22 @@ public class HomeActivity extends Activity {
         load();
     }
 
+    private com.google.firebase.firestore.ListenerRegistration profileReg;
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (profileReg != null) { profileReg.remove(); profileReg = null; }
+    }
+
+    /** प्रोफ़ाइल लाइव: मालिक के अप्रूव / अनअप्रूव या किसी भी बदलाव पर स्क्रीन अपने-आप बदल जाती है */
     private void load() {
-        Cloud.col("engineers").document(Cloud.uid()).get().addOnSuccessListener(this::show)
-                .addOnFailureListener(e -> message("Could not check: " + e.getMessage(), true));
+        if (Cloud.uid() == null) return;
+        if (profileReg != null) { profileReg.remove(); profileReg = null; }
+        profileReg = Cloud.col("engineers").document(Cloud.uid()).addSnapshotListener((snap, err) -> {
+            if (err != null) { message("Could not check: " + err.getMessage(), true); return; }
+            if (snap != null) show(snap);
+        });
     }
 
     private void message(String m, boolean retry) {
@@ -262,7 +275,14 @@ public class HomeActivity extends Activity {
             sp.edit().putString("photoB64", photoB64).apply();
             setPhotoFromBase64(photoB64);
         }
+        boolean hasPhoto = (photoB64 != null && !photoB64.isEmpty()) || !sp.getString("photoB64", "").isEmpty();
+        if (!profileComplete(name, fatherName, mobile, village, email, hasPhoto)) {
+            RedSync.get(this).stopListening();
+            showMandatoryProfile(name, fatherName, mobile, village, address, email, hasPhoto);
+            return;
+        }
         if (!Boolean.TRUE.equals(d.getBoolean("approved"))) {
+            RedSync.get(this).stopListening();
             message("⏳ Waiting for owner approval.\n\nRed Data and My Devices will open as soon as you are approved.", true);
             TextView reqBtn = Ui.button(this, "🔄  Request approval again", 0xFFE65100);
             reqBtn.setOnClickListener(v -> {
@@ -360,6 +380,90 @@ public class HomeActivity extends Activity {
         c.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
         c.setOnClickListener(v -> startActivity(new Intent(this, target)));
         return c;
+    }
+
+    // ---------- पूरी प्रोफ़ाइल अनिवार्य ----------
+    private String dName = "", dFather = "", dMobile = "", dVillage = "", dAddress = "";
+    private boolean draftInit = false;
+
+    private static boolean profileComplete(String name, String father, String mobile, String village, String email, boolean hasPhoto) {
+        String digits = mobile.replaceAll("[^0-9]", "");
+        return name.trim().length() >= 2 && father.trim().length() >= 2 && digits.length() >= 10
+                && village.trim().length() >= 2 && !email.trim().isEmpty() && hasPhoto;
+    }
+
+    private EditText draftField(String label, String hint, int type, String value, final int which) {
+        body.addView(Ui.text(this, label, 12, Ui.MUTED, false), Ui.lp(this, -1, -2, 0, 8, 0, 0));
+        EditText e = Ui.input(this, type);
+        e.setHint(hint);
+        e.setText(value);
+        e.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) { }
+            @Override public void onTextChanged(CharSequence c, int a, int b, int d) { }
+            @Override public void afterTextChanged(android.text.Editable ed) {
+                String v = ed.toString();
+                if (which == 0) dName = v; else if (which == 1) dFather = v; else if (which == 2) dMobile = v;
+                else if (which == 3) dVillage = v; else dAddress = v;
+            }
+        });
+        body.addView(e, Ui.lp(this, -1, -2, 0, 4, 0, 0));
+        return e;
+    }
+
+    /** जब तक फ़ोटो, नाम, पिता का नाम, मोबाइल, ईमेल और गाँव सब न भरें, इंजीनियर आगे नहीं जा सकता और मालिक तक अप्रूवल की रिक्वेस्ट नहीं पहुँचती */
+    private void showMandatoryProfile(String name, String father, String mobile, String village, String address, String email, boolean hasPhoto) {
+        if (!draftInit) { dName = name; dFather = father; dMobile = mobile; dVillage = village; dAddress = address; draftInit = true; }
+        body.removeAllViews();
+        body.addView(Ui.text(this, "👤 अपनी प्रोफ़ाइल पूरी कीजिए", 20, Color.WHITE, true));
+        body.addView(Ui.text(this, "फ़ोटो, नाम, पिता का नाम, मोबाइल और गाँव भरे बिना आप आगे नहीं जा सकते। सब भरने के बाद ही मालिक के पास अप्रूवल की रिक्वेस्ट जाएगी।",
+                13, 0xFFFFB74D, false), Ui.lp(this, -1, -2, 0, 6, 0, 6));
+
+        TextView photoBtn = Ui.button(this, hasPhoto ? "📷  फ़ोटो बदलिए  (✔ लग चुकी है)" : "📷  फ़ोटो लगाइए (ज़रूरी)", hasPhoto ? 0xFF16A34A : 0xFFE65100);
+        photoBtn.setOnClickListener(v -> choosePhoto());
+        body.addView(photoBtn, Ui.lp(this, -1, -2, 0, 8, 0, 0));
+
+        final EditText eName = draftField("नाम / Full Name", "आपका नाम", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, dName, 0);
+        final EditText eFather = draftField("पिता का नाम / Father's Name", "पिता का नाम", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, dFather, 1);
+        final EditText eMobile = draftField("मोबाइल नंबर / Mobile", "10 अंकों का मोबाइल", InputType.TYPE_CLASS_NUMBER, dMobile, 2);
+        final EditText eVillage = draftField("गाँव / Village", "गाँव का नाम", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, dVillage, 3);
+        final EditText eAddress = draftField("पूरा पता / Address (वैकल्पिक)", "मकान नंबर, गाँव, तहसील, ज़िला", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, dAddress, 4);
+        body.addView(Ui.text(this, "ईमेल: " + (email.isEmpty() ? "-" : email), 13, Ui.MUTED, false), Ui.lp(this, -1, -2, 0, 10, 0, 0));
+
+        TextView save = Ui.button(this, "✔  सेव करें और आगे बढ़ें", 0xFF3B82F6);
+        save.setOnClickListener(v -> saveMandatory(eName.getText().toString().trim(), eFather.getText().toString().trim(),
+                eMobile.getText().toString().trim(), eVillage.getText().toString().trim(), eAddress.getText().toString().trim()));
+        body.addView(save, Ui.lp(this, -1, -2, 0, 14, 0, 0));
+    }
+
+    private void saveMandatory(String name, String father, String mobile, String village, String address) {
+        String email = sp.getString("email", "");
+        if (email.isEmpty() && Cloud.auth().getCurrentUser() != null && Cloud.auth().getCurrentUser().getEmail() != null) {
+            email = Cloud.auth().getCurrentUser().getEmail();
+        }
+        String b64 = sp.getString("photoB64", "");
+        String miss = name.length() < 2 ? "नाम" : father.length() < 2 ? "पिता का नाम" : mobile.replaceAll("[^0-9]", "").length() < 10 ? "10 अंकों का मोबाइल"
+                : village.length() < 2 ? "गाँव" : b64.isEmpty() ? "फ़ोटो" : email.isEmpty() ? "ईमेल" : "";
+        if (!miss.isEmpty()) { Toast.makeText(this, "पहले भरिए: " + miss, Toast.LENGTH_LONG).show(); return; }
+        java.util.Map<String, Object> m = new java.util.HashMap<>();
+        m.put("name", name);
+        m.put("fatherName", father);
+        m.put("mobile", mobile);
+        m.put("village", village);
+        m.put("address", address);
+        m.put("email", email);
+        m.put("photoB64", b64);                         // सब एक ही बार में: फ़ोटो + सारी जानकारी
+        m.put("profileComplete", true);
+        m.put("updatedAt", FieldValue.serverTimestamp());
+        Cloud.col("engineers").document(Cloud.uid()).set(m, com.google.firebase.firestore.SetOptions.merge())
+                .addOnSuccessListener(x -> {
+                    sp.edit().putString("name", name).putString("fatherName", father).putString("mobile", mobile)
+                            .putString("village", village).putString("address", address).apply();
+                    Toast.makeText(this, "✅ प्रोफ़ाइल सेव हो गई", Toast.LENGTH_SHORT).show();
+                })
+                .addOnFailureListener(e -> new AlertDialog.Builder(this)
+                        .setTitle("प्रोफ़ाइल सेव नहीं हुई")
+                        .setMessage(e.getMessage() + "\n\nPERMISSION_DENIED लिखा हो तो मालिक को बताइए कि Firebase में नए Rules Publish करें। आपकी भरी जानकारी यहीं रहेगी, बाद में दोबारा Save दबाइए।")
+                        .setPositiveButton("ठीक है", null).show());
     }
 
     // ---------- Edit Profile + Graceful Logout Inside Profile Section ----------

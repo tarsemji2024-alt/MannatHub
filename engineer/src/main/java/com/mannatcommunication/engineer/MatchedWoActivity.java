@@ -176,7 +176,7 @@ public class MatchedWoActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
-        card.setBackground(Ui.card(this, 0xFFF59E0B));
+        card.setBackground(Ui.card(this, 0xFFFF4DA6));      // गुलाबी किनारी: वर्क ऑर्डर पहले से आ चुका है
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -184,13 +184,17 @@ public class MatchedWoActivity extends Activity {
         wo.setPadding(Ui.dp(this, 10), Ui.dp(this, 3), Ui.dp(this, 10), Ui.dp(this, 3));
         wo.setBackground(Ui.round(this, 0x33F59E0B, 12));
         top.addView(wo, new LinearLayout.LayoutParams(0, -2, 1f));
-        if (!r.status.isEmpty()) {
-            TextView st = Ui.text(this, r.status, 11, Color.WHITE, true);
+        {
+            boolean pending = r.status.isEmpty();          // Red Data में अभी कोई स्टेटस नहीं = Pending
+            TextView st = Ui.text(this, pending ? "Pending" : r.status, 11, Color.WHITE, true);
             st.setPadding(Ui.dp(this, 8), Ui.dp(this, 2), Ui.dp(this, 8), Ui.dp(this, 2));
-            st.setBackground(Ui.round(this, 0xFF3B82F6, 10));
+            st.setBackground(Ui.round(this, pending ? 0xFFE08A00 : r.status.toLowerCase(java.util.Locale.ROOT).startsWith("done") ? 0xFF1E9E5A : 0xFF3B82F6, 10));
             top.addView(st);
         }
         card.addView(top);
+
+        TextView already = Ui.text(this, "📦 ऑलरेडी वर्क ऑर्डर आ चुका है", 12, 0xFFFF8CC6, true);
+        card.addView(already, Ui.lp(this, -1, -2, 0, 6, 0, 0));
 
         card.addView(Ui.text(this, r.name.isEmpty() ? "Customer" : r.name, 18, Color.WHITE, true),
                 Ui.lp(this, -1, -2, 0, 6, 0, 0));

@@ -11,7 +11,7 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal" android:gravity="center_vertical">
             <ImageView android:id="@+id/imgProfile" android:layout_width="68dp" android:layout_height="68dp"
-                android:src="@drawable/rd_profile_photo" android:scaleType="centerCrop" />
+                android:src="@drawable/owner_photo" android:scaleType="centerCrop" />
             <LinearLayout android:layout_width="0dp" android:layout_weight="1"
                 android:layout_height="wrap_content" android:orientation="vertical"
                 android:layout_marginLeft="14dp">
@@ -31,7 +31,7 @@
                 android:layout_height="wrap_content" android:text="Tarsem ji"
                 android:textSize="16sp" android:textColor="#FFFFFF" />
             <ImageView android:layout_width="30dp" android:layout_height="30dp"
-                android:src="@drawable/rd_jio_logo" />
+                android:src="@drawable/jio_logo" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:text="M: 9988863580" android:textSize="16sp"
                 android:textColor="#FFFFFF" android:layout_marginLeft="8dp" />

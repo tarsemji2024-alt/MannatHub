@@ -74,7 +74,7 @@ import java.util.zip.ZipOutputStream;
 public class RedDataActivity extends Activity {
 
     static class Customer {
-        String id = "", name = "", village = "", mobile = "", rsn = "", type = "", status = "", stb = "", father = "", near = "", waSent = "", odu = "", nos = "", notes = "";
+        String id = "", name = "", village = "", mobile = "", rsn = "", type = "", status = "", stb = "", father = "", near = "", waSent = "", odu = "", nos = "", devBy = "", notes = "";
         int calls = 0, callOk = 0, waCount = 0;
         // हर डिवाइस का अलग Returned / Done निशान (पुराने कस्टमर में ये खाली हैं: तब status "Done" = तीनों Done)
         boolean dIdu = false, dStb = false, dOdu = false;
@@ -232,7 +232,7 @@ public class RedDataActivity extends Activity {
                     c.id = o.optString("id"); c.name = o.optString("name");
                     c.village = o.optString("village"); c.mobile = o.optString("mobile");
                     c.rsn = o.optString("rsn"); c.type = o.optString("type");
-                    c.status = o.optString("status"); c.stb = o.optString("stb"); c.father = o.optString("father"); c.near = o.optString("near"); c.waSent = o.optString("wasent"); c.odu = o.optString("odu"); c.nos = o.optString("nos"); c.calls = o.optInt("calls"); c.callOk = o.optInt("callok"); c.waCount = o.optInt("wacount");
+                    c.status = o.optString("status"); c.stb = o.optString("stb"); c.father = o.optString("father"); c.near = o.optString("near"); c.waSent = o.optString("wasent"); c.odu = o.optString("odu"); c.nos = o.optString("nos"); c.devBy = o.optString("devby"); c.calls = o.optInt("calls"); c.callOk = o.optInt("callok"); c.waCount = o.optInt("wacount");
                     c.notes = o.optString("notes");
                     c.dIdu = o.optBoolean("didu"); c.dStb = o.optBoolean("dstb"); c.dOdu = o.optBoolean("dodu");
                     String su = o.optString("uid");
@@ -259,7 +259,7 @@ public class RedDataActivity extends Activity {
             JSONObject o = new JSONObject();
             o.put("id", c.id); o.put("name", c.name); o.put("village", c.village);
             o.put("mobile", c.mobile); o.put("rsn", c.rsn); o.put("type", c.type);
-            o.put("status", c.status); o.put("stb", c.stb); o.put("father", c.father); o.put("near", c.near); o.put("wasent", c.waSent); o.put("odu", c.odu); o.put("nos", c.nos); o.put("calls", c.calls); o.put("callok", c.callOk); o.put("wacount", c.waCount);
+            o.put("status", c.status); o.put("stb", c.stb); o.put("father", c.father); o.put("near", c.near); o.put("wasent", c.waSent); o.put("odu", c.odu); o.put("nos", c.nos); if (!c.devBy.isEmpty()) o.put("devby", c.devBy); o.put("calls", c.calls); o.put("callok", c.callOk); o.put("wacount", c.waCount);
             o.put("notes", c.notes);
             o.put("uid", c.uid);
             if (c.dIdu) o.put("didu", true);
@@ -1081,6 +1081,15 @@ public class RedDataActivity extends Activity {
         dh.setTextSize(12);
         dh.setPadding(dpx(4), dpx(16), 0, 0);
         root.addView(dh);
+        if (!c.devBy.isEmpty()) {                     // इंजीनियर ने स्कैन किया: डिवाइस उसी के पास है
+            TextView wb = new TextView(this);
+            wb.setText("📦 " + c.devBy);
+            wb.setTextColor(0xFFFF8CC6);
+            wb.setTextSize(14);
+            wb.setTypeface(null, android.graphics.Typeface.BOLD);
+            wb.setPadding(dpx(4), dpx(6), 0, dpx(2));
+            root.addView(wb);
+        }
         if (!c.nos.isEmpty()) {                       // डिवाइस पर लगे काउंटिंग नंबर (All Devices वाला Sr. No.)
             TextView cn = new TextView(this);
             cn.setText("Counting No.:  " + c.nos);
@@ -1788,7 +1797,19 @@ public class RedDataActivity extends Activity {
     }
 
     // fills the template; a line whose placeholder value is empty (e.g. no father name) is left out
+    /** वेबसाइट का लिंक (मैसेज एडिटर में भरा हुआ) हर मैसेज के आख़िर में जुड़कर जाता है */
+    String websiteLink() {
+        return getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("wa_link", "").trim();
+    }
+
     String fillTemplate(String tpl, Customer c) {
+        String body = fillTemplateBody(tpl, c);
+        String link = websiteLink();
+        if (link.isEmpty() || body.contains(link)) return body;
+        return body.trim() + "\n\n🔗 " + link;
+    }
+
+    String fillTemplateBody(String tpl, Customer c) {
         java.util.LinkedHashMap<String, String> v = new java.util.LinkedHashMap<>();
         boolean onlyStbLeft = c.hasIdu() && c.retIdu() && c.hasStb() && !c.retStb() && !(c.hasOdu() && !c.retOdu());
         StringBuilder devs = new StringBuilder();
@@ -2199,6 +2220,20 @@ public class RedDataActivity extends Activity {
         box.addView(prev);
         box.addView(new OfferPhotoRow(this));          // all messages: one offer photo goes after the text
 
+        // वेबसाइट का लिंक: हर मैसेज के साथ आख़िर में अपने-आप जुड़कर जाएगा
+        TextView linkTitle = new TextView(this);
+        linkTitle.setText("🔗  वेबसाइट का लिंक (हर मैसेज के साथ)");
+        linkTitle.setTextSize(15);
+        linkTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        linkTitle.setPadding(0, dpx(14), 0, dpx(4));
+        box.addView(linkTitle);
+        final EditText etLink = new EditText(this);
+        etLink.setHint("https://... (ख़ाली छोड़ें तो लिंक नहीं जाएगा)");
+        etLink.setSingleLine(true);
+        etLink.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        etLink.setText(websiteLink());
+        box.addView(etLink, new LinearLayout.LayoutParams(-1, -2));
+
         ScrollView sv = new ScrollView(this);
         sv.addView(box);
         AlertDialog dlg = new AlertDialog.Builder(this)
@@ -2207,6 +2242,7 @@ public class RedDataActivity extends Activity {
                 .create();
         // koi Save/Reset button nahi: Back dabane ya bahar tap karne par message apne-aap save ho jata hai
         dlg.setOnDismissListener(d -> {
+            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("wa_link", etLink.getText().toString().trim()).apply();
             String t = et.getText().toString();
             if (t.trim().isEmpty()) return;          // khali message kabhi save nahi hota
             getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("wa_msg3", t).apply();
@@ -2600,8 +2636,10 @@ public class RedDataActivity extends Activity {
                     }
                     showDeviceCard(serial, true);
                 })
-                .addOnFailureListener(e -> Toast.makeText(this,
-                        "Could not open scanner: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                .addOnFailureListener(e -> {
+                    if (ScanErrors.isCancel(e)) return;           // बैक दबाया: कोई संदेश नहीं
+                    Toast.makeText(this, "Could not open scanner: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
     }
 
     // हर तरह का सीरियल: पहले R से शुरू होने वाला RSN (अंक के साथ); न मिले तो ODU/IDU/STB शब्द
@@ -3105,7 +3143,7 @@ public class RedDataActivity extends Activity {
             c.rsn = o.optString("rsn"); c.type = o.optString("type");
             c.status = o.optString("status"); c.stb = o.optString("stb");
             c.father = o.optString("father"); c.near = o.optString("near");
-            c.waSent = o.optString("wasent"); c.odu = o.optString("odu"); c.nos = o.optString("nos"); c.calls = o.optInt("calls"); c.callOk = o.optInt("callok"); c.waCount = o.optInt("wacount");
+            c.waSent = o.optString("wasent"); c.odu = o.optString("odu"); c.nos = o.optString("nos"); c.devBy = o.optString("devby"); c.calls = o.optInt("calls"); c.callOk = o.optInt("callok"); c.waCount = o.optInt("wacount");
             c.dIdu = o.optBoolean("didu"); c.dStb = o.optBoolean("dstb"); c.dOdu = o.optBoolean("dodu");
             if (!o.optString("uid").isEmpty()) c.uid = o.optString("uid");
             if (c.name.isEmpty() && c.mobile.isEmpty() && c.id.isEmpty() && c.rsn.isEmpty()) continue;

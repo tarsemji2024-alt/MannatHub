@@ -4,26 +4,7 @@
             "outputFile": "com.mannatcommunication.hub.app-mergeDebugResources-50:/values-v23/values-v23.xml",
             "map": [
                 {
-                    "source": "/home/minu/.gradle/caches/8.14.6/transforms/43e17a5471363623fc8dd0623d48d8d7/transformed/cardview-1.0.0/res/values-v23/values-v23.xml",
-                    "from": {
-                        "startLines": "2",
-                        "startColumns": "4",
-                        "startOffsets": "55",
-                        "endLines": "4",
-                        "endColumns": "12",
-                        "endOffsets": "200"
-                    },
-                    "to": {
-                        "startLines": "52",
-                        "startColumns": "4",
-                        "startOffsets": "3361",
-                        "endLines": "54",
-                        "endColumns": "12",
-                        "endOffsets": "3506"
-                    }
-                },
-                {
-                    "source": "/home/minu/.gradle/caches/8.14.6/transforms/38a74d43ed934d0e34a413c2d05894c3/transformed/appcompat-1.7.0/res/values-v23/values-v23.xml",
+                    "source": "/home/minu/.gradle/caches/transforms-4/100256d850437ee2389d0bd3d608a9cf/transformed/appcompat-1.7.0/res/values-v23/values-v23.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,20,34,35,36,39,43,44,45,46",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4,4,4,4,4",
@@ -42,17 +23,26 @@
                     }
                 },
                 {
-                    "source": "/home/minu/.gradle/caches/8.14.6/transforms/53155e2fbb7a33927486175eca6a51aa/transformed/work-runtime-2.9.0/res/values-v23/values-v23.xml",
+                    "source": "/home/minu/.gradle/caches/transforms-4/83c91c66a6ef417ccbbc09c187fbbd4e/transformed/cardview-1.0.0/res/values-v23/values-v23.xml",
                     "from": {
-                        "startLines": "2,3",
-                        "startColumns": "4,4",
-                        "startOffsets": "55,121",
-                        "endColumns": "65,62",
-                        "endOffsets": "116,179"
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endLines": "4",
+                        "endColumns": "12",
+                        "endOffsets": "200"
+                    },
+                    "to": {
+                        "startLines": "52",
+                        "startColumns": "4",
+                        "startOffsets": "3361",
+                        "endLines": "54",
+                        "endColumns": "12",
+                        "endOffsets": "3506"
                     }
                 },
                 {
-                    "source": "/home/minu/.gradle/caches/8.14.6/transforms/ab0e5da03f25b77984bb8a6c24b3ac27/transformed/material-1.12.0/res/values-v23/values-v23.xml",
+                    "source": "/home/minu/.gradle/caches/transforms-4/84316cafd37c1b7b64f42d5faa8275d0/transformed/material-1.12.0/res/values-v23/values-v23.xml",
                     "from": {
                         "startLines": "2,5,9,13,16,19,22,25,28,32",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4",
@@ -68,6 +58,16 @@
                         "endLines": "57,61,65,68,71,74,77,80,84,88",
                         "endColumns": "10,10,10,10,10,10,10,10,10,10",
                         "endOffsets": "3722,3864,4025,4235,4442,4649,4852,5054,5319,5592"
+                    }
+                },
+                {
+                    "source": "/home/minu/.gradle/caches/transforms-4/1638517f9064c832b8fc454e32009023/transformed/work-runtime-2.9.0/res/values-v23/values-v23.xml",
+                    "from": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,121",
+                        "endColumns": "65,62",
+                        "endOffsets": "116,179"
                     }
                 }
             ]

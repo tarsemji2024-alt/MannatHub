@@ -113,7 +113,22 @@ public final class SyncManager {
 
     /** नए से पुराना: {n: ग्राहक, s: स्टेटस, b: किसने, t: समय} */
     public JSONArray engLog() {
-        try { return new JSONArray(logPrefs().getString("log", "[]")); } catch (Exception e) { return new JSONArray(); }
+        try {
+            JSONArray all = new JSONArray(logPrefs().getString("log", "[]"));
+            long cleared = logPrefs().getLong("clearedAt", 0);
+            if (cleared == 0) return all;
+            JSONArray keep = new JSONArray();                    // Clear के बाद की ही अपडेट दिखाओ; पुरानी कभी वापस नहीं आती
+            for (int i = 0; i < all.length(); i++) {
+                JSONObject o = all.optJSONObject(i);
+                if (o != null && o.optLong("t") > cleared) keep.put(o);
+            }
+            return keep;
+        } catch (Exception e) { return new JSONArray(); }
+    }
+
+    /** Recent Status Updates साफ़ करो: अब तक की सारी अपडेट हट जाती हैं और दोबारा नहीं दिखेंगी, सिर्फ़ नई आएँगी */
+    public void engClear() {
+        logPrefs().edit().putString("log", "[]").putLong("clearedAt", System.currentTimeMillis()).apply();
     }
 
     public int engNew() {
@@ -240,6 +255,11 @@ public final class SyncManager {
             regs.add(col("status").whereGreaterThan("ts", lastTs("status")).addSnapshotListener(ex, (snap, err) -> {
                 if (err != null || snap == null) return;
                 onStatusSnapshot(snap);
+            }));
+            // इंजीनियर ने जो डिवाइस स्कैन किया और Red Data के ग्राहक से मिला: उसका गिनती नंबर ग्राहक की Counting No. में जोड़ो
+            regs.add(col("device_scans").whereGreaterThan("ts", lastTs("device_scans")).addSnapshotListener(ex, (snap, err) -> {
+                if (err != null || snap == null) return;
+                onRedUpdatesSnapshot(snap);
             }));
         }
         scheduleDiff();
@@ -419,6 +439,126 @@ public final class SyncManager {
         }
     }
 
+    private void onRedUpdatesSnapshot(QuerySnapshot snap) {
+        Timestamp max = lastTs("device_scans");
+        List<DocumentSnapshot> ups = new ArrayList<>();
+        for (DocumentChange dc : snap.getDocumentChanges()) {
+            if (dc.getType() == DocumentChange.Type.REMOVED) continue;
+            DocumentSnapshot d = dc.getDocument();
+            if (d.getMetadata().hasPendingWrites()) continue;
+            Timestamp ts = d.getTimestamp("ts");
+            if (ts == null) continue;
+            if (ts.compareTo(max) > 0) max = ts;
+            ups.add(d);
+        }
+        try {
+            if (!ups.isEmpty() && applyDeviceScans(ups)) {
+                lastFp.remove("red");
+                notifyUi();
+                scheduleDiff();                         // बदला हुआ Red Data बाकी फ़ोन में भी चला जाए
+            }
+            if (max.compareTo(lastTs("device_scans")) > 0) setLastTs("device_scans", max);
+        } catch (Exception e) {
+            status = "Sync: " + msg(e);
+        }
+    }
+
+    /** सीरियल की पहचान: IDU / STB / ODU (C6 भी ODU) */
+    private static String kindOfSerial(String rsn) {
+        String s = rsn == null ? "" : rsn.trim().toUpperCase(java.util.Locale.ROOT).replace(" ", "");
+        if (s.length() >= 5) {
+            String k = s.substring(3, 5);
+            if (k.equals("HG")) return "IDU";
+            if (k.equals("OD") || k.equals("C6")) return "ODU";
+            if (k.equals("SB")) return "STB";
+        }
+        return "";
+    }
+
+    private static boolean hasSerial(String field, String s) {
+        if (field == null || field.trim().isEmpty()) return false;
+        for (String part : field.trim().split("[\\s,;]+")) if (part.trim().toUpperCase(java.util.Locale.ROOT).equals(s)) return true;
+        return false;
+    }
+
+    /**
+     * इंजीनियर ने जो डिवाइस स्कैन किया और Red Data के ग्राहक से मिला (device_scans: सिर्फ़ बनता है, बदला या मिटाया नहीं जा सकता):
+     *  - डिवाइस "आ चुका" चिह्नित (didu / dstb / dodu)
+     *  - ग्राहक के सारे डिवाइस आ गए हों तो स्टेटस अपने-आप Done (हरा), वरना Pending (नीला)
+     *  - गिनती नंबर Counting No. में, और "डिवाइस किस इंजीनियर के पास है" की निशानी
+     */
+    private boolean applyDeviceScans(List<DocumentSnapshot> ups) throws Exception {
+        SharedPreferences rp = app.getSharedPreferences(RedDataActivity.PREFS, Context.MODE_PRIVATE);
+        JSONArray arr = new JSONArray(rp.getString(RedDataActivity.KEY, "[]"));
+        Map<String, JSONObject> byUid = new HashMap<>();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.getJSONObject(i);
+            String u = o.optString("uid");
+            if (u.isEmpty()) u = "w" + o.optString("id").trim();
+            byUid.put(u, o);
+        }
+        boolean changed = false;
+        JSONArray newLog = new JSONArray();
+        java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("dd-MM-yyyy", java.util.Locale.US);
+        for (DocumentSnapshot d : ups) {
+            String cuid = d.getString("cuid");
+            String serial = d.getString("matchedRsn");
+            Long no = d.getLong("scanCount");
+            if (cuid == null || serial == null) continue;
+            JSONObject o = byUid.get(cuid);
+            if (o == null) continue;
+            String ser = serial.trim().toUpperCase(java.util.Locale.ROOT).replace(" ", "");
+            String kind = d.getString("kind");
+            if (kind == null || kind.isEmpty()) kind = kindOfSerial(ser);
+            Timestamp ts = d.getTimestamp("ts");
+            String when = df.format(ts == null ? new java.util.Date() : ts.toDate());
+            String by = d.getString("by") == null ? "" : d.getString("by");
+            String tag = "Device with " + by + " • " + kind + (no == null ? "" : " #" + no) + " • " + when;
+            if (tag.equals(o.optString("devby"))) continue;               // यही स्कैन पहले लग चुका है
+            // 1) कौन-सा डिवाइस आया
+            String mainKind = kindOfSerial(o.optString("rsn"));
+            if (hasSerial(o.optString("rsn"), ser)) setFlag(o, mainKind.equals("STB") ? "dstb" : mainKind.equals("ODU") ? "dodu" : "didu", true);
+            else if (hasSerial(o.optString("stb"), ser)) setFlag(o, "dstb", true);
+            else if (hasSerial(o.optString("odu"), ser)) setFlag(o, "dodu", true);
+            else if (kind.equals("IDU")) setFlag(o, "didu", true);
+            else if (kind.equals("STB")) setFlag(o, "dstb", true);
+            else setFlag(o, "dodu", true);
+            // 2) ग्राहक के सारे डिवाइस आ गए?
+            boolean needIdu = mainKind.equals("IDU") || (!mainKind.equals("STB") && !mainKind.equals("ODU"));
+            boolean needStb = mainKind.equals("STB") || !o.optString("stb").trim().isEmpty();
+            boolean needOdu = mainKind.equals("ODU") || !o.optString("odu").trim().isEmpty();
+            boolean all = (!needIdu || o.optBoolean("didu")) && (!needStb || o.optBoolean("dstb")) && (!needOdu || o.optBoolean("dodu"));
+            String oldSt = o.optString("status");
+            String newSt = all ? "Done" : (oldSt.toLowerCase(java.util.Locale.ROOT).startsWith("done") ? oldSt : "Pending");
+            o.put("status", newSt);
+            // 3) गिनती नंबर + किसके पास है
+            if (no != null) o.put("nos", UnifiedSearch.mergeNo(o.optString("nos"), kind, no.intValue()));
+            o.put("devby", tag);
+            changed = true;
+            long entryMs = ts == null ? System.currentTimeMillis() : ts.toDate().getTime();
+            long clearedAt = logPrefs().getLong("clearedAt", 0);
+            if (entryMs > clearedAt) {
+                JSONObject e = new JSONObject();
+                e.put("n", o.optString("name"));
+                e.put("s", (all ? "Done (device received)" : "Pending (device received)") + " • " + kind + (no == null ? "" : " #" + no));
+                e.put("b", by);
+                e.put("v", o.optString("village"));
+                e.put("a", o.optString("near"));
+                e.put("m", "Device " + ser + " scanned by " + by);
+                e.put("t", entryMs);
+                newLog.put(e);
+            }
+        }
+        if (!changed) return false;
+        rp.edit().putString(RedDataActivity.KEY, arr.toString()).commit();
+        JSONArray log = engLog();
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < newLog.length(); i++) out.put(newLog.get(i));
+        for (int i = 0; i < log.length() && out.length() < 100; i++) out.put(log.get(i));
+        logPrefs().edit().putString("log", out.toString()).apply();
+        return true;
+    }
+
     private boolean applyStatuses(List<DocumentSnapshot> ups) throws Exception {
         SharedPreferences rp = app.getSharedPreferences(RedDataActivity.PREFS, Context.MODE_PRIVATE);
         JSONArray arr = new JSONArray(rp.getString(RedDataActivity.KEY, "[]"));
@@ -453,15 +593,19 @@ public final class SyncManager {
             if (vNotes != null) o.put("notes", vNotes);
             changed = true;
             Timestamp ts = d.getTimestamp("ts");
-            JSONObject e = new JSONObject();
-            e.put("n", o.optString("name"));
-            e.put("s", st);
-            e.put("b", d.getString("by") == null ? "" : d.getString("by"));
-            e.put("v", o.optString("village"));
-            e.put("a", o.optString("near"));
-            e.put("m", o.optString("notes"));
-            e.put("t", ts == null ? System.currentTimeMillis() : ts.toDate().getTime());
-            newLog.put(e);
+            long entryMs = ts == null ? System.currentTimeMillis() : ts.toDate().getTime();
+            long clearedAt = logPrefs().getLong("clearedAt", 0);
+            if (entryMs > clearedAt) {
+                JSONObject e = new JSONObject();
+                e.put("n", o.optString("name"));
+                e.put("s", st);
+                e.put("b", d.getString("by") == null ? "" : d.getString("by"));
+                e.put("v", o.optString("village"));
+                e.put("a", o.optString("near"));
+                e.put("m", o.optString("notes"));
+                e.put("t", entryMs);
+                newLog.put(e);
+            }
         }
         if (!changed) return false;
         rp.edit().putString(RedDataActivity.KEY, arr.toString()).commit();
@@ -709,17 +853,31 @@ public final class SyncManager {
         DevSet() { super("dev"); }
 
         @Override
+        String fingerprint() {
+            DeviceStore st = new DeviceStore(app);
+            StringBuilder sb = new StringBuilder();
+            for (String t : DeviceStore.Companion.getTYPES()) {
+                sb.append(t).append(":").append(new JSONArray(st.list(t)).toString()).append("|");
+            }
+            return sb.toString();
+        }
+
+        @Override
         Map<String, String> local() throws Exception {
             DeviceStore st = new DeviceStore(app);
             Map<String, String> out = new HashMap<>();
-            for (String t : DeviceStore.Companion.getTYPES()) out.put(t, new JSONArray(st.list(t)).toString());
+            for (String t : DeviceStore.Companion.getTYPES()) {
+                JSONArray arr = new JSONArray();
+                for (String s : st.list(t)) arr.put(s == null ? "" : s.trim().toUpperCase(Locale.ROOT).replace(" ", ""));
+                out.put(t, arr.toString());
+            }
             return out;
         }
 
         private List<String> parse(String json) throws Exception {
             JSONArray a = new JSONArray(json);
             List<String> l = new ArrayList<>();
-            for (int i = 0; i < a.length(); i++) l.add(a.optString(i, ""));
+            for (int i = 0; i < a.length(); i++) l.add(a.optString(i, "").trim().toUpperCase(Locale.ROOT).replace(" ", ""));
             return l;
         }
 
@@ -730,12 +888,14 @@ public final class SyncManager {
             for (String t : DeviceStore.Companion.getTYPES()) {
                 List<String> mine = new ArrayList<>(st.list(t));
                 String remote = up.get(t);
-                if (remote == null) { next.put(t, mine); continue; }
+                if (remote == null || remote.trim().isEmpty()) { next.put(t, mine); continue; }
                 List<String> theirs = parse(remote);
-                boolean mineChanged = !sha1(new JSONArray(mine).toString()).equals(known.get(t));
-                if (!mineChanged || known.get(t) == null) {
-                    next.put(t, theirs);                                          // हमारा कुछ नहीं बदला: उनका ही रखो
-                } else {                                                           // दोनों ने बदला: दोनों के सीरियल रखो
+                boolean mineEmpty = true;
+                for (String v : mine) if (v != null && !v.trim().isEmpty()) { mineEmpty = false; break; }
+                boolean mineChanged = known.get(t) != null && !sha1(new JSONArray(mine).toString()).equals(known.get(t));
+                if (mineEmpty || !mineChanged || known.get(t) == null) {
+                    next.put(t, theirs);
+                } else {
                     List<String> merged = new ArrayList<>(theirs);
                     HashSet<String> have = new HashSet<>(theirs);
                     for (String v : mine) {
@@ -756,7 +916,7 @@ public final class SyncManager {
             Map<String, List<String>> next = new HashMap<>();
             for (String t : DeviceStore.Companion.getTYPES()) {
                 String j = all.get(t);
-                next.put(t, j == null ? new ArrayList<String>() : parse(j));
+                next.put(t, (j == null || j.trim().isEmpty()) ? new ArrayList<String>() : parse(j));
             }
             st.replaceAll(next);
         }

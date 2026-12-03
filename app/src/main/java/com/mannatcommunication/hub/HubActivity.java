@@ -98,13 +98,15 @@ public class HubActivity extends Activity {
         getWindow().setNavigationBarColor(0xFF0F0F14);
 
         ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(true);
+        sv.setVerticalScrollBarEnabled(false);
         hubScroll = sv;
         LinearLayout outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.VERTICAL);
         sv.addView(outer);
         LinearLayout root = new LinearLayout(this);          // हेडर के नीचे का सारा हिस्सा
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), 0, dp(16), dp(24));
+        root.setPadding(dp(16), 0, dp(16), dp(10));
 
         // ---- सबसे ऊपर का हेडर (All Devices जैसा): फ़ोटो, नाम, Tarsem ji, Jio लोगो + मोबाइल, रेखा ----
         // फ़ोटो सिर्फ़ दिखावे की है: उस पर कोई फंक्शन नहीं
@@ -114,7 +116,7 @@ public class HubActivity extends Activity {
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
         row1.setGravity(Gravity.CENTER_VERTICAL);
-        row1.setPadding(dp(16), dp(14), dp(16), 0);
+        row1.setPadding(dp(14), dp(10), dp(14), 0);
         ImageView photo = new ImageView(this);
         photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         photo.setClipToOutline(true);
@@ -122,7 +124,7 @@ public class HubActivity extends Activity {
             @Override
             public void getOutline(View v, android.graphics.Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); }
         });
-        photo.setImageResource(R.drawable.ad_header_photo);
+        photo.setImageResource(R.drawable.owner_photo);
         photo.setContentDescription("Profile photo");
         photo.setClickable(true);
         // फ़ोटो पर 2 बार क्लिक (डबल-टैप) = Account / Login (Firebase Sync का लॉगिन)
@@ -142,12 +144,19 @@ public class HubActivity extends Activity {
             ring.setOutlineSpotShadowColor(0xFF7B6CFF);
             ring.setOutlineAmbientShadowColor(0xFF7B6CFF);
         }
-        ring.addView(photo, new android.widget.FrameLayout.LayoutParams(dp(82), dp(82), Gravity.CENTER));
-        row1.addView(ring, new LinearLayout.LayoutParams(dp(88), dp(88)));
+        ring.addView(photo, new android.widget.FrameLayout.LayoutParams(dp(70), dp(70), Gravity.CENTER));
+        row1.addView(ring, new LinearLayout.LayoutParams(dp(76), dp(76)));
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
-        names.addView(text("Mannat Communication", 26, 0xFF6C5DF5, true));
-        names.addView(text("Moonak  •  HSP RSN Records", 15, 0xFFB8B8C8, false), lp(-1, -2, 0, 2, 0, 0));
+        TextView brand = text("Mannat Communication", 24, 0xFFB7A9FF, true);
+        brand.post(() -> {                                    // चमकदार रंगीन नाम (नीला -> बैंगनी -> गुलाबी)
+            float w = Math.max(1f, brand.getPaint().measureText(brand.getText().toString()));
+            brand.getPaint().setShader(new android.graphics.LinearGradient(0, 0, w, 0,
+                    new int[]{0xFF5CC8FF, 0xFFB38CFF, 0xFFFF7ADF}, null, android.graphics.Shader.TileMode.CLAMP));
+            brand.invalidate();
+        });
+        names.addView(brand);
+        names.addView(text("Moonak  •  HSP RSN Records", 14, 0xFFD2D4E8, false), lp(-1, -2, 0, 1, 0, 0));
         LinearLayout.LayoutParams np = lp(0, -2, 16, 0, 0, 0);
         np.weight = 1f;
         row1.addView(names, np);
@@ -156,11 +165,11 @@ public class HubActivity extends Activity {
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
         row2.setGravity(Gravity.CENTER_VERTICAL);
-        row2.setPadding(dp(16), dp(16), dp(16), dp(16));
+        row2.setPadding(dp(16), dp(8), dp(16), dp(10));
         TextView who = text("Tarsem ji", 21, Color.WHITE, false);
         row2.addView(who, new LinearLayout.LayoutParams(0, -2, 1f));
         ImageView jio = new ImageView(this);
-        jio.setImageResource(R.drawable.ad_jio_logo);
+        jio.setImageResource(R.drawable.jio_logo);
         jio.setContentDescription("Jio");
         jio.setClickable(true);
         jio.setOnLongClickListener(v -> { fullBackupMenu(); return true; });     // Jio लोगो को देर तक दबाओ = पूरा बैकअप
@@ -171,7 +180,7 @@ public class HubActivity extends Activity {
         View line = new View(this);
         line.setBackgroundColor(0xFF2A2A33);
         LinearLayout.LayoutParams hcp = new LinearLayout.LayoutParams(-1, -2);
-        hcp.setMargins(dp(14), dp(14), dp(14), 0);
+        hcp.setMargins(dp(14), dp(8), dp(14), 0);
         outer.addView(headerCard, hcp);
         outer.addView(root);
 
@@ -179,13 +188,13 @@ public class HubActivity extends Activity {
         LinearLayout sr = new LinearLayout(this);
         sr.setOrientation(LinearLayout.HORIZONTAL);
         sr.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable srBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF1B1C3A, 0xFF2A2460});
+        GradientDrawable srBg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF2B2E7A, 0xFF5B3FD6});
         srBg.setCornerRadius(dp(24));
-        srBg.setStroke(dp(2), 0xFF7B6CFF);
+        srBg.setStroke(dp(2), 0xFFB7A9FF);
         sr.setBackground(srBg);
         // 🔍 बाईं तरफ़ (दबाने पर खोज); कैमरा आइकन और हिंट हटा दिए
         TextView go = text("🔍", 22, Color.WHITE, false);
-        go.setPadding(dp(16), dp(10), dp(4), dp(10));
+        go.setPadding(dp(16), dp(6), dp(4), dp(6));
         go.setOnClickListener(v -> runSearch(etSearch.getText().toString()));
         sr.addView(go);
         etSearch = new SearchEditText(this);
@@ -198,7 +207,7 @@ public class HubActivity extends Activity {
         etSearch.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         etSearch.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        etSearch.setPadding(dp(10), dp(14), dp(16), dp(14));
+        etSearch.setPadding(dp(10), dp(10), dp(16), dp(10));
         etSearch.setOnEditorActionListener((tv, action, ev) -> {
             runSearch(etSearch.getText().toString());
             return true;
@@ -206,23 +215,23 @@ public class HubActivity extends Activity {
         // एक टैप = स्कैनर; दो टैप = लिखो (नाम, मोबाइल, सीरियल, कुछ भी) और 🔎 दबाओ; एक Back = लिखना बंद
         searchGestures = SearchBoxGestures.attach(etSearch);
         sr.addView(etSearch, new LinearLayout.LayoutParams(0, -2, 1f));
-        root.addView(sr, lp(-1, -2, 0, 14, 0, 0));
+        root.addView(sr, lp(-1, -2, 0, 8, 0, 0));
         // ---- तीन चमकदार कार्ड (गिनती के साथ) ----
         root.addView(card("📖", "Red Data", 0xFFFF3B6B, RedDataActivity.class, 0,
-                () -> openShare(RedDataActivity.class)), lp(-1, -2, 0, 20, 0, 0));
+                () -> openShare(RedDataActivity.class)), lp(-1, -2, 0, 8, 0, 0));
         root.addView(card("📡", "Jio Customers", 0xFF3D7BFF, JioActivity.class, 1,
-                () -> openShare(JioActivity.class)), lp(-1, -2, 0, 14, 0, 0));
+                () -> openShare(JioActivity.class)), lp(-1, -2, 0, 8, 0, 0));
         root.addView(card("📟", "All Devices", 0xFF2ECC71, DevicesActivity.class, 2,
-                this::devicesMenu), lp(-1, -2, 0, 14, 0, 0));
+                this::devicesMenu), lp(-1, -2, 0, 8, 0, 0));
 
         // ---- छोटा बटन: किस-किस ग्राहक ने WhatsApp पर रिप्लाई किया ----
         tvReplies = text("💬  WhatsApp Replies", 16, Color.WHITE, true);
         tvReplies.setGravity(Gravity.CENTER);
-        tvReplies.setPadding(dp(14), dp(14), dp(14), dp(14));
-        tvReplies.setTextSize(18);
-        GradientDrawable rb = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF2FBF7A, 0xFF1A7A4E});
+        tvReplies.setPadding(dp(12), dp(10), dp(12), dp(10));
+        tvReplies.setTextSize(17);
+        GradientDrawable rb = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF3DE08C, 0xFF15A86B});
         rb.setCornerRadius(dp(24));
-        rb.setStroke(dp(2), 0xFF58E39A);
+        rb.setStroke(dp(2), 0xFF8CFFC4);
         tvReplies.setBackground(rb);
         if (android.os.Build.VERSION.SDK_INT >= 28) {
             tvReplies.setElevation(dp(8));
@@ -230,30 +239,31 @@ public class HubActivity extends Activity {
             tvReplies.setOutlineAmbientShadowColor(0xFF2ECC71);
         }
         tvReplies.setOnClickListener(v -> startActivity(new Intent(this, RepliesActivity.class)));
-        root.addView(tvReplies, lp(-1, -2, 0, 14, 0, 0));
+        root.addView(tvReplies, lp(-1, -2, 0, 8, 0, 0));
 
         // ---- इंजीनियर: गाँव -> इंजीनियर -> उनकी All Devices; नए इंजीनियर की मंज़ूरी ----
         tvEng = text("👷  Engineers", 16, Color.WHITE, true);
         tvEng.setGravity(Gravity.CENTER);
-        tvEng.setPadding(dp(14), dp(14), dp(14), dp(14));
-        GradientDrawable eb = round(0xFF1F2038, 20);
-        eb.setStroke(dp(2), 0xFFF5B800);
+        tvEng.setPadding(dp(12), dp(10), dp(12), dp(10));
+        GradientDrawable eb = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF5A4300, 0xFF8A6500});
+        eb.setCornerRadius(dp(24));
+        eb.setStroke(dp(2), 0xFFFFD21F);
         tvEng.setBackground(eb);
         tvEng.setOnClickListener(v -> startActivity(new Intent(this, EngineersActivity.class)));
-        root.addView(tvEng, lp(-1, -2, 0, 12, 0, 0));
+        root.addView(tvEng, lp(-1, -2, 0, 8, 0, 0));
 
 
         // ---- WhatsApp ऑटो-सेंड: बंद हो तभी दिखता है, चालू होते ही गायब ----
         tvAccess = text("⚠  WhatsApp ऑटो-सेंड बंद है - चालू करने के लिए यहाँ दबाइए", 14, 0xFFFFB74D, true);
         tvAccess.setGravity(Gravity.CENTER);
-        tvAccess.setPadding(dp(12), dp(16), dp(12), dp(16));
+        tvAccess.setPadding(dp(12), dp(10), dp(12), dp(10));
         tvAccess.setBackground(round(0xFF3A2A10, 18));
         tvAccess.setOnClickListener(v -> {
             Toast.makeText(this, "लिस्ट में \"Mannat - WhatsApp ऑटो-सेंड\" चुनकर चालू कीजिए", Toast.LENGTH_LONG).show();
             try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
             catch (Exception ignored) { }
         });
-        root.addView(tvAccess, lp(-1, -2, 0, 20, 0, 0));
+        root.addView(tvAccess, lp(-1, -2, 0, 8, 0, 0));
 
         setContentView(sv);
         SyncManager.get(this).addUiListener(syncRefresh);
@@ -285,12 +295,33 @@ public class HubActivity extends Activity {
         tvAccess.setVisibility(WhatsAppSendService.isEnabled(this) ? View.GONE : View.VISIBLE);
         if (searchGestures != null) searchGestures.reset();       // दूसरी स्क्रीन से लौटे: फिर एक टैप = स्कैनर
         refreshCounts();
+        watchPendingEngineers();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         if (searchGestures != null) searchGestures.reset();
+        if (engPendingReg != null) { engPendingReg.remove(); engPendingReg = null; }
+    }
+
+    private com.google.firebase.firestore.ListenerRegistration engPendingReg;
+    private int lastPending = -1;
+
+    /** Engineers बटन पर "N waiting": नए साइन-अप या दोबारा अप्रूवल माँगने वालों की गिनती, और नया आने पर संदेश */
+    private void watchPendingEngineers() {
+        if (engPendingReg != null || tvEng == null) return;
+        final SyncManager sm = SyncManager.get(this);
+        if (!sm.engineersReady()) return;
+        engPendingReg = sm.workspaceCol("engineers").whereEqualTo("approved", false).addSnapshotListener((snap, err) -> {
+            if (err != null || snap == null) return;
+            int n = snap.size();
+            tvEng.setText(n > 0 ? "👷  Engineers  •  🔔 " + n + " waiting for approval" : "👷  Engineers");
+            if (lastPending >= 0 && n > lastPending) {
+                Toast.makeText(this, "🔔 नया इंजीनियर अप्रूवल माँग रहा है", Toast.LENGTH_LONG).show();
+            }
+            lastPending = n;
+        });
     }
 
     // एक Back: लिखने का मोड बंद (ऐप बंद नहीं होता); दूसरा Back: ऐप बंद
@@ -696,31 +727,31 @@ public class HubActivity extends Activity {
         c.setOrientation(LinearLayout.HORIZONTAL);
         c.setGravity(Gravity.CENTER_VERTICAL);
         GradientDrawable cbg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{tint(color, 0.42f), tint(color, 0.14f)});
+                new int[]{tint(color, 0.78f), tint(color, 0.30f)});
         cbg.setCornerRadius(dp(26));
-        cbg.setStroke(dp(2), (color & 0x00FFFFFF) | 0x99000000);
+        cbg.setStroke(dp(2), color | 0xFF000000);
         c.setBackground(cbg);
-        c.setMinimumHeight(dp(120));
-        c.setPadding(dp(18), dp(16), dp(18), dp(16));
+        c.setMinimumHeight(dp(86));
+        c.setPadding(dp(16), dp(8), dp(16), dp(8));
         if (android.os.Build.VERSION.SDK_INT >= 28) {            // रंगीन चमक (छाया)
             c.setElevation(dp(10));
             c.setOutlineSpotShadowColor(color);
             c.setOutlineAmbientShadowColor(color);
         }
-        TextView e = text(emoji, 34, Color.WHITE, false);
+        TextView e = text(emoji, 28, Color.WHITE, false);
         e.setGravity(Gravity.CENTER);
-        e.setBackground(round((color & 0x00FFFFFF) | 0x40000000, 18));
-        c.addView(e, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        e.setBackground(round((color & 0x00FFFFFF) | 0x66000000, 16));
+        c.addView(e, new LinearLayout.LayoutParams(dp(54), dp(54)));
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
-        t.addView(text(title, 22, Color.WHITE, true));
-        TextView sub = text("", 15, 0xFFC9CBDD, false);
+        t.addView(text(title, 20, Color.WHITE, true));
+        TextView sub = text("", 14, 0xFFEEF0FF, false);
         cardSubs[idx] = sub;
-        t.addView(sub, lp(-2, -2, 0, 4, 0, 0));
-        LinearLayout.LayoutParams tp = lp(0, -2, 16, 0, 0, 0);
+        t.addView(sub, lp(-2, -2, 0, 2, 0, 0));
+        LinearLayout.LayoutParams tp = lp(0, -2, 14, 0, 0, 0);
         tp.weight = 1f;
         c.addView(t, tp);
-        c.addView(text("›", 30, color, true));
+        c.addView(text("›", 28, Color.WHITE, true));
         c.setOnClickListener(v -> startActivity(new Intent(HubActivity.this, target)));
         c.setOnLongClickListener(v -> { onLong.run(); return true; });     // देर तक दबाओ = Backup / Restore मेनू
         return c;
@@ -793,6 +824,7 @@ public class HubActivity extends Activity {
 
     // असली कारण दिखाने के लिए: error का कोड और नाम भी बताओ
     private void showScanError(Exception e) {
+        if (ScanErrors.isCancel(e)) return;               // बिना स्कैन किए बैक दबाया: कोई संदेश नहीं
         String code = "";
         try {
             Object c = e.getClass().getMethod("getErrorCode").invoke(e);
@@ -807,7 +839,19 @@ public class HubActivity extends Activity {
                 .show();
     }
 
-    // लिखकर खोजना (नाम, मोबाइल, गाँव, सीरियल, कुछ भी): तीनों डेटा में ढूँढता है, कुछ सेव नहीं करता
+    // स्मार्ट खोज (बोली / टाइप): स्थानीय डेटा (Red Data, Jio Customers, All Devices) से सीधा जवाब
+    private String normalizeSmartQuery(String raw) {
+        String s = raw.toLowerCase(Locale.ROOT)
+                .replaceAll("[\u0900-\u097F]+", " ") // Keep Latin/digits if needed, or clean filler words
+                .trim();
+        // Also preserve original Hindi/English tokens by stripping Hindi/English filler words
+        String cleaned = raw.trim()
+                .replaceAll("(?i)\b(के|का|की|कस्टमर|ग्राहक|का मोबाइल|मोबाइल|नंबर|दिखाओ|बताओ|खोजो|सर्च|the|of|customer|customers|mobile|number)\b", " ")
+                .replaceAll("\s+", " ")
+                .trim();
+        return cleaned.isEmpty() ? raw.trim() : cleaned;
+    }
+
     private void runSearch(String q) {
         String text = q == null ? "" : q.trim();
         if (text.isEmpty()) return;
@@ -820,13 +864,17 @@ public class HubActivity extends Activity {
                 return;
             }
         }
-        ArrayList<UnifiedSearch.Hit> list = UnifiedSearch.searchText(this, text);
+        String smartTerm = normalizeSmartQuery(text);
+        ArrayList<UnifiedSearch.Hit> list = UnifiedSearch.searchText(this, smartTerm);
+        if (list.isEmpty() && !smartTerm.equalsIgnoreCase(text)) {
+            list = UnifiedSearch.searchText(this, text);
+        }
         if (!list.isEmpty()) {
             showMatches(text, list);
         } else if (serial.length() >= 10) {
             showResult(serial, new ArrayList<UnifiedSearch.Hit>(), null, null);
         } else {
-            Toast.makeText(this, "Nothing found for \"" + text + "\"", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "डेटा में कुछ नहीं मिला: \"" + text + "\"", Toast.LENGTH_SHORT).show();
         }
     }
 

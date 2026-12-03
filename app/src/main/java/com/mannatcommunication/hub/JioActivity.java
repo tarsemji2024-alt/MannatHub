@@ -160,16 +160,21 @@ public class JioActivity extends Activity {
         // फ़ॉर्म के आइकन: 🗺 नक्शा, 📅 तारीख़, 📷 स्कैनर, ✕ डिवाइस हटाना
         findViewById(R.id.btnPickLocation).setOnClickListener(v -> onLocationIcon());
         findViewById(R.id.btnPickDate).setOnClickListener(v -> pickStartDate());
-        View btnScanDev = findViewById(R.id.btnScanDevice);
-        btnScanDev.setOnClickListener(v -> {
-            hideKeyboard(v);
-            showDeviceEntryChoice();
+        // 1 क्लिक = टाइप / पेस्ट (कोई भी नंबर), 2 क्लिक (डबल टैप) = स्कैनर
+        final View btnScanDev = findViewById(R.id.btnScanDevice);
+        final GestureDetector scanGd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onDown(MotionEvent e) { return true; }
+            @Override public boolean onSingleTapConfirmed(MotionEvent e) {
+                openManualRsnDialog();
+                return true;
+            }
+            @Override public boolean onDoubleTap(MotionEvent e) {
+                hideKeyboard(btnScanDev);
+                scanDevice();
+                return true;
+            }
         });
-        btnScanDev.setOnLongClickListener(v -> {
-            hideKeyboard(v);
-            openManualRsnDialog();
-            return true;
-        });
+        btnScanDev.setOnTouchListener((v, ev) -> scanGd.onTouchEvent(ev));
         findViewById(R.id.clrOdu).setOnClickListener(v -> { etOduSerial.setText(""); refreshDeviceRows(); });
         findViewById(R.id.clrIdu).setOnClickListener(v -> { etIduSerial.setText(""); refreshDeviceRows(); });
         findViewById(R.id.clrStb).setOnClickListener(v -> { etStbSerial.setText(""); refreshDeviceRows(); });
@@ -223,8 +228,8 @@ public class JioActivity extends Activity {
     private String formLat = "", formLng = "";
 
     private void updateMapIcon() {
-        TextView t = findViewById(R.id.btnPickLocation);
-        if (t != null) t.setText(formLat.isEmpty() ? "🗺️" : "📍");
+        android.widget.ImageView t = findViewById(R.id.btnPickLocation);
+        if (t != null) t.setImageResource(formLat.isEmpty() ? R.drawable.ic_gmaps_pin : R.drawable.ic_gmaps_pin_saved);
     }
 
     // जिस डिवाइस का सीरियल भरा है, सिर्फ़ उसी का खाना दिखता है (HTV/STB न हो तो वह खाना नहीं दिखेगा)
@@ -489,18 +494,58 @@ public class JioActivity extends Activity {
 
     // ---------- सीरियल खानों में डबल टैप = स्कैनर ----------
     @SuppressLint("ClickableViewAccessibility")
+    /** सीरियल को देर तक दबाने पर: Copy / Paste / Edit */
+    private void showSerialMenu(final EditText field) {
+        final String cur = field.getText().toString().trim();
+        final ArrayList<String> items = new ArrayList<>();
+        if (!cur.isEmpty()) items.add("📋  Copy");
+        items.add("📥  Paste");
+        items.add("✏️  Edit / Type");
+        new AlertDialog.Builder(this)
+                .setTitle(cur.isEmpty() ? "Serial" : cur)
+                .setItems(items.toArray(new String[0]), (d, w) -> {
+                    String it = items.get(w);
+                    if (it.contains("Copy")) {
+                        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                        if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Serial", cur));
+                        Toast.makeText(this, "कॉपी हो गया: " + cur, Toast.LENGTH_SHORT).show();
+                    } else if (it.contains("Paste")) {
+                        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                        CharSequence clip = null;
+                        if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0) {
+                            clip = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+                        }
+                        if (clip == null || clip.toString().trim().isEmpty()) {
+                            Toast.makeText(this, "कॉपी किया हुआ कुछ नहीं मिला", Toast.LENGTH_SHORT).show();
+                        } else {
+                            field.setText(clip.toString().trim().toUpperCase(Locale.ROOT).replaceAll("\\s+", ""));
+                            refreshDeviceRows();
+                        }
+                    } else {
+                        field.requestFocus();
+                        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                        if (imm != null) imm.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT);
+                    }
+                })
+                .show();
+    }
+
     private void attachTapScan(final EditText field) {
         final GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
-            @Override public boolean onSingleTapUp(MotionEvent e) {
+            @Override public boolean onSingleTapConfirmed(MotionEvent e) {
+                field.requestFocus();
+                InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                if (imm != null) imm.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT);
+                return true;
+            }
+            @Override public boolean onDoubleTap(MotionEvent e) {
                 hideKeyboard(field);
                 scanDevice();
                 return true;
             }
-            @Override public void onLongPress(MotionEvent e) {          // देर तक दबाओ = हाथ से टाइप
-                field.requestFocus();
-                InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-                if (imm != null) imm.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT);
+            @Override public void onLongPress(MotionEvent e) {
+                showSerialMenu(field);
             }
         });
         field.setOnTouchListener((v, ev) -> gd.onTouchEvent(ev));
@@ -2218,21 +2263,15 @@ public class JioActivity extends Activity {
                         applyScan(type, rsn);
                     }
                 })
-                .addOnFailureListener(e -> Toast.makeText(this,
-                        "स्कैनर नहीं खुल सका: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                .addOnFailureListener(e -> {
+                    if (ScanErrors.isCancel(e)) return;           // बैक दबाया: कोई संदेश नहीं
+                    Toast.makeText(this, "स्कैनर नहीं खुल सका: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
     }
 
     // Returns "ODU", "IDU" or "STB", or null when it cannot be told apart.
     // 1) the label text itself says ODU / IDU / STB, 2) the same RSN or an RSN with
     // the same starting letters is already saved under one device type.
-    private void showDeviceEntryChoice() {
-        new AlertDialog.Builder(this)
-                .setTitle("Add Device (RSN)")
-                .setItems(new String[]{"📷  Scan Barcode", "⌨️  Type / Paste RSN"}, (d, w) -> {
-                    if (w == 0) scanDevice(); else openManualRsnDialog();
-                })
-                .show();
-    }
 
     private void openManualRsnDialog() {
         LinearLayout box = new LinearLayout(this);
@@ -2599,8 +2638,10 @@ public class JioActivity extends Activity {
                     }
                     showDeviceLookup(rsn, raw);
                 })
-                .addOnFailureListener(e -> Toast.makeText(this,
-                        "स्कैनर नहीं खुल सका: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                .addOnFailureListener(e -> {
+                    if (ScanErrors.isCancel(e)) return;           // बैक दबाया: कोई संदेश नहीं
+                    Toast.makeText(this, "स्कैनर नहीं खुल सका: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
     }
 
     private TextView lookupText(String s, int color, float sp, boolean bold, int gravity) {

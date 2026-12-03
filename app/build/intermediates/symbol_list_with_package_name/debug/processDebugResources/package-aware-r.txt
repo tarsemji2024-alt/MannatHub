@@ -1280,15 +1280,10 @@ color accent_material_dark
 color accent_material_light
 color ad_accent
 color ad_bg
-color ad_card
-color ad_hsp_blue
 color ad_hsp_card
-color ad_hsp_green
 color ad_hsp_icon_bg
-color ad_hsp_orange
 color ad_hsp_purple
 color ad_hsp_purple_dark
-color ad_hsp_red
 color ad_hsp_sheet_bg
 color ad_hsp_stroke
 color ad_hsp_text
@@ -1378,6 +1373,7 @@ color foreground_material_dark
 color foreground_material_light
 color highlighted_text_material_dark
 color highlighted_text_material_light
+color ic_launcher_frame
 color jio_background
 color jio_field_border
 color jio_pink
@@ -3019,7 +3015,10 @@ drawable ic_call_decline
 drawable ic_call_decline_low
 drawable ic_clear_black_24
 drawable ic_clock_black_24dp
+drawable ic_gmaps_pin
+drawable ic_gmaps_pin_saved
 drawable ic_keyboard_black_24dp
+drawable ic_launcher_photo
 drawable ic_m3_chip_check
 drawable ic_m3_chip_checked_circle
 drawable ic_m3_chip_close
@@ -3044,6 +3043,7 @@ drawable jio_ic_bell
 drawable jio_ic_camera_modern
 drawable jio_ic_launcher_boy_bg
 drawable jio_jio_logo
+drawable jio_logo
 drawable jio_owner_portrait
 drawable m3_avd_hide_password
 drawable m3_avd_show_password
@@ -3127,6 +3127,7 @@ drawable osm_ic_center_map
 drawable osm_ic_follow_me
 drawable osm_ic_follow_me_on
 drawable osm_ic_ic_map_ortho
+drawable owner_photo
 drawable person
 drawable previous
 drawable rd_bg_input
@@ -3922,6 +3923,8 @@ layout select_dialog_singlechoice_material
 layout support_simple_spinner_dropdown_item
 mipmap ad_ic_hsp
 mipmap ad_ic_hsp_round
+mipmap ic_launcher
+mipmap ic_launcher_round
 mipmap rd_ic_launcher
 mipmap rd_ic_launcher_round
 plurals mtrl_badge_content_description
@@ -4042,7 +4045,6 @@ string hills
 string icon_content_description
 string item_view_role_description
 string jio_accessibility_desc
-string jio_app_name
 string m3_exceed_max_badge_text_suffix
 string m3_ref_typeface_brand_medium
 string m3_ref_typeface_brand_regular

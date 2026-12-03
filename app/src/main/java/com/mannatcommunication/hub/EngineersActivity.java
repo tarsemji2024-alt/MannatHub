@@ -59,6 +59,19 @@ public class EngineersActivity extends Activity {
         String uid = "", name = "", fatherName = "", village = "", address = "", mobile = "", email = "", cardNo = "", issueDate = "", photoB64 = "";
         boolean approved;
         boolean reapprovalRequested;
+        long updatedAt;
+
+        /** पूरी प्रोफ़ाइल: फ़ोटो, नाम, पिता का नाम, मोबाइल, गाँव, ईमेल */
+        String missing() {
+            StringBuilder m = new StringBuilder();
+            if (photoB64.isEmpty()) m.append("फ़ोटो, ");
+            if (name.trim().length() < 2) m.append("नाम, ");
+            if (fatherName.trim().length() < 2) m.append("पिता का नाम, ");
+            if (mobile.replaceAll("[^0-9]", "").length() < 10) m.append("मोबाइल, ");
+            if (village.trim().length() < 2) m.append("गाँव, ");
+            if (email.trim().isEmpty()) m.append("ईमेल, ");
+            return m.length() == 0 ? "" : m.substring(0, m.length() - 2);
+        }
     }
 
     private static final class CallEntry {
@@ -74,6 +87,7 @@ public class EngineersActivity extends Activity {
     private Eng current;
     private String tab = "IDU";                    // IDU, STB, ODU, CALLS
     private final Map<String, List<String>> devs = new LinkedHashMap<>();
+    private final java.util.Set<String> sel = new java.util.LinkedHashSet<>();     // चुने हुए डिवाइस: "IDU#3"
     private final List<CallEntry> callLogs = new ArrayList<>();
     private boolean loading = false, devLoading = false;
     private String error = "";
@@ -162,10 +176,22 @@ public class EngineersActivity extends Activity {
     }
 
     // ---------- Load Data ----------
+    private com.google.firebase.firestore.ListenerRegistration engReg;
+
+    /** इंजीनियर की सूची लाइव: फ़ोटो, नाम, मोबाइल या अप्रूवल का कोई भी बदलाव तुरंत यहाँ दिखता है */
     private void loadEngineers() {
+        if (engReg != null) return;                // पहले से लाइव है, अपने-आप अपडेट होता रहेगा
         loading = true;
         error = "";
-        SyncManager.get(this).workspaceCol("engineers").get().addOnSuccessListener(snap -> {
+        engReg = SyncManager.get(this).workspaceCol("engineers").addSnapshotListener((snap, err) -> {
+            if (err != null) {
+                loading = false;
+                error = err.getMessage() == null ? "error" : err.getMessage();
+                if (engReg != null) { engReg.remove(); engReg = null; }
+                render();
+                return;
+            }
+            if (snap == null) return;
             engs.clear();
             for (QueryDocumentSnapshot d : snap) {
                 Eng e = new Eng();
@@ -180,16 +206,21 @@ public class EngineersActivity extends Activity {
                 e.issueDate = nz(d.getString("issueDate"));
                 e.photoB64 = nz(d.getString("photoB64"));
                 e.approved = Boolean.TRUE.equals(d.getBoolean("approved"));
-                    e.reapprovalRequested = Boolean.TRUE.equals(d.getBoolean("reapprovalRequested"));
+                e.reapprovalRequested = Boolean.TRUE.equals(d.getBoolean("reapprovalRequested"));
+                Object up = d.get("updatedAt");
+                if (up instanceof com.google.firebase.Timestamp) e.updatedAt = ((com.google.firebase.Timestamp) up).toDate().getTime();
+                else if (up instanceof Number) e.updatedAt = ((Number) up).longValue();
                 engs.add(e);
             }
             loading = false;
             render();
-        }).addOnFailureListener(e -> {
-            loading = false;
-            error = e.getMessage() == null ? "error" : e.getMessage();
-            render();
         });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (engReg != null) { engReg.remove(); engReg = null; }
+        super.onDestroy();
     }
 
     private void loadDevices(final Eng e) {
@@ -331,6 +362,11 @@ public class EngineersActivity extends Activity {
             box.setBackground(card(0xFFFFB020));
             box.addView(text("⏳ " + e.name, 18, Color.WHITE, true));
             box.addView(text(e.village + (e.mobile.isEmpty() ? "" : "  •  " + e.mobile) + "  •  Waiting approval", 13, 0xFFFFB74D, false));
+            final String lack = e.missing();
+            if (!lack.isEmpty()) {
+                TextView inc = text("⚠ प्रोफ़ाइल अधूरी: " + lack, 12, 0xFFFF8A8A, true);
+                box.addView(inc, lp(-2, -2, 0, 6, 0, 0));
+            }
             if (e.reapprovalRequested) {
                 TextView reqBadge = text("🔔 Request approval again", 12, Color.WHITE, true);
                 reqBadge.setPadding(dp(10), dp(4), dp(10), dp(4));
@@ -342,7 +378,12 @@ public class EngineersActivity extends Activity {
             ok.setGravity(Gravity.CENTER);
             ok.setPadding(0, dp(10), 0, dp(10));
             ok.setBackground(round(0xFF1E9E5A, 12));
-            ok.setOnClickListener(v -> approve(e, true));
+            if (!lack.isEmpty()) {
+                ok.setBackground(round(0xFF4A4D63, 12));           // अधूरी प्रोफ़ाइल: अप्रूव नहीं हो सकता
+                ok.setOnClickListener(v -> Toast.makeText(this, "पहले इंजीनियर प्रोफ़ाइल पूरी करे: " + lack, Toast.LENGTH_LONG).show());
+            } else {
+                ok.setOnClickListener(v -> approve(e, true));
+            }
             acts.addView(ok, new LinearLayout.LayoutParams(0, -2, 1f));
             TextView no = text("✖ Reject", 15, Color.WHITE, true);
             no.setGravity(Gravity.CENTER);
@@ -461,11 +502,13 @@ public class EngineersActivity extends Activity {
         header.addView(headCol, new LinearLayout.LayoutParams(0, -2, 1f));
         cardBox.addView(header, lp(-1, -2, 0, 0, 0, 16));
 
-        if (!e.fatherName.isEmpty()) addProfileField(cardBox, "Father's Name", e.fatherName);
+        addProfileField(cardBox, "Father's Name", e.fatherName);
         addProfileField(cardBox, "Village / Area", e.village);
         addProfileField(cardBox, "Mobile Number", e.mobile);
+        addProfileField(cardBox, "Address", e.address);
         addProfileField(cardBox, "Card Number", e.cardNo.isEmpty() ? "Auto-generated on Approve" : e.cardNo);
         addProfileField(cardBox, "Email ID", e.email);
+        if (e.updatedAt > 0) addProfileField(cardBox, "Last updated", new java.text.SimpleDateFormat("dd-MM-yyyy HH:mm", java.util.Locale.US).format(new java.util.Date(e.updatedAt)));
 
         // Copy Details + Download ID Card row
         LinearLayout idRow = new LinearLayout(this);
@@ -737,6 +780,48 @@ public class EngineersActivity extends Activity {
         }
     }
 
+    /** चुने हुए डिवाइस हटाओ (जब पता चल जाए कि जमा हो चुके हैं): मुख्य ऐप में भी और इंजीनियर के ऐप में भी */
+    private void confirmDeleteDevices() {
+        final int n = sel.size();
+        new AlertDialog.Builder(this)
+                .setTitle("Delete " + n + " device" + (n > 1 ? "s" : "") + "?")
+                .setMessage("ये डिवाइस " + (current == null ? "" : current.name + " की ") + "लिस्ट से हट जाएँगे, इंजीनियर के ऐप से भी। सिर्फ़ तब हटाइए जब डिवाइस जमा हो चुके हों।")
+                .setPositiveButton("Delete", (d, w) -> deleteSelectedDevices())
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void deleteSelectedDevices() {
+        if (current == null) return;
+        java.util.Set<String> touched = new java.util.LinkedHashSet<>();
+        for (String key : sel) {
+            String[] kp = key.split("#");
+            if (kp.length != 2) continue;
+            List<String> l = devs.get(kp[0]);
+            int idx;
+            try { idx = Integer.parseInt(kp[1]); } catch (Exception e) { continue; }
+            if (l == null || idx < 0 || idx >= l.size()) continue;
+            l.set(idx, "");                                   // ख़ाली जगह: बाक़ी डिवाइस के नंबर वही रहते हैं
+            touched.add(kp[0]);
+        }
+        for (String t : touched) {
+            List<String> l = devs.get(t);
+            while (!l.isEmpty() && l.get(l.size() - 1).isEmpty()) l.remove(l.size() - 1);
+            JSONArray a = new JSONArray();
+            for (String s : l) a.put(s);
+            Map<String, Object> m = new java.util.HashMap<>();
+            m.put("d", a.toString());
+            m.put("ts", com.google.firebase.firestore.FieldValue.serverTimestamp());
+            m.put("adminTs", com.google.firebase.firestore.FieldValue.serverTimestamp());   // इंजीनियर का ऐप इसे देखकर अपनी सूची बदल लेगा
+            SyncManager.get(this).workspaceCol("edev").document(current.uid).collection("lists").document(t)
+                    .set(m, com.google.firebase.firestore.SetOptions.merge())
+                    .addOnFailureListener(x -> Toast.makeText(this, "Delete failed: " + x.getMessage(), Toast.LENGTH_LONG).show());
+        }
+        Toast.makeText(this, sel.size() + " device हटाए", Toast.LENGTH_SHORT).show();
+        sel.clear();
+        render();
+    }
+
     private void renderDevices() {
         title.setText(current == null ? "" : current.name);
 
@@ -777,7 +862,7 @@ public class EngineersActivity extends Activity {
             tv.setGravity(Gravity.CENTER);
             tv.setPadding(dp(4), dp(11), dp(4), dp(11));
             tv.setBackground(round(t.equals(tab) ? 0xFF3D4DB7 : 0xFF242636, 12));
-            tv.setOnClickListener(x -> { tab = t; render(); });
+            tv.setOnClickListener(x -> { tab = t; sel.clear(); render(); });
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
             if (i < keys.length - 1) p.rightMargin = dp(5);
             tabs.addView(tv, p);
@@ -792,6 +877,24 @@ public class EngineersActivity extends Activity {
         if (devLoading) { content.addView(text("Loading...", 14, 0xFF9A9CB5, false)); return; }
         List<String> l = devs.get(tab);
         boolean any = false;
+        if (!sel.isEmpty()) {
+            // चुने हुए डिवाइस: गिनती + Delete + रद्द
+            LinearLayout bar = new LinearLayout(this);
+            bar.setGravity(Gravity.CENTER_VERTICAL);
+            bar.setPadding(dp(12), dp(8), dp(12), dp(8));
+            bar.setBackground(round(0xFF3A1F2A, 12));
+            bar.addView(text("✓ " + sel.size() + " चुने", 14, Color.WHITE, true), new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView cancel = text("रद्द", 13, 0xFFB4B6CC, true);
+            cancel.setPadding(dp(12), dp(8), dp(12), dp(8));
+            cancel.setOnClickListener(x -> { sel.clear(); render(); });
+            bar.addView(cancel);
+            TextView del = text("🗑 Delete", 13, Color.WHITE, true);
+            del.setPadding(dp(14), dp(8), dp(14), dp(8));
+            del.setBackground(round(0xFFC23A3A, 10));
+            del.setOnClickListener(x -> confirmDeleteDevices());
+            bar.addView(del);
+            content.addView(bar, lp(-1, -2, 0, 0, 0, 8));
+        }
         if (l != null) {
             for (int i = 0; i < l.size(); i++) {
                 if (l.get(i).isEmpty()) continue;
@@ -799,10 +902,13 @@ public class EngineersActivity extends Activity {
                 LinearLayout row = new LinearLayout(this);
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setPadding(dp(16), dp(14), dp(16), dp(14));
-                row.setBackground(card(0xFF35426B));
-                TextView n = text(String.valueOf(i + 1), 17, 0xFF5B9BFF, true);
+                final String key = tab + "#" + i;
+                final boolean on = sel.contains(key);
+                row.setBackground(card(on ? 0xFFC23A3A : 0xFF35426B));
+                TextView n = text(on ? "✓" : String.valueOf(i + 1), 17, on ? 0xFFFF8A8A : 0xFF5B9BFF, true);
                 n.setMinWidth(dp(40));
                 row.addView(n);
+                row.setOnClickListener(x -> { if (!sel.remove(key)) sel.add(key); render(); });      // एक टैप: चुनो / हटाओ
                 LinearLayout col = new LinearLayout(this);
                 col.setOrientation(LinearLayout.VERTICAL);
                 col.addView(text(l.get(i), 17, Color.WHITE, true));
@@ -925,7 +1031,19 @@ public class EngineersActivity extends Activity {
         bg.setStroke(dp(1), 0xFF3A3D5C);
         root.setBackground(bg);
 
-        root.addView(text("Recent Status Updates", 20, Color.WHITE, true), lp(-2, -2, 0, 0, 0, 12));
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.addView(text("Recent Status Updates", 20, Color.WHITE, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView clr = text("🗑 Clear", 13, 0xFFFF8A8A, true);
+        clr.setPadding(dp(12), dp(8), dp(12), dp(8));
+        clr.setBackground(round(0xFF3A1F2A, 10));
+        clr.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("सारी अपडेट साफ़ करें?")
+                .setMessage("पुरानी अपडेट दोबारा नहीं दिखेंगी, सिर्फ़ नई आएँगी।")
+                .setPositiveButton("Clear", (d, w) -> { sm.engClear(); dlg.dismiss(); render(); })
+                .setNegativeButton("Cancel", null).show());
+        titleRow.addView(clr);
+        root.addView(titleRow, lp(-1, -2, 0, 0, 0, 12));
 
         ScrollView sv = new ScrollView(this);
         LinearLayout list = new LinearLayout(this);

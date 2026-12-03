@@ -14,4 +14,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "MannatHub"
-include(":app", ":engineer")
+include(":app")
+if (file("engineer").exists()) include(":engineer")   // इंजीनियर फ़ोल्डर न हो तो सिर्फ़ मुख्य ऐप बनेगा

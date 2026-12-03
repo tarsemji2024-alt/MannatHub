@@ -2,39 +2,34 @@
 <resources>
     <color name="ad_accent">#3B82F6</color>
     <color name="ad_bg">#0F0F14</color>
-    <color name="ad_card">#1E1E26</color>
-    <color name="ad_hsp_blue">#38BDF8</color>
     <color name="ad_hsp_card">#22222E</color>
-    <color name="ad_hsp_green">#22C55E</color>
-    <color name="ad_hsp_icon_bg">#FFFFFF</color>
-    <color name="ad_hsp_orange">#F59E0B</color>
+    <color name="ad_hsp_icon_bg">#17171F</color>
     <color name="ad_hsp_purple">#6C5DF5</color>
     <color name="ad_hsp_purple_dark">#2F2A66</color>
-    <color name="ad_hsp_red">#EF4444</color>
     <color name="ad_hsp_sheet_bg">#17171F</color>
     <color name="ad_hsp_stroke">#34344A</color>
     <color name="ad_hsp_text">#FFFFFF</color>
     <color name="ad_hsp_text_dim">#A6A6B8</color>
     <color name="ad_text_primary">#F3F4F6</color>
     <color name="ad_text_secondary">#9CA3AF</color>
+    <color name="ic_launcher_frame">#FFFFFF</color>
     <color name="jio_background">#111114</color>
     <color name="jio_field_border">#45455D</color>
-    <color name="jio_pink">#F4547D</color>
+    <color name="jio_pink">#E91E63</color>
     <color name="jio_purple">#6658F5</color>
     <color name="jio_surface">#202024</color>
-    <color name="jio_teal">#3AA98B</color>
+    <color name="jio_teal">#009688</color>
     <color name="jio_text_primary">#F4F3F8</color>
     <color name="jio_text_secondary">#B8B7C2</color>
     <color name="rd_ic_launcher_bg">#55C1FE</color>
     <string name="ad_app_name">HSP Tarsem scanner</string>
-    <string name="gcm_defaultSenderId" translatable="false">594768395149</string>
-    <string name="google_api_key" translatable="false">AIzaSyDYLTvQuZbrBCKxnGXjlFSn3ZsV5jVDR5Q</string>
-    <string name="google_app_id" translatable="false">1:594768395149:android:322ca5c3e9fe72874c5bc4</string>
-    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyDYLTvQuZbrBCKxnGXjlFSn3ZsV5jVDR5Q</string>
-    <string name="google_storage_bucket" translatable="false">mannathub-ed88b-35547.firebasestorage.app</string>
+    <string name="gcm_defaultSenderId" translatable="false">802906268755</string>
+    <string name="google_api_key" translatable="false">AIzaSyC2xt8m6LIM5NYDklXMtVYeFGB1OnjP4PA</string>
+    <string name="google_app_id" translatable="false">1:802906268755:android:f2c0e5360782b424df12a6</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyC2xt8m6LIM5NYDklXMtVYeFGB1OnjP4PA</string>
+    <string name="google_storage_bucket" translatable="false">mannathub-ed88b.firebasestorage.app</string>
     <string name="jio_accessibility_desc">सिर्फ़ तब WhatsApp का "भेजें" बटन दबाता है जब आप Red Data या Jio स्क्रीन से कस्टमर को मैसेज भेजते हैं। यह और कुछ नहीं पढ़ता या दबाता।</string>
-    <string name="jio_app_name">Jio Customers</string>
-    <string name="project_id" translatable="false">mannathub-ed88b-35547</string>
+    <string name="project_id" translatable="false">mannathub-ed88b</string>
     <string name="rd_wa_auto_desc">Lets Customer List tap the Send button in WhatsApp for messages you start from the app. It only looks at the WhatsApp screen while a message is being sent.</string>
     <style name="ad_Theme.AllDevices" parent="Theme.MaterialComponents.NoActionBar">
         <item name="colorPrimary">@color/ad_accent</item>

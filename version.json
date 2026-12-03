@@ -1,7 +1,7 @@
 {
-  "versionCode": 3,
-  "versionName": "3.0",
+  "versionCode": 5,
+  "versionName": "4.1",
   "apkUrl": "https://github.com/tarsemji2024-alt/MannatHub/releases/latest/download/MannatHub.apk",
-  "releaseNotes": "ऑटो कार्ड नंबर, इंजीनियर प्रोफ़ाइल में Approve/Unapprove बटन और ऑटो-अपडेट जोड़ा गया।",
+  "releaseNotes": "वर्शन 4.1: Scan बटन पर 1 टैप = टाइप/पेस्ट, 2 टैप = स्कैनर; सीरियल दबाकर Copy/Paste; Google Maps जैसा पिन; WhatsApp संदेश में वेबसाइट का लिंक। पिछला 4.0 भी शामिल।",
   "forceUpdate": false
 }

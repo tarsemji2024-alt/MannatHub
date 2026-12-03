@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="gcm_defaultSenderId" translatable="false">594768395149</string>
-    <string name="google_api_key" translatable="false">AIzaSyDYLTvQuZbrBCKxnGXjlFSn3ZsV5jVDR5Q</string>
-    <string name="google_app_id" translatable="false">1:594768395149:android:322ca5c3e9fe72874c5bc4</string>
-    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyDYLTvQuZbrBCKxnGXjlFSn3ZsV5jVDR5Q</string>
-    <string name="google_storage_bucket" translatable="false">mannathub-ed88b-35547.firebasestorage.app</string>
-    <string name="project_id" translatable="false">mannathub-ed88b-35547</string>
+    <string name="gcm_defaultSenderId" translatable="false">802906268755</string>
+    <string name="google_api_key" translatable="false">AIzaSyC2xt8m6LIM5NYDklXMtVYeFGB1OnjP4PA</string>
+    <string name="google_app_id" translatable="false">1:802906268755:android:f2c0e5360782b424df12a6</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyC2xt8m6LIM5NYDklXMtVYeFGB1OnjP4PA</string>
+    <string name="google_storage_bucket" translatable="false">mannathub-ed88b.firebasestorage.app</string>
+    <string name="project_id" translatable="false">mannathub-ed88b</string>
 </resources>

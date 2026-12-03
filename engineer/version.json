@@ -1,7 +1,7 @@
 {
-  "versionCode": 3,
-  "versionName": "3.0",
+  "versionCode": 5,
+  "versionName": "4.1",
   "apkUrl": "https://github.com/tarsemji2024-alt/MannatHub/releases/latest/download/MannatEngineer.apk",
-  "releaseNotes": "ID Card डाउनलोड, WO Matched, Updates में Refresh/Clear और Red Data ऑटो-मैच जोड़ा गया।",
+  "releaseNotes": "वर्शन 4.1: 4.0 के सारे सुधार (पूरी प्रोफ़ाइल अनिवार्य, वर्क ऑर्डर चेतावनी, अपडेट पुरानी ऐप के ऊपर इंस्टॉल) के साथ।",
   "forceUpdate": true
 }
