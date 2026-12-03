@@ -13,14 +13,33 @@ android {
         minSdk = 23
         targetSdk = 34
         versionCode = 5
-        versionName = "4.1"
+        versionName = "4.2"
+    }
+
+    signingConfigs {
+        create("release") {
+            val ksPath = System.getenv("KEYSTORE_FILE")
+                ?: listOf(
+                    file("../mannat_release.jks"),
+                    file("mannat_release.jks"),
+                    file(System.getProperty("user.home") + "/.android/mannat_release.jks")
+                ).firstOrNull { it.exists() }?.absolutePath
+            if (ksPath != null) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "mannat123"
+                keyAlias = System.getenv("KEY_ALIAS") ?: "mannat"
+                keyPassword = System.getenv("KEY_PASSWORD") ?: "mannat123"
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // debug key se sign: release APK seedha install ho jaye
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (signingConfigs.getByName("release").storeFile != null)
+                signingConfigs.getByName("release")
+            else
+                signingConfigs.getByName("debug")
         }
     }
     packaging {
@@ -61,5 +80,5 @@ dependencies {
     // Jio: नक्शा और रोज़ का बैकग्राउंड काम
     implementation("org.osmdroid:osmdroid-android:6.1.18")
     implementation("androidx.work:work-runtime:2.9.0")
-	implementation("com.google.guava:guava:33.3.1-android")
+    implementation("com.google.guava:guava:33.3.1-android")
 }
