@@ -200,6 +200,29 @@ public final class SyncManager {
         });
     }
 
+    public void sendPasswordReset(final String email, final Done done) {
+        ex.execute(() -> {
+            String err = null;
+            try {
+                String target = email == null ? "" : email.trim();
+                if (target.isEmpty() && sp != null) {
+                    target = sp.getString("email", "").trim();
+                }
+                if (target.isEmpty()) {
+                    err = "ईमेल दर्ज करें";
+                } else {
+                    com.google.android.gms.tasks.Task<Void> resetTask =
+                            FirebaseAuth.getInstance().sendPasswordResetEmail(target);
+                    Tasks.await(resetTask, 30, TimeUnit.SECONDS);
+                }
+            } catch (Exception e) {
+                err = msg(e);
+            }
+            final String er = err;
+            main.post(() -> { if (done != null) done.run(er); });
+        });
+    }
+
     public void disconnect() {
         ex.execute(() -> {
             stopInternal();

@@ -469,6 +469,21 @@ public class HubActivity extends Activity {
         box.setPadding(dp(22), dp(14), dp(22), dp(14));
 
         if (sm.isConfigured()) {
+            String curEmail = "";
+            if (com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser() != null
+                    && com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser().getEmail() != null) {
+                curEmail = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser().getEmail();
+            } else {
+                curEmail = getSharedPreferences("mannat_sync", MODE_PRIVATE).getString("email", "");
+            }
+            String curWs = getSharedPreferences("mannat_sync", MODE_PRIVATE).getString("workspace", "");
+            if (curEmail != null && !curEmail.trim().isEmpty()) {
+                box.addView(text("Account: " + curEmail.trim(), 13, 0xFFB8BCC8, true), lp(-2, -2, 2, 0, 0, 4));
+            }
+            if (curWs != null && !curWs.trim().isEmpty()) {
+                box.addView(text("Workspace: " + curWs.trim(), 12, 0xFF8A8DA3, false), lp(-2, -2, 2, 0, 0, 12));
+            }
+
             TextView btnSync = text("Data Sync", 16, Color.WHITE, true);
             btnSync.setGravity(Gravity.CENTER);
             btnSync.setPadding(dp(16), dp(14), dp(16), dp(14));
@@ -486,6 +501,12 @@ public class HubActivity extends Activity {
             btnUpdate.setPadding(dp(16), dp(14), dp(16), dp(14));
             btnUpdate.setBackground(round(0xFF7C3AED, 14));
             box.addView(btnUpdate, lp(-1, -2, 0, 0, 0, 12));
+
+            TextView btnReset = text("Reset Password", 16, Color.WHITE, true);
+            btnReset.setGravity(Gravity.CENTER);
+            btnReset.setPadding(dp(16), dp(14), dp(16), dp(14));
+            btnReset.setBackground(round(0xFFF59E0B, 14));
+            box.addView(btnReset, lp(-1, -2, 0, 0, 0, 12));
 
             TextView btnLogout = text("Logout", 16, Color.WHITE, true);
             btnLogout.setGravity(Gravity.CENTER);
@@ -509,6 +530,29 @@ public class HubActivity extends Activity {
             btnUpdate.setOnClickListener(v -> {
                 dlg.dismiss();
                 AppUpdater.check(this, true);
+            });
+            final String resetTargetEmail = curEmail == null ? "" : curEmail.trim();
+            btnReset.setOnClickListener(v -> {
+                dlg.dismiss();
+                if (resetTargetEmail.isEmpty()) {
+                    Toast.makeText(this, "ईमेल नहीं मिला", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                final AlertDialog w = waitDialog("पासवर्ड रीसेट लिंक भेजा जा रहा है...");
+                sm.sendPasswordReset(resetTargetEmail, err -> {
+                    w.dismiss();
+                    if (err == null) {
+                        new AlertDialog.Builder(this)
+                                .setTitle("रीसेट लिंक भेजा गया")
+                                .setMessage("लिंक इस ईमेल पर भेजा गया है:\n" + resetTargetEmail)
+                                .setPositiveButton("OK", null).show();
+                    } else {
+                        new AlertDialog.Builder(this)
+                                .setTitle("रीसेट नहीं हो सका")
+                                .setMessage(err)
+                                .setPositiveButton("OK", null).show();
+                    }
+                });
             });
             btnLogout.setOnClickListener(v -> {
                 dlg.dismiss();
@@ -536,6 +580,11 @@ public class HubActivity extends Activity {
         btnSyncPull.setPadding(dp(16), dp(14), dp(16), dp(14));
         btnSyncPull.setBackground(round(0xFF3B82F6, 14));
         box.addView(btnSyncPull, lp(-1, -2, 0, 0, 0, 0));
+            TextView btnForgot = text("Forgot Password", 15, Color.WHITE, true);
+            btnForgot.setGravity(Gravity.CENTER);
+            btnForgot.setPadding(dp(16), dp(12), dp(16), dp(12));
+            btnForgot.setBackground(round(0xFFF59E0B, 14));
+            box.addView(btnForgot, lp(-1, -2, 0, 10, 0, 0));
 
         final AlertDialog dlg = new AlertDialog.Builder(this)
                 .setTitle("Login")
@@ -558,6 +607,28 @@ public class HubActivity extends Activity {
         };
         btnLogin.setOnClickListener(go);
         btnSyncPull.setOnClickListener(go);
+            btnForgot.setOnClickListener(v -> {
+                final String em = email.getText().toString().trim();
+                if (em.isEmpty()) {
+                    Toast.makeText(this, "पहले Email लिखें", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                final AlertDialog w = waitDialog("पासवर्ड रीसेट लिंक भेजा जा रहा है...");
+                sm.sendPasswordReset(em, err -> {
+                    w.dismiss();
+                    if (err == null) {
+                        new AlertDialog.Builder(this)
+                                .setTitle("रीसेट लिंक भेजा गया")
+                                .setMessage("लिंक इस ईमेल पर भेजा गया है:\n" + em)
+                                .setPositiveButton("OK", null).show();
+                    } else {
+                        new AlertDialog.Builder(this)
+                                .setTitle("रीसेट नहीं हो सका")
+                                .setMessage(err)
+                                .setPositiveButton("OK", null).show();
+                    }
+                });
+            });
         dlg.show();
     }
 
