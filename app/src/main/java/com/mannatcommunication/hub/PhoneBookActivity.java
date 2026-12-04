@@ -692,4 +692,118 @@ public class PhoneBookActivity extends Activity {
         et.setLayoutParams(p);
         return et;
     }
+
+    private TextView makeVillageTitle(String t) {
+        TextView tv = new TextView(this);
+        tv.setText(t);
+        tv.setTextSize(20);
+        tv.setTextColor(Color.WHITE);
+        tv.setTypeface(null, android.graphics.Typeface.BOLD);
+        tv.setPadding(dp(4), 0, dp(4), dp(12));
+        return tv;
+    }
+
+    private void renameVillageBatch(final String oldKey, final String oldName) {
+        final EditText et = new EditText(this);
+        et.setText(oldName);
+        et.setSingleLine(true);
+        new AlertDialog.Builder(this)
+                .setTitle("गाँव का नाम सुधारें")
+                .setView(et)
+                .setPositiveButton("Save", (d, w) -> {
+                    String nv = et.getText().toString().trim();
+                    if (nv.isEmpty()) return;
+                    List<PhoneBookStore.Contact> allList = store.all();
+                    for (PhoneBookStore.Contact c : allList) {
+                        if (villageKey(c).equals(oldKey)) c.village = nv;
+                    }
+                    store.saveAll(allList);
+                    if (oldKey.equals(selectedKey)) {
+                        selectedKey = nv.toLowerCase(Locale.ROOT);
+                        selectedLabel = nv;
+                        updateVillageButton();
+                    }
+                    reload();
+                    toast("गाँव अपडेट हो गया");
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void deleteVillageBatch(final String targetKey, final String vName) {
+        new AlertDialog.Builder(this)
+                .setTitle("गाँव डिलीट करें?")
+                .setMessage(vName + " के रिकॉर्ड डिलीट करें?")
+                .setPositiveButton("Delete", (d, w) -> {
+                    List<PhoneBookStore.Contact> allList = store.all();
+                    List<PhoneBookStore.Contact> kept = new ArrayList<>();
+                    for (PhoneBookStore.Contact c : allList) {
+                        if (!villageKey(c).equals(targetKey)) kept.add(c);
+                    }
+                    store.saveAll(kept);
+                    if (targetKey.equals(selectedKey)) {
+                        selectedKey = null;
+                        selectedLabel = "All Villages";
+                        updateVillageButton();
+                    }
+                    reload();
+                    toast("गाँव हट गया");
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void openOfferDialog() {
+        offerExpanded = true;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(14), dp(18), dp(14));
+        final EditText mBox = new EditText(this);
+        mBox.setHint("मैसेज ({नाम} या लिंक के साथ)");
+        mBox.setText(msg);
+        mBox.setMinLines(3);
+        box.addView(mBox);
+        TextView pBtn = new TextView(this);
+        pBtn.setText("🖼 फ़ोटो चुनें");
+        pBtn.setTextSize(15);
+        pBtn.setTextColor(Color.WHITE);
+        pBtn.setPadding(dp(12), dp(10), dp(12), dp(10));
+        pBtn.setBackground(box(0xFF6C5CE7, 12, 0));
+        pBtn.setOnClickListener(v -> pickPhoto());
+        box.addView(pBtn, new LinearLayout.LayoutParams(-1, -2));
+        new AlertDialog.Builder(this)
+                .setTitle("मैसेज व फ़ोटो")
+                .setView(box)
+                .setPositiveButton("Save", (d, w) -> {
+                    msg = mBox.getText().toString();
+                    saveOffer();
+                    toast("सेव हो गया");
+                })
+                .setNegativeButton("Close", null)
+                .show();
+    }
+
+    private void sendAllTimed() {
+        final List<PhoneBookStore.Contact> q = new ArrayList<>();
+        for (PhoneBookStore.Contact c : shown) {
+            if (tenDigits(c.mobile).length() >= 10) q.add(c);
+        }
+        if (q.isEmpty()) {
+            toast("भेजने के लिए नंबर नहीं मिले");
+            return;
+        }
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        final int[] idx = {0};
+        final Runnable step = new Runnable() {
+            @Override public void run() {
+                if (idx[0] >= q.size()) {
+                    toast("सब मैसेज पूरे");
+                    return;
+                }
+                sendWhatsApp(q.get(idx[0]++));
+                if (idx[0] < q.size()) h.postDelayed(this, 3500L);
+            }
+        };
+        step.run();
+    }
 }
