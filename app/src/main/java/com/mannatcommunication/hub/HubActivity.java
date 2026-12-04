@@ -234,7 +234,7 @@ public class HubActivity extends Activity {
                 this::devicesMenu), lpDev);
         LinearLayout.LayoutParams lpPhone = lp(-1, 0, 0, 7, 0, 0);
         lpPhone.weight = 1f;
-        root.addView(card("📒", "Phone Book", 0xFF9B59B6, PhoneBookActivity.class, 2,
+        root.addView(card("📒", "Phone Book", 0xFF9B59B6, PhoneBookActivity.class, 3,
                 () -> startActivity(new Intent(this, PhoneBookActivity.class))), lpPhone);
 
         // ---- छोटा बटन: किस-किस ग्राहक ने WhatsApp पर रिप्लाई किया ----
@@ -725,7 +725,8 @@ public class HubActivity extends Activity {
         }
     }
 
-    private final TextView[] cardSubs = new TextView[3];
+    private final TextView[] cardSubs = new TextView[4];
+    private volatile boolean pbSyncing = false;
 
     // गहरा काँच जैसा पैनल, रंगीन चमकती किनारी
     private GradientDrawable glass(int border, float radiusDp) {
@@ -806,6 +807,21 @@ public class HubActivity extends Activity {
             cardSubs[1].setText(sb.toString());
         }
         if (cardSubs[2] != null) cardSubs[2].setText(big(UnifiedSearch.countDevices(this) + " devices", "IDU / STB / ODU, scanner, barcode"));
+        if (cardSubs[3] != null) {
+            final PhoneBookStore pbs = new PhoneBookStore(this);
+            cardSubs[3].setText(big(pbs.count() + " contacts", "Red Data + Jio customers"));
+            if (!pbSyncing) {
+                pbSyncing = true;
+                new Thread(() -> {
+                    try { pbs.syncFromRedAndJio(); } catch (Exception ignored) { }
+                    pbSyncing = false;
+                    runOnUiThread(() -> {
+                        if (isFinishing() || cardSubs[3] == null) return;
+                        cardSubs[3].setText(big(pbs.count() + " contacts", "Red Data + Jio customers"));
+                    });
+                }).start();
+            }
+        }
     }
 
     // ---------- स्कैन + खोज ----------

@@ -123,6 +123,17 @@ public class PhoneBookActivity extends Activity {
     protected void onResume() {
         super.onResume();
         reload();
+        // Red Data + Jio के कस्टमर अपने-आप जुड़ें (पीछे थ्रेड में, ऐप अटकेगा नहीं)
+        new Thread(() -> {
+            final int added = store.syncFromRedAndJio();
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                reload();
+                if (added > 0) {
+                    Toast.makeText(this, added + " नए कस्टमर Phone Book में जुड़े", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }).start();
     }
 
     private void reload() {

@@ -2,11 +2,13 @@ package com.mannatcommunication.hub;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.database.Cursor;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 
@@ -61,10 +63,12 @@ final class PhoneBookStore {
         }
     }
 
+    private final Context appCtx;
     private final SharedPreferences sp;
 
     PhoneBookStore(Context ctx) {
-        sp = ctx.getApplicationContext().getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        appCtx = ctx.getApplicationContext();
+        sp = appCtx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
     }
 
     List<Contact> all() {
@@ -92,9 +96,9 @@ final class PhoneBookStore {
     }
 
     /** मोबाइल या नाम+गाँव के आधार पर बिना डुप्लिकेट जोड़े या अपडेट करे (कभी डिलीट नहीं करता) */
-    boolean upsert(Contact incoming) {
+    synchronized boolean upsert(Contact incoming) {
         if (incoming == null) return false;
-        String cleanMob = digitsOnly(incoming.mobile);
+        String cleanMob = normMobile(incoming.mobile);
         String cleanName = safe(incoming.name).toLowerCase(Locale.ROOT);
         String cleanVill = safe(incoming.village).toLowerCase(Locale.ROOT);
         if (cleanMob.isEmpty() && cleanName.isEmpty()) return false;
@@ -102,7 +106,7 @@ final class PhoneBookStore {
         List<Contact> list = all();
         for (int i = 0; i < list.size(); i++) {
             Contact cur = list.get(i);
-            String curMob = digitsOnly(cur.mobile);
+            String curMob = normMobile(cur.mobile);
             boolean sameMob = !cleanMob.isEmpty() && cleanMob.equals(curMob);
             boolean samePerson = !cleanName.isEmpty()
                     && cleanName.equals(safe(cur.name).toLowerCase(Locale.ROOT))
@@ -128,6 +132,133 @@ final class PhoneBookStore {
         list.add(0, incoming);
         saveAll(list);
         return true;
+    }
+
+    // ------------------------------------------------------------------
+    // Red Data + Jio Customers -> Phone Book (अपने-आप, बिना डुप्लिकेट, कुछ भी डिलीट नहीं)
+    // ------------------------------------------------------------------
+
+    /** Red Data और Jio के सारे कस्टमर Phone Book में जोड़ता/मिलाता है। लौटाता है: नए जुड़े कस्टमर की गिनती */
+    synchronized int syncFromRedAndJio() {
+        List<Contact> incoming = new ArrayList<>();
+
+        // ---- Red Data ----
+        try {
+            SharedPreferences rp = appCtx.getSharedPreferences("customer_list", Context.MODE_PRIVATE);
+            String json = rp.getString("data", null);
+            if (json != null) {
+                JSONArray arr = new JSONArray(json);
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o == null) continue;
+                    Contact c = new Contact();
+                    c.name = safe(o.optString("name"));
+                    c.fatherName = safe(o.optString("father"));
+                    c.mobile = safe(o.optString("mobile"));
+                    c.village = safe(o.optString("village"));
+                    c.address = safe(o.optString("near"));
+                    c.source = "Red Data";
+                    incoming.add(c);
+                }
+            }
+        } catch (Exception ignored) { }
+
+        // ---- Jio Customers ----
+        Cursor cur = null;
+        try {
+            cur = new DBHelper(appCtx).getAllCustomers();
+            if (cur != null) {
+                int iN = cur.getColumnIndex("name");
+                int iF = cur.getColumnIndex("father_name");
+                int iM = cur.getColumnIndex("mobile");
+                int iL = cur.getColumnIndex("location");
+                int iA = cur.getColumnIndex("address");
+                while (cur.moveToNext()) {
+                    Contact c = new Contact();
+                    c.name = col(cur, iN);
+                    c.fatherName = col(cur, iF);
+                    c.mobile = col(cur, iM);
+                    c.village = col(cur, iL);
+                    c.address = col(cur, iA);
+                    c.source = "Jio";
+                    incoming.add(c);
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (cur != null) cur.close();
+        }
+
+        return mergeAll(incoming);
+    }
+
+    private int mergeAll(List<Contact> incoming) {
+        List<Contact> list = all();
+        HashMap<String, Contact> byMob = new HashMap<>();
+        HashMap<String, Contact> byPerson = new HashMap<>();
+        for (Contact c : list) index(c, byMob, byPerson);
+
+        int added = 0;
+        boolean changed = false;
+        for (Contact in : incoming) {
+            String mob = normMobile(in.mobile);
+            String nm = safe(in.name).toLowerCase(Locale.ROOT);
+            String vil = safe(in.village).toLowerCase(Locale.ROOT);
+            if (mob.isEmpty() && nm.isEmpty()) continue;
+
+            Contact cur = mob.isEmpty() ? null : byMob.get(mob);
+            if (cur == null && !nm.isEmpty()) cur = byPerson.get(nm + "|" + vil);
+
+            if (cur != null) {
+                if (fillMissing(cur, in)) changed = true;
+            } else {
+                in.id = "PB_" + System.currentTimeMillis() + "_" + (list.size() + 1);
+                list.add(in);
+                index(in, byMob, byPerson);
+                added++;
+                changed = true;
+            }
+        }
+        if (changed) saveAll(list);
+        return added;
+    }
+
+    private static void index(Contact c, HashMap<String, Contact> byMob, HashMap<String, Contact> byPerson) {
+        String mob = normMobile(c.mobile);
+        if (!mob.isEmpty() && !byMob.containsKey(mob)) byMob.put(mob, c);
+        String nm = safe(c.name).toLowerCase(Locale.ROOT);
+        if (!nm.isEmpty()) {
+            String k = nm + "|" + safe(c.village).toLowerCase(Locale.ROOT);
+            if (!byPerson.containsKey(k)) byPerson.put(k, c);
+        }
+    }
+
+    /** जो खाना खाली है वही भरो (हाथ से बदला हुआ कुछ नहीं बदलता); स्रोत में "Red Data + Jio" जुड़ता है */
+    private static boolean fillMissing(Contact cur, Contact in) {
+        boolean ch = false;
+        if (cur.name.isEmpty() && !in.name.isEmpty()) { cur.name = in.name; ch = true; }
+        if (cur.fatherName.isEmpty() && !in.fatherName.isEmpty()) { cur.fatherName = in.fatherName; ch = true; }
+        if (cur.mobile.isEmpty() && !in.mobile.isEmpty()) { cur.mobile = in.mobile; ch = true; }
+        if (cur.village.isEmpty() && !in.village.isEmpty()) { cur.village = in.village; ch = true; }
+        if (cur.address.isEmpty() && !in.address.isEmpty()) { cur.address = in.address; ch = true; }
+        if (!in.source.isEmpty()) {
+            if (cur.source.isEmpty()) { cur.source = in.source; ch = true; }
+            else if (!cur.source.contains(in.source)) { cur.source = cur.source + " + " + in.source; ch = true; }
+        }
+        return ch;
+    }
+
+    private static String col(Cursor c, int idx) {
+        if (idx < 0) return "";
+        try { return safe(c.getString(idx)); } catch (Exception e) { return ""; }
+    }
+
+    /** +91 / 0 हटाकर सिर्फ़ अंक: एक ही नंबर अलग-अलग तरह से लिखा हो तो भी मेल खाए */
+    static String normMobile(String s) {
+        String d = digitsOnly(s);
+        if (d.length() == 12 && d.startsWith("91")) d = d.substring(2);
+        else if (d.length() == 11 && d.startsWith("0")) d = d.substring(1);
+        return d;
     }
 
     static String digitsOnly(String s) {
