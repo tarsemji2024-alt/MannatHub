@@ -13,3 +13,4 @@ build/
 .gradle/
 build/
 .gradle/
+*:Zone.Identifier
