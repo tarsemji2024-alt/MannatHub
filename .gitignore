@@ -9,3 +9,7 @@ local.properties
 *:Zone.Identifier
 *.jks
 *.keystore
+build/
+.gradle/
+build/
+.gradle/
