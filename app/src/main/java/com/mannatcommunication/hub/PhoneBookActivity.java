@@ -134,15 +134,45 @@ public class PhoneBookActivity extends Activity {
         titleCol.addView(tvTotal);
         top.addView(titleCol, new LinearLayout.LayoutParams(0, -2, 1f));
 
+        TextView btnQuickOffer = new TextView(this);
+        btnQuickOffer.setText("✉/🖼");
+        btnQuickOffer.setTextSize(13);
+        btnQuickOffer.setTextColor(Color.WHITE);
+        btnQuickOffer.setTypeface(null, android.graphics.Typeface.BOLD);
+        btnQuickOffer.setPadding(dp(10), dp(8), dp(10), dp(8));
+        btnQuickOffer.setBackground(box(0xFF2B2250, 14, 0xFF8B7FFF));
+        btnQuickOffer.setOnClickListener(v -> openOfferDialog());
+        top.addView(btnQuickOffer, new LinearLayout.LayoutParams(-2, -2));
+
+        TextView btnAllMsg = new TextView(this);
+        btnAllMsg.setText("All Message");
+        btnAllMsg.setTextSize(12);
+        btnAllMsg.setTextColor(Color.WHITE);
+        btnAllMsg.setTypeface(null, android.graphics.Typeface.BOLD);
+        btnAllMsg.setPadding(dp(10), dp(8), dp(10), dp(8));
+        btnAllMsg.setBackground(box(0xFF059669, 14, 0xFF6EE7B7));
+        final android.view.GestureDetector allMsgGd = new android.view.GestureDetector(this,
+                new android.view.GestureDetector.SimpleOnGestureListener() {
+                    @Override public boolean onDown(android.view.MotionEvent e) { return true; }
+                    @Override public boolean onSingleTapConfirmed(android.view.MotionEvent e) { sendAllTimed(); return true; }
+                    @Override public boolean onDoubleTap(android.view.MotionEvent e) { openOfferDialog(); return true; }
+                });
+        btnAllMsg.setOnTouchListener((v, ev) -> allMsgGd.onTouchEvent(ev));
+        LinearLayout.LayoutParams amlp = new LinearLayout.LayoutParams(-2, -2);
+        amlp.leftMargin = dp(6);
+        top.addView(btnAllMsg, amlp);
+
         TextView btnAdd = new TextView(this);
         btnAdd.setText("+ Add");
         btnAdd.setTextSize(14);
         btnAdd.setTextColor(Color.WHITE);
         btnAdd.setTypeface(null, android.graphics.Typeface.BOLD);
-        btnAdd.setPadding(dp(14), dp(8), dp(14), dp(8));
+        btnAdd.setPadding(dp(12), dp(8), dp(12), dp(8));
         btnAdd.setBackground(box(0xFF6C5CE7, 16, 0));
         btnAdd.setOnClickListener(v -> openAddDialog());
-        top.addView(btnAdd);
+        LinearLayout.LayoutParams addlp = new LinearLayout.LayoutParams(-2, -2);
+        addlp.leftMargin = dp(6);
+        top.addView(btnAdd, addlp);
         root.addView(top);
 
         // ---- गाँव चुनने का बटन ----
@@ -175,105 +205,6 @@ public class PhoneBookActivity extends Activity {
         slp.topMargin = dp(8);
         root.addView(etSearch, slp);
 
-        // ---- भेजने वाला संदेश (मैसेज / फ़ोटो / लिंक) ----
-        offerHeader = new TextView(this);
-        offerHeader.setTextSize(14);
-        offerHeader.setTextColor(Color.WHITE);
-        offerHeader.setTypeface(null, android.graphics.Typeface.BOLD);
-        offerHeader.setPadding(dp(14), dp(10), dp(14), dp(10));
-        offerHeader.setBackground(box(0xFF2B2250, 16, 0xFF6C5CE7));
-        offerHeader.setOnClickListener(v -> { offerExpanded = !offerExpanded; refreshOfferUi(); });
-        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-1, -2);
-        olp.topMargin = dp(8);
-        root.addView(offerHeader, olp);
-
-        offerBody = new LinearLayout(this);
-        offerBody.setOrientation(LinearLayout.VERTICAL);
-        offerBody.setPadding(dp(10), dp(10), dp(10), dp(10));
-        offerBody.setBackground(box(0xFF191B2C, 16, 0xFF34385A));
-
-        LinearLayout modeRow = new LinearLayout(this);
-        modeRow.setOrientation(LinearLayout.HORIZONTAL);
-        for (int i = 0; i < 3; i++) {
-            final int m = i;
-            TextView t = new TextView(this);
-            t.setText(modeNames[i]);
-            t.setTextSize(14);
-            t.setTextColor(Color.WHITE);
-            t.setTypeface(null, android.graphics.Typeface.BOLD);
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(dp(6), dp(9), dp(6), dp(9));
-            t.setOnClickListener(v -> { mode = m; saveOffer(); refreshOfferUi(); });
-            modeBtns[i] = t;
-            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
-            mlp.leftMargin = dp(i == 0 ? 0 : 6);
-            modeRow.addView(t, mlp);
-        }
-        offerBody.addView(modeRow);
-
-        etMsg = new EditText(this);
-        etMsg.setHint("ऑफ़र का मैसेज लिखें ({नाम} लिखने पर कस्टमर का नाम आ जाएगा)");
-        etMsg.setHintTextColor(0xFF9A9CB5);
-        etMsg.setTextColor(Color.WHITE);
-        etMsg.setTextSize(15);
-        etMsg.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        etMsg.setMinLines(2);
-        etMsg.setMaxLines(5);
-        etMsg.setGravity(Gravity.TOP | Gravity.START);
-        etMsg.setPadding(dp(12), dp(8), dp(12), dp(8));
-        etMsg.setBackground(box(0xFF1A1C2E, 12, 0xFF3A3E63));
-        etMsg.setText(msg);
-        LinearLayout.LayoutParams mglp = new LinearLayout.LayoutParams(-1, -2);
-        mglp.topMargin = dp(8);
-        offerBody.addView(etMsg, mglp);
-
-        btnPhoto = new TextView(this);
-        btnPhoto.setTextSize(15);
-        btnPhoto.setTextColor(Color.WHITE);
-        btnPhoto.setTypeface(null, android.graphics.Typeface.BOLD);
-        btnPhoto.setGravity(Gravity.CENTER);
-        btnPhoto.setPadding(dp(12), dp(10), dp(12), dp(10));
-        btnPhoto.setBackground(box(0xFF6C5CE7, 12, 0));
-        btnPhoto.setOnClickListener(v -> pickPhoto());
-        LinearLayout.LayoutParams bplp = new LinearLayout.LayoutParams(-1, -2);
-        bplp.topMargin = dp(8);
-        offerBody.addView(btnPhoto, bplp);
-
-        tvPhotoName = new TextView(this);
-        tvPhotoName.setTextSize(13);
-        tvPhotoName.setTextColor(0xFFB7B9D4);
-        LinearLayout.LayoutParams pnlp = new LinearLayout.LayoutParams(-1, -2);
-        pnlp.topMargin = dp(4);
-        offerBody.addView(tvPhotoName, pnlp);
-
-        etLink = new EditText(this);
-        etLink.setHint("लिंक लिखें (जैसे https://...)");
-        etLink.setHintTextColor(0xFF9A9CB5);
-        etLink.setTextColor(Color.WHITE);
-        etLink.setTextSize(15);
-        etLink.setSingleLine(true);
-        etLink.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        etLink.setPadding(dp(12), dp(8), dp(12), dp(8));
-        etLink.setBackground(box(0xFF1A1C2E, 12, 0xFF3A3E63));
-        etLink.setText(link);
-        LinearLayout.LayoutParams ellp = new LinearLayout.LayoutParams(-1, -2);
-        ellp.topMargin = dp(8);
-        offerBody.addView(etLink, ellp);
-
-        etMsg.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
-            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { msg = s.toString(); saveOffer(); }
-            @Override public void afterTextChanged(Editable s) { }
-        });
-        etLink.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
-            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { link = s.toString(); saveOffer(); }
-            @Override public void afterTextChanged(Editable s) { }
-        });
-        LinearLayout.LayoutParams oblp = new LinearLayout.LayoutParams(-1, -2);
-        oblp.topMargin = dp(4);
-        root.addView(offerBody, oblp);
 
         // ---- कस्टमर की सूची ----
         listView = new ListView(this);
@@ -391,17 +322,64 @@ public class PhoneBookActivity extends Activity {
             itemNames.add("बिना गाँव");
             itemShown.add("बिना गाँव  (" + none + ")");
         }
-        new AlertDialog.Builder(this)
-                .setTitle("गाँव चुनिए")
-                .setItems(itemShown.toArray(new String[0]), (d, which) -> {
-                    selectedKey = itemKeys.get(which);
-                    selectedLabel = itemNames.get(which);
-                    updateVillageButton();
-                    applyFilter();
-                    listView.setSelection(0);
-                })
-                .setNegativeButton("बंद करें", null)
-                .show();
+        final android.app.Dialog vDlg = new android.app.Dialog(this);
+        vDlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        LinearLayout vRoot = new LinearLayout(this);
+        vRoot.setOrientation(LinearLayout.VERTICAL);
+        vRoot.setBackgroundColor(0xFF11121B);
+        vRoot.setPadding(dp(14), dp(16), dp(14), dp(14));
+        vRoot.addView(makeVillageTitle("गाँव चुनिए"));
+        android.widget.ScrollView vSv = new android.widget.ScrollView(this);
+        LinearLayout vList = new LinearLayout(this);
+        vList.setOrientation(LinearLayout.VERTICAL);
+        vSv.addView(vList);
+        for (int idx = 0; idx < itemShown.size(); idx++) {
+            final int wIdx = idx;
+            int[] pal = PALETTE[idx % PALETTE.length];
+            GradientDrawable vcBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{pal[0], pal[1]});
+            vcBg.setCornerRadius(dp(16));
+            vcBg.setStroke(dp(1), 0xB3FFFFFF);
+            TextView vc = new TextView(this);
+            vc.setText(itemShown.get(idx));
+            vc.setTextSize(16);
+            vc.setTextColor(Color.WHITE);
+            vc.setTypeface(null, android.graphics.Typeface.BOLD);
+            vc.setPadding(dp(14), dp(12), dp(14), dp(12));
+            vc.setBackground(vcBg);
+            final android.view.GestureDetector vGd = new android.view.GestureDetector(this,
+                    new android.view.GestureDetector.SimpleOnGestureListener() {
+                        @Override public boolean onDown(android.view.MotionEvent e) { return true; }
+                        @Override public boolean onSingleTapConfirmed(android.view.MotionEvent e) {
+                            selectedKey = itemKeys.get(wIdx);
+                            selectedLabel = itemNames.get(wIdx);
+                            updateVillageButton();
+                            applyFilter();
+                            listView.setSelection(0);
+                            vDlg.dismiss();
+                            return true;
+                        }
+                        @Override public boolean onDoubleTap(android.view.MotionEvent e) {
+                            String k = itemKeys.get(wIdx);
+                            if (k != null && !k.isEmpty()) { vDlg.dismiss(); renameVillageBatch(k, itemNames.get(wIdx)); }
+                            return true;
+                        }
+                        @Override public void onLongPress(android.view.MotionEvent e) {
+                            String k = itemKeys.get(wIdx);
+                            if (k != null && !k.isEmpty()) { vDlg.dismiss(); deleteVillageBatch(k, itemNames.get(wIdx)); }
+                        }
+                    });
+            vc.setOnTouchListener((v, ev) -> vGd.onTouchEvent(ev));
+            LinearLayout.LayoutParams vclp = new LinearLayout.LayoutParams(-1, -2);
+            vclp.bottomMargin = dp(8);
+            vList.addView(vc, vclp);
+        }
+        vRoot.addView(vSv, new LinearLayout.LayoutParams(-1, dp(420)));
+        vDlg.setContentView(vRoot);
+        vDlg.show();
+        if (vDlg.getWindow() != null) {
+            vDlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+            vDlg.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels * 0.92f), android.view.WindowManager.LayoutParams.WRAP_CONTENT);
+        }
     }
 
     // ---------------------------------------------------------------- कार्ड की सूची (रंगीन)

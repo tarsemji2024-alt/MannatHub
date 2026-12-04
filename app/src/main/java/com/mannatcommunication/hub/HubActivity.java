@@ -514,11 +514,24 @@ public class HubActivity extends Activity {
             btnLogout.setBackground(round(0xFFDC2626, 14));
             box.addView(btnLogout, lp(-1, -2, 0, 0, 0, 0));
 
-            final AlertDialog dlg = new AlertDialog.Builder(this)
-                    .setTitle("Profile & Settings")
-                    .setView(box)
-                    .create();
-            if (dlg.getWindow() != null) { dlg.getWindow().setBackgroundDrawable(profileBlackWhiteCard(22, 2)); }
+            LinearLayout cardWrap = new LinearLayout(this);
+            cardWrap.setOrientation(LinearLayout.VERTICAL);
+            cardWrap.setPadding(dp(18), dp(18), dp(18), dp(18));
+            GradientDrawable pBg = new GradientDrawable();
+            pBg.setColor(0xFF000000);
+            pBg.setCornerRadius(dp(24));
+            pBg.setStroke(dp(2), 0xFFFFFFFF);
+            cardWrap.setBackground(pBg);
+            TextView pTitle = text("Profile & Settings", 22, Color.WHITE, true);
+            cardWrap.addView(pTitle, lp(-2, -2, 2, 0, 0, 6));
+            cardWrap.addView(box, lp(-1, -2, 0, 0, 0, 0));
+            final Dialog dlg = new Dialog(this);
+            dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+            dlg.setContentView(cardWrap);
+            if (dlg.getWindow() != null) {
+                dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                dlg.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels * 0.90f), WindowManager.LayoutParams.WRAP_CONTENT);
+            }
             btnSync.setOnClickListener(v -> {
                 dlg.dismiss();
                 sm.syncNow();

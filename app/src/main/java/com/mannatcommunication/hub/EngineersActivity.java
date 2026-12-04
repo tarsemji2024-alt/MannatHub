@@ -727,7 +727,13 @@ public class EngineersActivity extends Activity {
             content.addView(text("इस इंजीनियर का कोई भी डिवाइस अभी Red Data के Work Order से मैच नहीं हुआ है।", 14, 0xFF9A9CB5, false));
             return;
         }
+        Map<String, List<String[]>> grouped = new LinkedHashMap<>();
         for (String[] m : matched) {
+            String gk = !m[0].isEmpty() ? "WO:" + m[0] : (m[1] + "|" + m[3]);
+            grouped.computeIfAbsent(gk, k -> new ArrayList<>()).add(m);
+        }
+        for (List<String[]> grp : grouped.values()) {
+            String[] m = grp.get(0);
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.VERTICAL);
             row.setPadding(dp(14), dp(12), dp(14), dp(12));
@@ -735,10 +741,13 @@ public class EngineersActivity extends Activity {
             row.addView(text("WO: " + (m[0].isEmpty() ? "-" : m[0]) + (m[4].isEmpty() ? "" : "   " + m[4]), 12, 0xFFFBBF24, true));
             row.addView(text(m[1].isEmpty() ? "Customer" : m[1], 17, Color.WHITE, true), lp(-2, -2, 0, 4, 0, 0));
             row.addView(text("📍 " + m[2] + "   📱 " + m[3], 12, 0xFFC9CBE0, false), lp(-2, -2, 0, 2, 0, 6));
-            TextView devLine = text("✅ " + m[5] + " #" + m[7] + "   " + m[6], 13, 0xFF4ADE80, true);
-            devLine.setPadding(dp(10), dp(6), dp(10), dp(6));
-            devLine.setBackground(round(0xFF15382B, 10));
-            row.addView(devLine, lp(-1, -2, 0, 0, 0, 0));
+            for (int gi = 0; gi < grp.size(); gi++) {
+                String[] dm = grp.get(gi);
+                TextView devLine = text("✅ " + dm[5] + " #" + dm[7] + "   " + dm[6], 13, 0xFF4ADE80, true);
+                devLine.setPadding(dp(10), dp(6), dp(10), dp(6));
+                devLine.setBackground(round(0xFF15382B, 10));
+                row.addView(devLine, lp(-1, -2, 0, gi == 0 ? 0 : 6, 0, 0));
+            }
             content.addView(row, lp(-1, -2, 0, 0, 0, 8));
         }
     }
@@ -1026,9 +1035,9 @@ public class EngineersActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(18), dp(18), dp(18), dp(18));
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF141526);
-        bg.setCornerRadius(dp(22));
-        bg.setStroke(dp(1), 0xFF3A3D5C);
+        bg.setColor(0xFF0D0E18);
+        bg.setCornerRadius(dp(24));
+        bg.setStroke(dp(2), 0xFF7B6CFF);
         root.setBackground(bg);
 
         LinearLayout titleRow = new LinearLayout(this);
@@ -1077,15 +1086,22 @@ public class EngineersActivity extends Activity {
 
                 LinearLayout top = new LinearLayout(this);
                 top.setGravity(Gravity.CENTER_VERTICAL);
-                top.addView(text(cname, 16, Color.WHITE, true), new LinearLayout.LayoutParams(0, -2, 1f));
+                LinearLayout leftCol = new LinearLayout(this);
+                leftCol.setOrientation(LinearLayout.VERTICAL);
+                leftCol.addView(text(cname, 16, Color.WHITE, true));
+                leftCol.addView(text(vil.isEmpty() ? "-" : vil, 12, 0xFFB8BCCF, false), lp(-2, -2, 0, 2, 0, 0));
+                top.addView(leftCol, new LinearLayout.LayoutParams(0, -2, 1f));
+
+                LinearLayout rightCol = new LinearLayout(this);
+                rightCol.setOrientation(LinearLayout.VERTICAL);
+                rightCol.setGravity(Gravity.END);
                 TextView pill = text(st, 11, Color.WHITE, true);
                 pill.setPadding(dp(10), dp(4), dp(10), dp(4));
                 pill.setBackground(round(sc, 12));
-                top.addView(pill);
+                rightCol.addView(pill);
+                rightCol.addView(text(by, 11, 0xFFE2E8F0, true), lp(-2, -2, 0, 4, 0, 0));
+                top.addView(rightCol);
                 item.addView(top);
-
-                item.addView(text("By: " + by + "     " + timeStr, 12, 0xFFC9CBE0, false),
-                        lp(-2, -2, 0, 4, 0, 0));
                 if (!notes.isEmpty()) {
                     TextView nt = text("💬 " + notes, 12, 0xFFE2E8F0, false);
                     nt.setMaxLines(1);

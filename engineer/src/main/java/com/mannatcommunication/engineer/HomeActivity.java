@@ -64,7 +64,7 @@ import java.util.Map;
  */
 public class HomeActivity extends Activity {
 
-    private static final int REQ_CAMERA = 41, REQ_GALLERY = 42;
+    private static final int REQ_CAMERA = 41, REQ_GALLERY = 42, REQ_ENG_IMPORT = 49;
 
     private LinearLayout body, updatesContainer;
     private ScrollView homeScroll;
@@ -316,8 +316,12 @@ public class HomeActivity extends Activity {
         RedSync.get(this).start();
         DevSync.pullIfEmpty(this);
         body.addView(card("📖", "Red Data", "Village-wise customers • Status & Call", 0xFFFF3B6B, RedListActivity.class));
-        body.addView(card("📟", "My Devices", "Your IDU / STB / C6-ODU", 0xFF2ECC71, MyDevicesActivity.class),
-                Ui.lp(this, -1, -2, 0, 14, 0, 0));
+        View myDevCard = card("📟", "My Devices", "Your IDU / STB / C6-ODU", 0xFF2ECC71, MyDevicesActivity.class);
+        myDevCard.setOnLongClickListener(v -> {
+            openEngineerDeviceImport();
+            return true;
+        });
+        body.addView(myDevCard, Ui.lp(this, -1, -2, 0, 14, 0, 0));
         int matchedCnt = MatchedWoActivity.countMatches(this);
         String matchSub = matchedCnt > 0
                 ? matchedCnt + " devices matched in Red Data • Ready to close"
@@ -687,6 +691,10 @@ public class HomeActivity extends Activity {
     protected void onActivityResult(int reqCode, int resultCode, Intent data) {
         super.onActivityResult(reqCode, resultCode, data);
         if (resultCode != RESULT_OK) return;
+        if (reqCode == REQ_ENG_IMPORT && data != null && data.getData() != null) {
+            importDevicesFromUri(data.getData());
+            return;
+        }
         try {
             Bitmap bmp = null;
             if (reqCode == REQ_CAMERA && cameraUri != null) {
@@ -880,5 +888,68 @@ public class HomeActivity extends Activity {
                 .setNeutralButton("दोबारा स्कैन करें", (dialog, which) -> openBarcodeScanner())
                 .setNegativeButton("रद्द करें", null)
                 .show();
+    }
+
+    private void openEngineerDeviceImport() {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("*/*");
+            startActivityForResult(i, REQ_ENG_IMPORT);
+        } catch (Exception e) {
+            Toast.makeText(this, "File picker did not open", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void importDevicesFromUri(Uri uri) {
+        new Thread(() -> {
+            int added = 0;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new Exception("Could not open file");
+                java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) != -1) bos.write(buf, 0, n);
+                byte[] rawBytes = bos.toByteArray();
+                DevStore ds = new DevStore(this);
+                java.util.List<String> tokens = new java.util.ArrayList<>();
+                if (rawBytes.length > 3 && rawBytes[0] == 'P' && rawBytes[1] == 'K') {
+                    try (java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(rawBytes))) {
+                        java.util.zip.ZipEntry ze;
+                        while ((ze = zis.getNextEntry()) != null) {
+                            if (!ze.getName().endsWith(".xml")) continue;
+                            java.io.ByteArrayOutputStream xb = new java.io.ByteArrayOutputStream();
+                            while ((n = zis.read(buf)) != -1) xb.write(buf, 0, n);
+                            String xmlTxt = xb.toString("UTF-8").replaceAll("<[^>]+>", " ");
+                            for (String tok : xmlTxt.split("[^A-Za-z0-9]+")) {
+                                String r = Kind.extractRsn(tok);
+                                if (!r.isEmpty()) tokens.add(r);
+                            }
+                        }
+                    }
+                } else {
+                    String txt = new String(rawBytes, java.nio.charset.StandardCharsets.UTF_8);
+                    for (String tok : txt.split("[^A-Za-z0-9]+")) {
+                        String r = Kind.extractRsn(tok);
+                        if (!r.isEmpty()) tokens.add(r);
+                    }
+                }
+                for (String rsn : tokens) {
+                    String k = Kind.detectLearned(this, rsn);
+                    if (k.isEmpty()) k = "IDU";
+                    if (ds.add(k, rsn) > 0) added++;
+                }
+                if (added > 0) DevSync.push(this);
+            } catch (Exception ex) {
+                final String em = ex.getMessage();
+                runOnUiThread(() -> Toast.makeText(this, "Import failed: " + em, Toast.LENGTH_LONG).show());
+                return;
+            }
+            final int finalAdded = added;
+            runOnUiThread(() -> {
+                Toast.makeText(this, finalAdded + " devices imported to My Devices", Toast.LENGTH_LONG).show();
+                load();
+            });
+        }).start();
     }
 }
