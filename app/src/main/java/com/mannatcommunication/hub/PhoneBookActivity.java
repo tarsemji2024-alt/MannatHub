@@ -1,36 +1,94 @@
 package com.mannatcommunication.hub;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
+import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.core.content.FileProvider;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.URLEncoder;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 
-/** स्थायी Phone Book सूची: पूरा बायोडाटा, गाँव/सर्च फ़िल्टर, और नया कस्टमर जोड़ने की सुविधा */
+/** Phone Book: गाँव चुनो, रंगीन कार्ड, 📞 कॉल, 💬 WhatsApp (मैसेज / फ़ोटो / लिंक) */
 public class PhoneBookActivity extends Activity {
 
+    private static final int REQ_PICK_PHOTO = 7301;
+    private static final int REQ_CALL = 7302;
+    private static final String OFFER_PREF = "mannat_phone_book_offer";
+
+    // हर कार्ड के दो रंग (ऊपर-बाएँ से नीचे-दाएँ ग्रेडिएंट); सफ़ेद अक्षर साफ़ दिखें इसलिए गहरे
+    private static final int[][] PALETTE = {
+            {0xFF7C3AED, 0xFF3B1D80},
+            {0xFF2563EB, 0xFF173C8C},
+            {0xFF059669, 0xFF064E3B},
+            {0xFFD97706, 0xFF7A3E06},
+            {0xFFE11D48, 0xFF7F1233},
+            {0xFF0891B2, 0xFF0B4F63},
+            {0xFFC026D3, 0xFF6B1478},
+            {0xFF65A30D, 0xFF3A5A08}
+    };
+
     private PhoneBookStore store;
-    private LinearLayout listBox;
-    private TextView tvTotal;
-    private EditText etSearch;
-    private final List<PhoneBookStore.Contact> masterList = new ArrayList<>();
+    private ListView listView;
+    private RowAdapter adapter;
+    private TextView tvTotal, btnVillage, offerHeader, tvPhotoName, btnPhoto;
+    private EditText etSearch, etMsg, etLink;
+    private LinearLayout offerBody;
+    private final TextView[] modeBtns = new TextView[3];
+    private final String[] modeNames = {"✉ मैसेज", "🖼 फ़ोटो", "🔗 लिंक"};
+
+    private final List<PhoneBookStore.Contact> master = new ArrayList<>();
+    private final List<PhoneBookStore.Contact> shown = new ArrayList<>();
+
+    private String selectedKey = null;          // null = सभी गाँव, "" = बिना गाँव, बाकी = गाँव (छोटे अक्षरों में)
+    private String selectedLabel = "सभी गाँव";
+
+    private int mode = 0;                       // 0 मैसेज, 1 फ़ोटो, 2 लिंक
+    private String msg = "", link = "", photoPath = "";
+    private boolean offerExpanded = false;
+    private String pendingCall = "";
+    private boolean syncing = false;
 
     private int dp(float v) {
         return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private void toast(String s) {
+        Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+    }
+
+    private GradientDrawable box(int color, int radiusDp, int strokeColor) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp(radiusDp));
+        if (strokeColor != 0) g.setStroke(dp(1), strokeColor);
+        return g;
     }
 
     @Override
@@ -39,10 +97,17 @@ public class PhoneBookActivity extends Activity {
         getWindow().getDecorView().setBackgroundColor(0xFF0F0F14);
         store = new PhoneBookStore(this);
 
+        SharedPreferences op = getSharedPreferences(OFFER_PREF, MODE_PRIVATE);
+        mode = Math.max(0, Math.min(2, op.getInt("mode", 0)));
+        msg = op.getString("msg", "");
+        link = op.getString("link", "");
+        photoPath = op.getString("photo", "");
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(12), dp(28), dp(12), dp(12));
+        root.setPadding(dp(12), dp(28), dp(12), dp(8));
 
+        // ---- ऊपर की पट्टी ----
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -63,14 +128,11 @@ public class PhoneBookActivity extends Activity {
         title.setTextColor(Color.WHITE);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         titleCol.addView(title);
-
         tvTotal = new TextView(this);
         tvTotal.setTextSize(13);
         tvTotal.setTextColor(0xFFB7B9D4);
         titleCol.addView(tvTotal);
-
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
-        top.addView(titleCol, tlp);
+        top.addView(titleCol, new LinearLayout.LayoutParams(0, -2, 1f));
 
         TextView btnAdd = new TextView(this);
         btnAdd.setText("+ Add");
@@ -78,14 +140,24 @@ public class PhoneBookActivity extends Activity {
         btnAdd.setTextColor(Color.WHITE);
         btnAdd.setTypeface(null, android.graphics.Typeface.BOLD);
         btnAdd.setPadding(dp(14), dp(8), dp(14), dp(8));
-        GradientDrawable addBg = new GradientDrawable();
-        addBg.setColor(0xFF6C5CE7);
-        addBg.setCornerRadius(dp(16));
-        btnAdd.setBackground(addBg);
+        btnAdd.setBackground(box(0xFF6C5CE7, 16, 0));
         btnAdd.setOnClickListener(v -> openAddDialog());
         top.addView(btnAdd);
         root.addView(top);
 
+        // ---- गाँव चुनने का बटन ----
+        btnVillage = new TextView(this);
+        btnVillage.setTextSize(15);
+        btnVillage.setTextColor(Color.WHITE);
+        btnVillage.setTypeface(null, android.graphics.Typeface.BOLD);
+        btnVillage.setPadding(dp(14), dp(10), dp(14), dp(10));
+        btnVillage.setBackground(box(0xFF23263F, 16, 0xFF4A4F85));
+        btnVillage.setOnClickListener(v -> pickVillage());
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(-1, -2);
+        vlp.topMargin = dp(10);
+        root.addView(btnVillage, vlp);
+
+        // ---- खोज ----
         etSearch = new EditText(this);
         etSearch.setHint("नाम, मोबाइल या गाँव खोजें...");
         etSearch.setHintTextColor(0xFF9A9CB5);
@@ -93,29 +165,145 @@ public class PhoneBookActivity extends Activity {
         etSearch.setTextSize(15);
         etSearch.setSingleLine(true);
         etSearch.setPadding(dp(14), dp(10), dp(14), dp(10));
-        GradientDrawable sBg = new GradientDrawable();
-        sBg.setColor(0xFF1A1C2E);
-        sBg.setCornerRadius(dp(16));
-        sBg.setStroke(dp(1), 0xFF3A3E63);
-        etSearch.setBackground(sBg);
+        etSearch.setBackground(box(0xFF1A1C2E, 16, 0xFF3A3E63));
         etSearch.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { renderList(); }
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { applyFilter(); }
             @Override public void afterTextChanged(Editable s) { }
         });
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
-        slp.topMargin = dp(10);
-        slp.bottomMargin = dp(8);
+        slp.topMargin = dp(8);
         root.addView(etSearch, slp);
 
-        ScrollView sv = new ScrollView(this);
-        sv.setFillViewport(true);
-        listBox = new LinearLayout(this);
-        listBox.setOrientation(LinearLayout.VERTICAL);
-        sv.addView(listBox);
+        // ---- भेजने वाला संदेश (मैसेज / फ़ोटो / लिंक) ----
+        offerHeader = new TextView(this);
+        offerHeader.setTextSize(14);
+        offerHeader.setTextColor(Color.WHITE);
+        offerHeader.setTypeface(null, android.graphics.Typeface.BOLD);
+        offerHeader.setPadding(dp(14), dp(10), dp(14), dp(10));
+        offerHeader.setBackground(box(0xFF2B2250, 16, 0xFF6C5CE7));
+        offerHeader.setOnClickListener(v -> { offerExpanded = !offerExpanded; refreshOfferUi(); });
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-1, -2);
+        olp.topMargin = dp(8);
+        root.addView(offerHeader, olp);
 
-        root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+        offerBody = new LinearLayout(this);
+        offerBody.setOrientation(LinearLayout.VERTICAL);
+        offerBody.setPadding(dp(10), dp(10), dp(10), dp(10));
+        offerBody.setBackground(box(0xFF191B2C, 16, 0xFF34385A));
+
+        LinearLayout modeRow = new LinearLayout(this);
+        modeRow.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < 3; i++) {
+            final int m = i;
+            TextView t = new TextView(this);
+            t.setText(modeNames[i]);
+            t.setTextSize(14);
+            t.setTextColor(Color.WHITE);
+            t.setTypeface(null, android.graphics.Typeface.BOLD);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(dp(6), dp(9), dp(6), dp(9));
+            t.setOnClickListener(v -> { mode = m; saveOffer(); refreshOfferUi(); });
+            modeBtns[i] = t;
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1f);
+            mlp.leftMargin = dp(i == 0 ? 0 : 6);
+            modeRow.addView(t, mlp);
+        }
+        offerBody.addView(modeRow);
+
+        etMsg = new EditText(this);
+        etMsg.setHint("ऑफ़र का मैसेज लिखें ({नाम} लिखने पर कस्टमर का नाम आ जाएगा)");
+        etMsg.setHintTextColor(0xFF9A9CB5);
+        etMsg.setTextColor(Color.WHITE);
+        etMsg.setTextSize(15);
+        etMsg.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        etMsg.setMinLines(2);
+        etMsg.setMaxLines(5);
+        etMsg.setGravity(Gravity.TOP | Gravity.START);
+        etMsg.setPadding(dp(12), dp(8), dp(12), dp(8));
+        etMsg.setBackground(box(0xFF1A1C2E, 12, 0xFF3A3E63));
+        etMsg.setText(msg);
+        LinearLayout.LayoutParams mglp = new LinearLayout.LayoutParams(-1, -2);
+        mglp.topMargin = dp(8);
+        offerBody.addView(etMsg, mglp);
+
+        btnPhoto = new TextView(this);
+        btnPhoto.setText("🖼  फ़ोटो चुनें");
+        btnPhoto.setTextSize(15);
+        btnPhoto.setTextColor(Color.WHITE);
+        btnPhoto.setTypeface(null, android.graphics.Typeface.BOLD);
+        btnPhoto.setGravity(Gravity.CENTER);
+        btnPhoto.setPadding(dp(12), dp(10), dp(12), dp(10));
+        btnPhoto.setBackground(box(0xFF6C5CE7, 12, 0));
+        btnPhoto.setOnClickListener(v -> pickPhoto());
+        LinearLayout.LayoutParams bplp = new LinearLayout.LayoutParams(-1, -2);
+        bplp.topMargin = dp(8);
+        offerBody.addView(btnPhoto, bplp);
+
+        tvPhotoName = new TextView(this);
+        tvPhotoName.setTextSize(13);
+        tvPhotoName.setTextColor(0xFFB7B9D4);
+        LinearLayout.LayoutParams pnlp = new LinearLayout.LayoutParams(-1, -2);
+        pnlp.topMargin = dp(4);
+        offerBody.addView(tvPhotoName, pnlp);
+
+        etLink = new EditText(this);
+        etLink.setHint("लिंक लिखें (जैसे https://...)");
+        etLink.setHintTextColor(0xFF9A9CB5);
+        etLink.setTextColor(Color.WHITE);
+        etLink.setTextSize(15);
+        etLink.setSingleLine(true);
+        etLink.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        etLink.setPadding(dp(12), dp(8), dp(12), dp(8));
+        etLink.setBackground(box(0xFF1A1C2E, 12, 0xFF3A3E63));
+        etLink.setText(link);
+        LinearLayout.LayoutParams ellp = new LinearLayout.LayoutParams(-1, -2);
+        ellp.topMargin = dp(8);
+        offerBody.addView(etLink, ellp);
+
+        etMsg.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { msg = s.toString(); saveOffer(); }
+            @Override public void afterTextChanged(Editable s) { }
+        });
+        etLink.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { link = s.toString(); saveOffer(); }
+            @Override public void afterTextChanged(Editable s) { }
+        });
+        LinearLayout.LayoutParams oblp = new LinearLayout.LayoutParams(-1, -2);
+        oblp.topMargin = dp(4);
+        root.addView(offerBody, oblp);
+
+        // ---- कस्टमर की सूची ----
+        listView = new ListView(this);
+        listView.setDivider(null);
+        listView.setDividerHeight(0);
+        listView.setSelector(android.R.color.transparent);
+        listView.setClipToPadding(false);
+        listView.setPadding(0, dp(8), 0, dp(8));
+        adapter = new RowAdapter();
+        listView.setAdapter(adapter);
+
+        TextView empty = new TextView(this);
+        empty.setText("Phone Book में कोई रिकॉर्ड नहीं मिला");
+        empty.setTextSize(15);
+        empty.setTextColor(0xFF9A9CB5);
+        empty.setGravity(Gravity.CENTER);
+        empty.setPadding(0, dp(32), 0, 0);
+        empty.setVisibility(View.GONE);
+
+        LinearLayout listWrap = new LinearLayout(this);
+        listWrap.setOrientation(LinearLayout.VERTICAL);
+        listWrap.addView(listView, new LinearLayout.LayoutParams(-1, 0, 1f));
+        listWrap.addView(empty, new LinearLayout.LayoutParams(-1, -2));
+        listView.setEmptyView(empty);
+        root.addView(listWrap, new LinearLayout.LayoutParams(-1, 0, 1f));
+
         setContentView(root);
+        updateVillageButton();
+        refreshOfferUi();
         reload();
     }
 
@@ -123,101 +311,362 @@ public class PhoneBookActivity extends Activity {
     protected void onResume() {
         super.onResume();
         reload();
+        if (syncing) return;
+        syncing = true;
         // Red Data + Jio के कस्टमर अपने-आप जुड़ें (पीछे थ्रेड में, ऐप अटकेगा नहीं)
         new Thread(() -> {
-            final int added = store.syncFromRedAndJio();
+            int added = 0;
+            try { added = store.syncFromRedAndJio(); } catch (Exception ignored) { }
+            final int n = added;
+            syncing = false;
             runOnUiThread(() -> {
                 if (isFinishing()) return;
                 reload();
-                if (added > 0) {
-                    Toast.makeText(this, added + " नए कस्टमर Phone Book में जुड़े", Toast.LENGTH_SHORT).show();
-                }
+                if (n > 0) toast(n + " नए कस्टमर Phone Book में जुड़े");
             });
         }).start();
     }
 
+    // ---------------------------------------------------------------- सूची और फ़िल्टर
+
     private void reload() {
-        masterList.clear();
-        masterList.addAll(store.all());
-        renderList();
+        master.clear();
+        master.addAll(store.all());
+        applyFilter();
     }
 
-    private void renderList() {
-        listBox.removeAllViews();
+    private static String villageKey(PhoneBookStore.Contact c) {
+        return PhoneBookStore.safe(c.village).toLowerCase(Locale.ROOT);
+    }
+
+    private void applyFilter() {
         String q = etSearch == null ? "" : etSearch.getText().toString().trim().toLowerCase(Locale.ROOT);
-        int shown = 0;
-
-        for (PhoneBookStore.Contact c : masterList) {
-            String hay = (PhoneBookStore.safe(c.name) + " "
-                    + PhoneBookStore.safe(c.fatherName) + " "
-                    + PhoneBookStore.safe(c.mobile) + " "
-                    + PhoneBookStore.safe(c.village) + " "
-                    + PhoneBookStore.safe(c.address)).toLowerCase(Locale.ROOT);
-            if (!q.isEmpty() && !hay.contains(q)) continue;
-            shown++;
-
-            LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setPadding(dp(14), dp(12), dp(14), dp(12));
-            GradientDrawable cBg = new GradientDrawable();
-            cBg.setColor(0xFF191B2C);
-            cBg.setCornerRadius(dp(18));
-            cBg.setStroke(dp(1), 0xFF34385A);
-            card.setBackground(cBg);
-
-            TextView nameTv = new TextView(this);
-            nameTv.setText(PhoneBookStore.safe(c.name).isEmpty() ? "बिना नाम" : PhoneBookStore.safe(c.name));
-            nameTv.setTextSize(17);
-            nameTv.setTextColor(Color.WHITE);
-            nameTv.setTypeface(null, android.graphics.Typeface.BOLD);
-            card.addView(nameTv);
-
-            StringBuilder details = new StringBuilder();
-            if (!PhoneBookStore.safe(c.fatherName).isEmpty()) {
-                details.append("पिता: ").append(PhoneBookStore.safe(c.fatherName));
+        shown.clear();
+        for (PhoneBookStore.Contact c : master) {
+            if (selectedKey != null && !villageKey(c).equals(selectedKey)) continue;
+            if (!q.isEmpty()) {
+                String hay = (PhoneBookStore.safe(c.name) + " "
+                        + PhoneBookStore.safe(c.fatherName) + " "
+                        + PhoneBookStore.safe(c.mobile) + " "
+                        + PhoneBookStore.safe(c.village) + " "
+                        + PhoneBookStore.safe(c.address)).toLowerCase(Locale.ROOT);
+                if (!hay.contains(q)) continue;
             }
+            shown.add(c);
+        }
+        tvTotal.setText("कुल कस्टमर: " + master.size() + "  |  दिख रहे: " + shown.size());
+        adapter.notifyDataSetChanged();
+    }
+
+    private void updateVillageButton() {
+        btnVillage.setText("📍  गाँव: " + selectedLabel + "  ▾");
+    }
+
+    private void pickVillage() {
+        final HashMap<String, String> display = new HashMap<>();
+        HashMap<String, Integer> counts = new HashMap<>();
+        int none = 0;
+        for (PhoneBookStore.Contact c : master) {
+            String k = villageKey(c);
+            if (k.isEmpty()) { none++; continue; }
+            if (!display.containsKey(k)) display.put(k, PhoneBookStore.safe(c.village));
+            Integer old = counts.get(k);
+            counts.put(k, old == null ? 1 : old + 1);
+        }
+        List<String> keys = new ArrayList<>(display.keySet());
+        Collections.sort(keys, (a, b) -> display.get(a).compareToIgnoreCase(display.get(b)));
+
+        final List<String> itemKeys = new ArrayList<>();
+        final List<String> itemNames = new ArrayList<>();
+        final List<String> itemShown = new ArrayList<>();
+        itemKeys.add(null);
+        itemNames.add("सभी गाँव");
+        itemShown.add("सभी गाँव  (" + master.size() + ")");
+        for (String k : keys) {
+            itemKeys.add(k);
+            itemNames.add(display.get(k));
+            itemShown.add(display.get(k) + "  (" + counts.get(k) + ")");
+        }
+        if (none > 0) {
+            itemKeys.add("");
+            itemNames.add("बिना गाँव");
+            itemShown.add("बिना गाँव  (" + none + ")");
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("गाँव चुनिए")
+                .setItems(itemShown.toArray(new String[0]), (d, which) -> {
+                    selectedKey = itemKeys.get(which);
+                    selectedLabel = itemNames.get(which);
+                    updateVillageButton();
+                    applyFilter();
+                    listView.setSelection(0);
+                })
+                .setNegativeButton("बंद करें", null)
+                .show();
+    }
+
+    // ---------------------------------------------------------------- कार्ड की सूची (रंगीन)
+
+    private static final class Holder {
+        LinearLayout card;
+        TextView name, info, call, wa;
+    }
+
+    private TextView cardButton(String text) {
+        TextView b = new TextView(this);
+        b.setText(text);
+        b.setTextSize(15);
+        b.setTextColor(Color.WHITE);
+        b.setTypeface(null, android.graphics.Typeface.BOLD);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(8), dp(10), dp(8), dp(10));
+        b.setBackground(box(0x55000000, 14, 0x99FFFFFF));
+        return b;
+    }
+
+    private final class RowAdapter extends BaseAdapter {
+        @Override public int getCount() { return shown.size(); }
+        @Override public Object getItem(int i) { return shown.get(i); }
+        @Override public long getItemId(int i) { return i; }
+
+        @Override
+        public View getView(int pos, View cv, ViewGroup parent) {
+            Holder h;
+            if (cv == null) {
+                h = new Holder();
+                LinearLayout wrap = new LinearLayout(PhoneBookActivity.this);
+                wrap.setOrientation(LinearLayout.VERTICAL);
+                wrap.setPadding(0, 0, 0, dp(10));
+
+                h.card = new LinearLayout(PhoneBookActivity.this);
+                h.card.setOrientation(LinearLayout.VERTICAL);
+                h.card.setPadding(dp(14), dp(12), dp(14), dp(12));
+
+                h.name = new TextView(PhoneBookActivity.this);
+                h.name.setTextSize(18);
+                h.name.setTextColor(Color.WHITE);
+                h.name.setTypeface(null, android.graphics.Typeface.BOLD);
+                h.card.addView(h.name);
+
+                h.info = new TextView(PhoneBookActivity.this);
+                h.info.setTextSize(13);
+                h.info.setTextColor(0xFFF1F2FF);
+                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(-1, -2);
+                ilp.topMargin = dp(4);
+                h.card.addView(h.info, ilp);
+
+                LinearLayout btns = new LinearLayout(PhoneBookActivity.this);
+                btns.setOrientation(LinearLayout.HORIZONTAL);
+                h.call = cardButton("📞  कॉल");
+                h.wa = cardButton("💬  WhatsApp");
+                btns.addView(h.call, new LinearLayout.LayoutParams(0, -2, 1f));
+                LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(0, -2, 1f);
+                wlp.leftMargin = dp(8);
+                btns.addView(h.wa, wlp);
+                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, -2);
+                blp.topMargin = dp(10);
+                h.card.addView(btns, blp);
+
+                wrap.addView(h.card, new LinearLayout.LayoutParams(-1, -2));
+                wrap.setTag(h);
+                cv = wrap;
+            } else {
+                h = (Holder) cv.getTag();
+            }
+
+            final PhoneBookStore.Contact c = shown.get(pos);
+            int[] pal = PALETTE[pos % PALETTE.length];
+            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{pal[0], pal[1]});
+            g.setCornerRadius(dp(18));
+            h.card.setBackground(g);
+
+            String nm = PhoneBookStore.safe(c.name);
+            h.name.setText(nm.isEmpty() ? "बिना नाम" : nm);
+
+            StringBuilder d = new StringBuilder();
+            if (!PhoneBookStore.safe(c.fatherName).isEmpty()) d.append("पिता: ").append(PhoneBookStore.safe(c.fatherName));
             if (!PhoneBookStore.safe(c.mobile).isEmpty()) {
-                if (details.length() > 0) details.append("  •  ");
-                details.append("मोबाइल: ").append(PhoneBookStore.safe(c.mobile));
+                if (d.length() > 0) d.append("  •  ");
+                d.append("मोबाइल: ").append(PhoneBookStore.safe(c.mobile));
             }
             if (!PhoneBookStore.safe(c.village).isEmpty()) {
-                if (details.length() > 0) details.append("\n");
-                details.append("गाँव: ").append(PhoneBookStore.safe(c.village));
+                if (d.length() > 0) d.append("\n");
+                d.append("गाँव: ").append(PhoneBookStore.safe(c.village));
             }
             if (!PhoneBookStore.safe(c.address).isEmpty()) {
-                if (details.length() > 0) details.append("\n");
-                details.append("पता: ").append(PhoneBookStore.safe(c.address));
+                if (d.length() > 0) d.append("\n");
+                d.append("पता: ").append(PhoneBookStore.safe(c.address));
             }
             if (!PhoneBookStore.safe(c.source).isEmpty()) {
-                if (details.length() > 0) details.append("\n");
-                details.append("स्रोत: ").append(PhoneBookStore.safe(c.source));
+                if (d.length() > 0) d.append("\n");
+                d.append("स्रोत: ").append(PhoneBookStore.safe(c.source));
             }
+            h.info.setText(d.toString());
 
-            TextView infoTv = new TextView(this);
-            infoTv.setText(details.toString());
-            infoTv.setTextSize(13);
-            infoTv.setTextColor(0xFFD2D4EB);
-            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(-1, -2);
-            ilp.topMargin = dp(4);
-            card.addView(infoTv, ilp);
-
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
-            clp.bottomMargin = dp(8);
-            listBox.addView(card, clp);
+            h.call.setOnClickListener(v -> callNumber(c.mobile));
+            h.wa.setOnClickListener(v -> sendWhatsApp(c));
+            return cv;
         }
-
-        if (shown == 0) {
-            TextView empty = new TextView(this);
-            empty.setText("Phone Book में अभी कोई रिकॉर्ड नहीं मिला");
-            empty.setTextSize(15);
-            empty.setTextColor(0xFF9A9CB5);
-            empty.setGravity(Gravity.CENTER);
-            empty.setPadding(0, dp(32), 0, 0);
-            listBox.addView(empty);
-        }
-
-        tvTotal.setText("कुल कस्टमर: " + masterList.size() + (q.isEmpty() ? "" : "  |  दिख रहे: " + shown));
     }
+
+    // ---------------------------------------------------------------- कॉल
+
+    private String tenDigits(String raw) {
+        String d = PhoneBookStore.normMobile(raw);
+        if (d.length() > 10) d = d.substring(0, 10);
+        return d;
+    }
+
+    private void callNumber(String raw) {
+        String d = tenDigits(raw);
+        if (d.length() < 10) { toast("इस कस्टमर का सही मोबाइल नंबर नहीं है"); return; }
+        if (checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+            pendingCall = d;
+            requestPermissions(new String[]{Manifest.permission.CALL_PHONE}, REQ_CALL);
+            return;
+        }
+        dial(d, true);
+    }
+
+    private void dial(String d, boolean direct) {
+        try {
+            startActivity(new Intent(direct ? Intent.ACTION_CALL : Intent.ACTION_DIAL, Uri.parse("tel:" + d)));
+        } catch (Exception e) {
+            try { startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + d))); }
+            catch (Exception ignored) { toast("कॉल नहीं लग पाई"); }
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (code == REQ_CALL && !pendingCall.isEmpty()) {
+            String d = pendingCall;
+            pendingCall = "";
+            dial(d, res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED);
+        }
+    }
+
+    // ---------------------------------------------------------------- WhatsApp: मैसेज / फ़ोटो / लिंक
+
+    private void sendWhatsApp(PhoneBookStore.Contact c) {
+        String d = tenDigits(c.mobile);
+        if (d.length() < 10) { toast("इस कस्टमर का सही मोबाइल नंबर नहीं है"); return; }
+        String num = "91" + d;
+        String name = PhoneBookStore.safe(c.name);
+        String text = msg.replace("{नाम}", name).replace("{name}", name).trim();
+        if (mode == 2) {
+            String lk = link.trim();
+            if (lk.isEmpty()) { needOffer("पहले लिंक लिखिए"); return; }
+            text = text.isEmpty() ? lk : text + "\n" + lk;
+        }
+        if (mode == 1) {
+            File f = photoFile();
+            if (f == null || !f.exists()) { needOffer("पहले फ़ोटो चुनिए"); return; }
+            sharePhoto(num, f, text);
+            return;
+        }
+        if (text.isEmpty()) { needOffer("पहले मैसेज लिखिए"); return; }
+        try {
+            String url = "https://wa.me/" + num + "?text=" + URLEncoder.encode(text, "UTF-8").replace("+", "%20");
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception e) {
+            toast("WhatsApp नहीं खुला");
+        }
+    }
+
+    private void needOffer(String m) {
+        toast(m);
+        offerExpanded = true;
+        refreshOfferUi();
+    }
+
+    private void sharePhoto(String num, File f, String caption) {
+        Uri uri;
+        try {
+            uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", f);
+        } catch (Exception e) {
+            toast("फ़ोटो नहीं खुल पाई: " + e.getMessage());
+            return;
+        }
+        String[] pkgs = {"com.whatsapp", "com.whatsapp.w4b"};
+        for (String p : pkgs) {
+            try {
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("image/*");
+                i.putExtra(Intent.EXTRA_STREAM, uri);
+                if (!caption.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, caption);
+                i.putExtra("jid", num + "@s.whatsapp.net");
+                i.setPackage(p);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(i);
+                return;
+            } catch (Exception ignored) { }
+        }
+        toast("WhatsApp नहीं मिला");
+    }
+
+    // ---------------------------------------------------------------- भेजने वाला संदेश: सेव और स्क्रीन
+
+    private File photoFile() {
+        return photoPath.isEmpty() ? null : new File(photoPath);
+    }
+
+    private void saveOffer() {
+        getSharedPreferences(OFFER_PREF, MODE_PRIVATE).edit()
+                .putInt("mode", mode).putString("msg", msg)
+                .putString("link", link).putString("photo", photoPath).apply();
+    }
+
+    private void refreshOfferUi() {
+        for (int i = 0; i < 3; i++) {
+            modeBtns[i].setBackground(box(i == mode ? 0xFF6C5CE7 : 0xFF23263F, 12, i == mode ? 0 : 0xFF3A3E63));
+        }
+        btnPhoto.setVisibility(mode == 1 ? View.VISIBLE : View.GONE);
+        tvPhotoName.setVisibility(mode == 1 ? View.VISIBLE : View.GONE);
+        etLink.setVisibility(mode == 2 ? View.VISIBLE : View.GONE);
+        File f = photoFile();
+        tvPhotoName.setText(f != null && f.exists() ? "✔ फ़ोटो चुनी हुई है (नीचे का मैसेज कैप्शन बनकर जाएगा)" : "अभी कोई फ़ोटो नहीं चुनी");
+        offerBody.setVisibility(offerExpanded ? View.VISIBLE : View.GONE);
+        offerHeader.setText("📣  भेजने वाला: " + modeNames[mode] + (offerExpanded ? "   ▴" : "   ▾  (दबाकर बदलें)"));
+    }
+
+    private void pickPhoto() {
+        try {
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+            i.setType("image/*");
+            startActivityForResult(Intent.createChooser(i, "ऑफ़र की फ़ोटो चुनिए"), REQ_PICK_PHOTO);
+        } catch (Exception e) {
+            toast("फ़ोटो चुनने वाली ऐप नहीं खुली");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_PICK_PHOTO || res != RESULT_OK || data == null || data.getData() == null) return;
+        try (InputStream in = getContentResolver().openInputStream(data.getData())) {
+            if (in == null) throw new Exception("फ़ोटो नहीं खुली");
+            File dir = new File(getFilesDir(), "offer");
+            dir.mkdirs();
+            File out = new File(dir, "phonebook_offer_" + System.currentTimeMillis() + ".jpg");
+            try (FileOutputStream os = new FileOutputStream(out)) {
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) != -1) os.write(buf, 0, n);
+            }
+            File old = photoFile();
+            photoPath = out.getAbsolutePath();
+            if (old != null && old.exists() && !old.equals(out)) old.delete();
+            saveOffer();
+            refreshOfferUi();
+            toast("फ़ोटो चुन ली गई");
+        } catch (Exception e) {
+            toast("फ़ोटो सेव नहीं हुई: " + e.getMessage());
+        }
+    }
+
+    // ---------------------------------------------------------------- नया कस्टमर जोड़ना
 
     private void openAddDialog() {
         LinearLayout box = new LinearLayout(this);
@@ -248,12 +697,12 @@ public class PhoneBookActivity extends Activity {
                     c.address = etAddress.getText().toString().trim();
                     c.source = "Phone Book";
                     if (c.name.isEmpty() && PhoneBookStore.digitsOnly(c.mobile).isEmpty()) {
-                        Toast.makeText(this, "कम से कम नाम या मोबाइल नंबर लिखें", Toast.LENGTH_SHORT).show();
+                        toast("कम से कम नाम या मोबाइल नंबर लिखें");
                         return;
                     }
                     store.upsert(c);
                     reload();
-                    Toast.makeText(this, "Phone Book में सेव हो गया", Toast.LENGTH_SHORT).show();
+                    toast("Phone Book में सेव हो गया");
                 })
                 .setNegativeButton("Cancel", null)
                 .show();

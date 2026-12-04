@@ -96,7 +96,13 @@ final class PhoneBookStore {
     }
 
     /** मोबाइल या नाम+गाँव के आधार पर बिना डुप्लिकेट जोड़े या अपडेट करे (कभी डिलीट नहीं करता) */
-    synchronized boolean upsert(Contact incoming) {
+    private static final Object LOCK = new Object();
+
+    boolean upsert(Contact incoming) {
+        synchronized (LOCK) { return upsertLocked(incoming); }
+    }
+
+    private boolean upsertLocked(Contact incoming) {
         if (incoming == null) return false;
         String cleanMob = normMobile(incoming.mobile);
         String cleanName = safe(incoming.name).toLowerCase(Locale.ROOT);
@@ -139,7 +145,11 @@ final class PhoneBookStore {
     // ------------------------------------------------------------------
 
     /** Red Data और Jio के सारे कस्टमर Phone Book में जोड़ता/मिलाता है। लौटाता है: नए जुड़े कस्टमर की गिनती */
-    synchronized int syncFromRedAndJio() {
+    int syncFromRedAndJio() {
+        synchronized (LOCK) { return syncLocked(); }
+    }
+
+    private int syncLocked() {
         List<Contact> incoming = new ArrayList<>();
 
         // ---- Red Data ----
