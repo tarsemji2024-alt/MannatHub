@@ -1103,7 +1103,7 @@ public class RedDataActivity extends Activity {
             String have = haveText(c);
             TextView hv = new TextView(this);
             hv.setText((have.isEmpty() ? "" : "✔ In All Devices now:  " + have.substring(6) + "\n")
-                    + "Calls: " + c.calls + " (connected " + c.callOk + ")   •   Messages sent: " + c.waCount);
+                    + "Calls: " + c.calls + " (connected " + c.callOk + ")     Messages sent: " + c.waCount);
             hv.setTextColor(have.isEmpty() ? 0xFFA0A3B8 : 0xFF2ECC71);
             hv.setTextSize(13);
             hv.setPadding(dpx(4), dpx(4), 0, dpx(4));
@@ -1611,7 +1611,7 @@ public class RedDataActivity extends Activity {
             int cust = 0;
             for (String[] r : rows) if (sel.contains(r[0])) cust += Integer.parseInt(r[2]);
             if (selMode[0]) {
-                title.setText(sel.size() + " selected  •  " + cust + " customers");
+                title.setText(sel.size() + " selected   " + cust + " customers");
                 trash.setVisibility(View.VISIBLE);
                 sortBtn.setVisibility(View.GONE);
             } else {
@@ -2484,7 +2484,7 @@ public class RedDataActivity extends Activity {
             tf.setText("👤 " + c.father);
             tf.setVisibility(c.father.isEmpty() ? View.GONE : View.VISIBLE);
             TextView tloc = v.findViewById(R.id.tvSub1);
-            String locTxt = "📍 " + c.village + "  •  📱 " + c.mobile;
+            String locTxt = "📍 " + c.village + "   📱 " + c.mobile;
             tloc.setText(locTxt);
             fitText(tloc, locTxt, leftPx, 13, 9);
 
@@ -2997,7 +2997,7 @@ public class RedDataActivity extends Activity {
 
         root.addView(shText("Share & Import", 27, Color.WHITE, true));
         String date = new SimpleDateFormat("dd-MM-yyyy", Locale.US).format(new Date());
-        root.addView(shText("Red Data   •   " + all.size() + " customers   •   " + date, 14, 0xFFA0A3B8, false),
+        root.addView(shText("Red Data     " + all.size() + " customers     " + date, 14, 0xFFA0A3B8, false),
                 shLp(-2, -2, 0, dpx(4), 0, 0));
 
         int idu = 0, stb = 0, odu = 0;

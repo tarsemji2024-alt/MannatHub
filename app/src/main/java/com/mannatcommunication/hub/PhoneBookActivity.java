@@ -66,8 +66,8 @@ public class PhoneBookActivity extends Activity {
     private final List<PhoneBookStore.Contact> master = new ArrayList<>();
     private final List<PhoneBookStore.Contact> shown = new ArrayList<>();
 
-    private String selectedKey = null;          // null = सभी गाँव, "" = बिना गाँव, बाकी = गाँव (छोटे अक्षरों में)
-    private String selectedLabel = "सभी गाँव";
+    private String selectedKey = null;          // null = All Villages, "" = बिना गाँव, बाकी = गाँव (छोटे अक्षरों में)
+    private String selectedLabel = "All Villages";
 
     private int mode = 0;                       // 0 मैसेज, 1 फ़ोटो, 2 लिंक
     private String msg = "", link = "", photoPath = "";
@@ -229,7 +229,6 @@ public class PhoneBookActivity extends Activity {
         offerBody.addView(etMsg, mglp);
 
         btnPhoto = new TextView(this);
-        btnPhoto.setText("🖼  फ़ोटो चुनें");
         btnPhoto.setTextSize(15);
         btnPhoto.setTextColor(Color.WHITE);
         btnPhoto.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -380,8 +379,8 @@ public class PhoneBookActivity extends Activity {
         final List<String> itemNames = new ArrayList<>();
         final List<String> itemShown = new ArrayList<>();
         itemKeys.add(null);
-        itemNames.add("सभी गाँव");
-        itemShown.add("सभी गाँव  (" + master.size() + ")");
+        itemNames.add("All Villages");
+        itemShown.add("All Villages  (" + master.size() + ")");
         for (String k : keys) {
             itemKeys.add(k);
             itemNames.add(display.get(k));
@@ -499,7 +498,6 @@ public class PhoneBookActivity extends Activity {
             }
             if (!PhoneBookStore.safe(c.source).isEmpty()) {
                 if (d.length() > 0) d.append("\n");
-                d.append("स्रोत: ").append(PhoneBookStore.safe(c.source));
             }
             h.info.setText(d.toString());
 
@@ -626,9 +624,7 @@ public class PhoneBookActivity extends Activity {
         tvPhotoName.setVisibility(mode == 1 ? View.VISIBLE : View.GONE);
         etLink.setVisibility(mode == 2 ? View.VISIBLE : View.GONE);
         File f = photoFile();
-        tvPhotoName.setText(f != null && f.exists() ? "✔ फ़ोटो चुनी हुई है (नीचे का मैसेज कैप्शन बनकर जाएगा)" : "अभी कोई फ़ोटो नहीं चुनी");
         offerBody.setVisibility(offerExpanded ? View.VISIBLE : View.GONE);
-        offerHeader.setText("📣  भेजने वाला: " + modeNames[mode] + (offerExpanded ? "   ▴" : "   ▾  (दबाकर बदलें)"));
     }
 
     private void pickPhoto() {

@@ -536,7 +536,7 @@ public final class SyncManager {
             Timestamp ts = d.getTimestamp("ts");
             String when = df.format(ts == null ? new java.util.Date() : ts.toDate());
             String by = d.getString("by") == null ? "" : d.getString("by");
-            String tag = "Device with " + by + " • " + kind + (no == null ? "" : " #" + no) + " • " + when;
+            String tag = "Device with " + by + " " + kind + (no == null ? "" : " #" + no) + " " + when;
             if (tag.equals(o.optString("devby"))) continue;               // यही स्कैन पहले लग चुका है
             // 1) कौन-सा डिवाइस आया
             String mainKind = kindOfSerial(o.optString("rsn"));
@@ -560,7 +560,7 @@ public final class SyncManager {
             changed = true;
             JSONObject e = new JSONObject();
             e.put("n", o.optString("name"));
-            e.put("s", (all ? "Done (device received)" : "Pending (device received)") + " • " + kind + (no == null ? "" : " #" + no));
+            e.put("s", (all ? "Done (device received)" : "Pending (device received)") + " " + kind + (no == null ? "" : " #" + no));
             e.put("b", by);
             e.put("v", o.optString("village"));
             e.put("a", o.optString("near"));

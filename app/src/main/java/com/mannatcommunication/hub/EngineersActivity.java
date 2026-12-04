@@ -346,7 +346,7 @@ public class EngineersActivity extends Activity {
         LinearLayout uCol = new LinearLayout(this);
         uCol.setOrientation(LinearLayout.VERTICAL);
         uCol.addView(text("Recent Status Updates", 16, Color.WHITE, true));
-        uCol.addView(text(log.length() + " updates" + (fresh > 0 ? "  •  " + fresh + " new" : "  •  Tap to view"),
+        uCol.addView(text(log.length() + " updates" + (fresh > 0 ? "   " + fresh + " new" : "   Tap to view"),
                 12, fresh > 0 ? 0xFF4ADE80 : 0xFFB4B6CC, false));
         updBtn.addView(uCol, new LinearLayout.LayoutParams(0, -2, 1f));
         updBtn.addView(text("›", 24, fresh > 0 ? 0xFF2ECC71 : 0xFF8B7CFF, true));
@@ -361,7 +361,7 @@ public class EngineersActivity extends Activity {
             box.setPadding(dp(16), dp(12), dp(16), dp(12));
             box.setBackground(card(0xFFFFB020));
             box.addView(text("⏳ " + e.name, 18, Color.WHITE, true));
-            box.addView(text(e.village + (e.mobile.isEmpty() ? "" : "  •  " + e.mobile) + "  •  Waiting approval", 13, 0xFFFFB74D, false));
+            box.addView(text(e.village + (e.mobile.isEmpty() ? "" : "   " + e.mobile) + "   Waiting approval", 13, 0xFFFFB74D, false));
             final String lack = e.missing();
             if (!lack.isEmpty()) {
                 TextView inc = text("⚠ प्रोफ़ाइल अधूरी: " + lack, 12, 0xFFFF8A8A, true);
@@ -447,7 +447,7 @@ public class EngineersActivity extends Activity {
             tvName.setSingleLine(true);
             info.addView(tvName);
             String sub = (e.mobile.isEmpty() ? "No mobile" : "📱 " + e.mobile);
-            if (!e.cardNo.isEmpty()) sub += "  •  ID: " + e.cardNo;
+            if (!e.cardNo.isEmpty()) sub += "   ID: " + e.cardNo;
             info.addView(text(sub, 12, 0xFFB4B6CC, false), lp(-2, -2, 0, 3, 0, 0));
             row.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
 
@@ -632,18 +632,18 @@ public class EngineersActivity extends Activity {
 
         // Card 1: Profile Card
         content.addView(hubOptionCard("🪪", "Profile Card",
-                "View, Copy & Download ID Card • Approve/Unapprove",
+                "View, Copy & Download ID Card Approve/Unapprove",
                 0xFF7B6CFF, () -> showEngineerProfileCard(current)), lp(-1, -2, 0, 4, 0, 12));
 
         // Card 2: WO Matched Data
         String mSub = devLoading ? "Checking Red Data..."
-                : (matched.size() + " matched in Red Data • View & Share Excel");
+                : (matched.size() + " matched in Red Data View & Share Excel");
         content.addView(hubOptionCard("✅", "WO Matched Data",
                 mSub, 0xFFF59E0B, () -> { level = 3; render(); }), lp(-1, -2, 0, 0, 0, 12));
 
         // Card 3: All Devices
         String dSub = devLoading ? "Loading devices..."
-                : (totalDevs + " stored devices (IDU/STB/C6-ODU) • Share Excel");
+                : (totalDevs + " stored devices (IDU/STB/C6-ODU) Share Excel");
         content.addView(hubOptionCard("📟", "All Devices",
                 dSub, 0xFF2ECC71, () -> { tab = "IDU"; level = 4; render(); }), lp(-1, -2, 0, 0, 0, 12));
     }
@@ -705,7 +705,7 @@ public class EngineersActivity extends Activity {
     }
 
     private void renderMatchedWo() {
-        title.setText((current == null ? "" : current.name + " • ") + "WO Matched");
+        title.setText((current == null ? "" : current.name + " ") + "WO Matched");
         List<String[]> matched = computeMatchedWo();
 
         LinearLayout topBar = new LinearLayout(this);
@@ -732,10 +732,10 @@ public class EngineersActivity extends Activity {
             row.setOrientation(LinearLayout.VERTICAL);
             row.setPadding(dp(14), dp(12), dp(14), dp(12));
             row.setBackground(card(0xFFF59E0B));
-            row.addView(text("WO: " + (m[0].isEmpty() ? "-" : m[0]) + (m[4].isEmpty() ? "" : "  •  " + m[4]), 12, 0xFFFBBF24, true));
+            row.addView(text("WO: " + (m[0].isEmpty() ? "-" : m[0]) + (m[4].isEmpty() ? "" : "   " + m[4]), 12, 0xFFFBBF24, true));
             row.addView(text(m[1].isEmpty() ? "Customer" : m[1], 17, Color.WHITE, true), lp(-2, -2, 0, 4, 0, 0));
-            row.addView(text("📍 " + m[2] + "  •  📱 " + m[3], 12, 0xFFC9CBE0, false), lp(-2, -2, 0, 2, 0, 6));
-            TextView devLine = text("✅ " + m[5] + " #" + m[7] + "  •  " + m[6], 13, 0xFF4ADE80, true);
+            row.addView(text("📍 " + m[2] + "   📱 " + m[3], 12, 0xFFC9CBE0, false), lp(-2, -2, 0, 2, 0, 6));
+            TextView devLine = text("✅ " + m[5] + " #" + m[7] + "   " + m[6], 13, 0xFF4ADE80, true);
             devLine.setPadding(dp(10), dp(6), dp(10), dp(6));
             devLine.setBackground(round(0xFF15382B, 10));
             row.addView(devLine, lp(-1, -2, 0, 0, 0, 0));
@@ -943,7 +943,7 @@ public class EngineersActivity extends Activity {
             top.addView(badge);
             row.addView(top);
 
-            row.addView(text("📱 " + ce.mobile + "   •   📅 " + (ce.date.isEmpty() ? "-" : ce.date),
+            row.addView(text("📱 " + ce.mobile + "     📅 " + (ce.date.isEmpty() ? "-" : ce.date),
                     12, 0xFFB4B6CC, false), lp(-2, -2, 0, 5, 0, 0));
             row.addView(text("⏱ Talk Time: " + ce.seconds + " sec", 13, 0xFF60A5FA, true),
                     lp(-2, -2, 0, 4, 0, 0));
@@ -1084,7 +1084,7 @@ public class EngineersActivity extends Activity {
                 top.addView(pill);
                 item.addView(top);
 
-                item.addView(text("By: " + by + "   •   " + timeStr, 12, 0xFFC9CBE0, false),
+                item.addView(text("By: " + by + "     " + timeStr, 12, 0xFFC9CBE0, false),
                         lp(-2, -2, 0, 4, 0, 0));
                 if (!notes.isEmpty()) {
                     TextView nt = text("💬 " + notes, 12, 0xFFE2E8F0, false);

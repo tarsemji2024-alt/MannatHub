@@ -422,7 +422,7 @@ public class RedListActivity extends Activity {
         nameRow.addView(callBtn);
         col.addView(nameRow, Ui.lp(this, -1, -2, 0, 6, 0, 0));
 
-        col.addView(Ui.text(this, "📍 " + r.village + "   •   📱 " + r.mobile, 13, 0xFFC9CBE0, false),
+        col.addView(Ui.text(this, "📍 " + r.village + "     📱 " + r.mobile, 13, 0xFFC9CBE0, false),
                 Ui.lp(this, -2, -2, 0, 2, 0, 0));
 
         LinearLayout box = new LinearLayout(this);

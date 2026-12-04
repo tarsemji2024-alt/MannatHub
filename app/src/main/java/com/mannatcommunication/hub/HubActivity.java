@@ -518,6 +518,7 @@ public class HubActivity extends Activity {
                     .setTitle("Profile & Settings")
                     .setView(box)
                     .create();
+            if (dlg.getWindow() != null) { dlg.getWindow().setBackgroundDrawable(profileBlackWhiteCard(22, 2)); }
             btnSync.setOnClickListener(v -> {
                 dlg.dismiss();
                 sm.syncNow();
@@ -1317,5 +1318,21 @@ public class HubActivity extends Activity {
             w.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92f),
                     WindowManager.LayoutParams.WRAP_CONTENT);
         }
+    }
+
+    private android.graphics.drawable.GradientDrawable pureBlackWhiteBorderCard(int radiusDp, int strokeDp) {
+        android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+        gd.setColor(0xFF000000);
+        gd.setCornerRadius(dp(radiusDp));
+        gd.setStroke(dp(strokeDp), 0xFFFFFFFF);
+        return gd;
+    }
+
+    private android.graphics.drawable.GradientDrawable profileBlackWhiteCard(int radiusDp, int strokeDp) {
+        android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+        gd.setColor(0xFF000000);
+        gd.setCornerRadius(dp(radiusDp));
+        gd.setStroke(dp(strokeDp), 0xFFFFFFFF);
+        return gd;
     }
 }

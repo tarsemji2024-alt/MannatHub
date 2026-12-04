@@ -11,8 +11,8 @@ android {
         applicationId = "com.mannatcommunication.engineer"
         minSdk = 23
         targetSdk = 34
-        versionCode = 12
-        versionName = "1.3"
+        versionCode = 13
+        versionName = "1.4"
     }
 	 signingConfigs {
         create("release") {
