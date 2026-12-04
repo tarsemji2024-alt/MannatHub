@@ -133,5 +133,8 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/hub_file_paths" />
         </provider>
+            <activity
+            android:name=".PhoneBookActivity"
+            android:exported="false" />
     </application>
 </manifest>

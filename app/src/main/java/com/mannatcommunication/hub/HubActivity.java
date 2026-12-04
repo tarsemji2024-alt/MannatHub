@@ -106,7 +106,7 @@ public class HubActivity extends Activity {
         sv.addView(outer);
         LinearLayout root = new LinearLayout(this);          // हेडर के नीचे का सारा हिस्सा
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), 0, dp(16), dp(10));
+        root.setPadding(dp(8), 0, dp(8), dp(8));
 
         // ---- सबसे ऊपर का हेडर (All Devices जैसा): फ़ोटो, नाम, Tarsem ji, Jio लोगो + मोबाइल, रेखा ----
         // फ़ोटो सिर्फ़ दिखावे की है: उस पर कोई फंक्शन नहीं
@@ -179,10 +179,11 @@ public class HubActivity extends Activity {
 
         View line = new View(this);
         line.setBackgroundColor(0xFF2A2A33);
-        LinearLayout.LayoutParams hcp = new LinearLayout.LayoutParams(-1, -2);
-        hcp.setMargins(dp(14), dp(8), dp(14), 0);
+        headerCard.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams hcp = new LinearLayout.LayoutParams(-1, 0, 1.05f);
+        hcp.setMargins(dp(8), dp(6), dp(8), 0);
         outer.addView(headerCard, hcp);
-        outer.addView(root);
+        outer.addView(root, new LinearLayout.LayoutParams(-1, 0, 3.35f));
 
         // ---- सर्च / स्कैन बॉक्स ----
         LinearLayout sr = new LinearLayout(this);
@@ -207,7 +208,7 @@ public class HubActivity extends Activity {
         etSearch.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         etSearch.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        etSearch.setPadding(dp(10), dp(10), dp(16), dp(10));
+        etSearch.setPadding(dp(10), dp(7), dp(16), dp(7));
         etSearch.setOnEditorActionListener((tv, action, ev) -> {
             runSearch(etSearch.getText().toString());
             return true;
@@ -217,17 +218,29 @@ public class HubActivity extends Activity {
         sr.addView(etSearch, new LinearLayout.LayoutParams(0, -2, 1f));
         root.addView(sr, lp(-1, -2, 0, 8, 0, 0));
         // ---- तीन चमकदार कार्ड (गिनती के साथ) ----
+        LinearLayout.LayoutParams lpRed = lp(-1, 0, 0, 7, 0, 0);
+        lpRed.weight = 1f;
         root.addView(card("📖", "Red Data", 0xFFFF3B6B, RedDataActivity.class, 0,
-                () -> openShare(RedDataActivity.class)), lp(-1, -2, 0, 8, 0, 0));
+                () -> openShare(RedDataActivity.class)), lpRed);
+
+        LinearLayout.LayoutParams lpJio = lp(-1, 0, 0, 7, 0, 0);
+        lpJio.weight = 1f;
         root.addView(card("📡", "Jio Customers", 0xFF3D7BFF, JioActivity.class, 1,
-                () -> openShare(JioActivity.class)), lp(-1, -2, 0, 8, 0, 0));
+                () -> openShare(JioActivity.class)), lpJio);
+
+        LinearLayout.LayoutParams lpDev = lp(-1, 0, 0, 7, 0, 0);
+        lpDev.weight = 1f;
         root.addView(card("📟", "All Devices", 0xFF2ECC71, DevicesActivity.class, 2,
-                this::devicesMenu), lp(-1, -2, 0, 8, 0, 0));
+                this::devicesMenu), lpDev);
+        LinearLayout.LayoutParams lpPhone = lp(-1, 0, 0, 7, 0, 0);
+        lpPhone.weight = 1f;
+        root.addView(card("📒", "Phone Book", 0xFF9B59B6, PhoneBookActivity.class, 2,
+                () -> startActivity(new Intent(this, PhoneBookActivity.class))), lpPhone);
 
         // ---- छोटा बटन: किस-किस ग्राहक ने WhatsApp पर रिप्लाई किया ----
         tvReplies = text("💬  WhatsApp Replies", 16, Color.WHITE, true);
         tvReplies.setGravity(Gravity.CENTER);
-        tvReplies.setPadding(dp(12), dp(10), dp(12), dp(10));
+        tvReplies.setPadding(dp(12), dp(7), dp(12), dp(7));
         tvReplies.setTextSize(17);
         GradientDrawable rb = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF3DE08C, 0xFF15A86B});
         rb.setCornerRadius(dp(24));
@@ -244,7 +257,7 @@ public class HubActivity extends Activity {
         // ---- इंजीनियर: गाँव -> इंजीनियर -> उनकी All Devices; नए इंजीनियर की मंज़ूरी ----
         tvEng = text("👷  Engineers", 16, Color.WHITE, true);
         tvEng.setGravity(Gravity.CENTER);
-        tvEng.setPadding(dp(12), dp(10), dp(12), dp(10));
+        tvEng.setPadding(dp(12), dp(7), dp(12), dp(7));
         GradientDrawable eb = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF5A4300, 0xFF8A6500});
         eb.setCornerRadius(dp(24));
         eb.setStroke(dp(2), 0xFFFFD21F);

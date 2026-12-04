@@ -12,7 +12,7 @@ android {
         applicationId = "com.mannatcommunication.hub"
         minSdk = 23
         targetSdk = 34
-        versionCode = 5
+        versionCode = 4
         versionName = "4.2"
     }
 

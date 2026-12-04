@@ -13,6 +13,16 @@ import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import com.google.android.gms.common.moduleinstall.ModuleInstall;
+import com.google.android.gms.common.moduleinstall.ModuleInstallClient;
+import com.google.android.gms.common.moduleinstall.ModuleInstallRequest;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanner;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 import android.provider.MediaStore;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -57,6 +67,11 @@ public class HomeActivity extends Activity {
     private static final int REQ_CAMERA = 41, REQ_GALLERY = 42;
 
     private LinearLayout body, updatesContainer;
+    private ScrollView homeScroll;
+    private float swipeStartY = -1f;
+    private long lastSwipeTime = 0L;
+    private int swipeCount = 0;
+    private final Handler swipeHandler = new Handler(Looper.getMainLooper());
     private ImageView photo;
     private TextView hello, where, mobileLine;
     private SharedPreferences sp;
@@ -69,6 +84,7 @@ public class HomeActivity extends Activity {
         sp = getSharedPreferences("eng_profile", Context.MODE_PRIVATE);
 
         ScrollView sv = new ScrollView(this);
+        homeScroll = sv;
         sv.setBackgroundColor(Ui.BG);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -745,5 +761,124 @@ public class HomeActivity extends Activity {
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         bmp.compress(Bitmap.CompressFormat.JPEG, 72, bos);
         return Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
+    }
+
+    // ---- मेन स्क्रीन पर 2 बार नीचे स्वाइप = स्कैनर (सीरियल / वाई-फाई नंबर जोड़ने के विकल्प सहित) ----
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        int minPull = Ui.dp(this, 100);
+        if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            swipeStartY = ev.getY();
+        } else if (ev.getActionMasked() == MotionEvent.ACTION_UP && swipeStartY >= 0f) {
+            float dy = ev.getY() - swipeStartY;
+            swipeStartY = -1f;
+            boolean atTop = (homeScroll == null) || !homeScroll.canScrollVertically(-1);
+            if (atTop && dy > minPull) {
+                long now = SystemClock.uptimeMillis();
+                if (now - lastSwipeTime > 1400L) {
+                    swipeCount = 0;
+                }
+                lastSwipeTime = now;
+                swipeCount++;
+                if (swipeCount >= 2) {
+                    swipeCount = 0;
+                    swipeHandler.removeCallbacksAndMessages(null);
+                    openBarcodeScanner();
+                } else {
+                    swipeHandler.removeCallbacksAndMessages(null);
+                    swipeHandler.postDelayed(() -> swipeCount = 0, 1400L);
+                    Toast.makeText(this, "स्कैनर खोलने के लिए एक बार और नीचे स्वाइप करें", Toast.LENGTH_SHORT).show();
+                }
+            }
+        }
+        return super.dispatchTouchEvent(ev);
+    }
+
+    private void openBarcodeScanner() {
+        GmsBarcodeScannerOptions opts = new GmsBarcodeScannerOptions.Builder()
+                .enableAutoZoom()
+                .build();
+        GmsBarcodeScanner scanner = GmsBarcodeScanning.getClient(this, opts);
+        scanner.startScan()
+                .addOnSuccessListener(barcode -> {
+                    String raw = barcode == null ? "" : barcode.getRawValue();
+                    String rsn = Kind.extractRsn(raw);
+                    if (rsn.isEmpty()) rsn = DevStore.clean(raw);
+                    showSerialOrWifiDialog(rsn);
+                })
+                .addOnFailureListener(e -> {
+                    if (ScanErrors.isCancel(e)) return;
+                    String msg = e.getMessage() == null ? "" : e.getMessage().toLowerCase(Locale.ROOT);
+                    if (msg.contains("module") || msg.contains("download") || msg.contains("waiting")) {
+                        ModuleInstallClient client = ModuleInstall.getClient(this);
+                        ModuleInstallRequest req = ModuleInstallRequest.newBuilder().addApi(scanner).build();
+                        client.installModules(req);
+                        Toast.makeText(this, "स्कैनर मॉड्यूल डाउनलोड हो रहा है, कृपया थोड़ा इंतज़ार करें", Toast.LENGTH_LONG).show();
+                    } else {
+                        message("स्कैनर नहीं खुल सका: " + e.getMessage(), true);
+                    }
+                });
+    }
+
+    private void showSerialOrWifiDialog(String initialValue) {
+        final String[] types = DevStore.TYPES; // {"IDU", "STB", "ODU"}
+        String detected = Kind.of(initialValue);
+        int defaultIdx = 0;
+        for (int i = 0; i < types.length; i++) {
+            if (types[i].equalsIgnoreCase(detected)) {
+                defaultIdx = i;
+                break;
+            }
+        }
+        final int[] selectedTypeIdx = {defaultIdx};
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this, 16);
+        box.setPadding(pad, pad / 2, pad, pad / 2);
+
+        TextView typeLbl = Ui.text(this, "डिवाइस प्रकार चुनें:", 13, Ui.MUTED, true);
+        box.addView(typeLbl, Ui.lp(this, -2, -2, 0, 0, 0, 6));
+
+        final TextView typeBtn = Ui.text(this, "प्रकार: " + types[selectedTypeIdx[0]] + "  (बदलने के लिए दबाएँ)", 14, 0xFF60A5FA, true);
+        typeBtn.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
+        typeBtn.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("प्रकार चुनें")
+                .setItems(types, (d, which) -> {
+                    selectedTypeIdx[0] = which;
+                    typeBtn.setText("प्रकार: " + types[which] + "  (बदलने के लिए दबाएँ)");
+                })
+                .show());
+        box.addView(typeBtn, Ui.lp(this, -1, -2, 0, 0, 0, 10));
+
+        final EditText input = new EditText(this);
+        input.setHint("सीरियल या वाई-फाई नंबर लिखें / जांचें");
+        input.setText(initialValue == null ? "" : initialValue);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        input.setSingleLine(true);
+        box.addView(input, Ui.lp(this, -1, -2, 0, 0, 0, 0));
+
+        new AlertDialog.Builder(this)
+                .setTitle("डिवाइस / वाई-फाई सीरियल जोड़ें")
+                .setView(box)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    String val = DevStore.clean(input.getText().toString());
+                    if (val.isEmpty()) {
+                        message("सीरियल या वाई-फाई नंबर खाली है", true);
+                        return;
+                    }
+                    DevStore store = new DevStore(this);
+                    String chosenType = types[selectedTypeIdx[0]];
+                    int res = store.add(chosenType, val);
+                    if (res > 0) {
+                        DevSync.push(this);
+                        message(chosenType + " #" + res + " सेव हो गया: " + val, false);
+                    } else {
+                        message("यह नंबर (" + val + ") पहले से सूची #" + Math.abs(res) + " में मौजूद है", true);
+                    }
+                })
+                .setNeutralButton("दोबारा स्कैन करें", (dialog, which) -> openBarcodeScanner())
+                .setNegativeButton("रद्द करें", null)
+                .show();
     }
 }

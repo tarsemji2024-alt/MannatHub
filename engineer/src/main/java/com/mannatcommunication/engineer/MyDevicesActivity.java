@@ -5,6 +5,9 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.GestureDetector;
@@ -44,6 +47,11 @@ public class MyDevicesActivity extends Activity {
     private final List<String[]> rows = new ArrayList<>();       // {क्रम संख्या, सीरियल}
     private final Set<String> selected = new LinkedHashSet<>();
     private BaseAdapter adapter;
+    private float swipeStartY = -1f;
+    private long lastSwipeTime = 0L;
+    private int swipeCount = 0;
+    private boolean autoNextScan = false;
+    private final Handler scanHandler = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle b) {
@@ -240,12 +248,18 @@ public class MyDevicesActivity extends Activity {
         String extracted = Kind.extractRsn(raw);
         final String rsn = extracted.isEmpty() ? DevStore.clean(raw) : extracted;
         if (rsn.isEmpty()) return;
-        String kind = Kind.of(rsn);
-        if (kind.isEmpty()) {                       // पहचान न हो तो पूछो
+        String kind = Kind.detectLearned(this, raw != null && !raw.trim().isEmpty() ? raw : rsn);
+        if (kind.isEmpty()) {
             final String[] opts = DevStore.TYPES;
-            new AlertDialog.Builder(this).setTitle(rsn + " - कौन-सा डिवाइस है?")
-                    .setItems(opts, (d, w) -> doAdd(opts[w], rsn))
-                    .setNegativeButton("Cancel", null).show();
+            new AlertDialog.Builder(this)
+                    .setTitle(rsn + " - यह C6/ODU है या कौन-सा डिवाइस?")
+                    .setMessage("यह या तो ODU या C6 होगा — चुनें (कुछ बार पूछने के बाद ऐप अपने-आप पहचानने लगेगा):")
+                    .setItems(opts, (d, w) -> {
+                        Kind.learnType(this, raw, opts[w]);
+                        doAdd(opts[w], rsn);
+                    })
+                    .setNegativeButton("Cancel", (d, w) -> autoNextScan = false)
+                    .show();
             return;
         }
         doAdd(kind, rsn);
@@ -282,6 +296,8 @@ public class MyDevicesActivity extends Activity {
             return;
         }
         Toast.makeText(this, Kind.displayLabel(type) + " #" + pos + " जुड़ा", Toast.LENGTH_SHORT).show();
+        scheduleNextScanIfEnabled();
+        scheduleNextScanIfEnabled();
     }
 
     /** {Red Data का uid, नाम, गाँव} या न मिले तो null */
@@ -348,6 +364,49 @@ public class MyDevicesActivity extends Activity {
                     }
                     addSerial(rsn);
                 })
-                .addOnFailureListener(e -> { if (!ScanErrors.isCancel(e)) Toast.makeText(this, "Scan नहीं हुआ", Toast.LENGTH_SHORT).show(); });
+                .addOnFailureListener(e -> { autoNextScan = false;
+                    autoNextScan = false;
+                    if (!ScanErrors.isCancel(e)) Toast.makeText(this, "Scan नहीं हुआ", Toast.LENGTH_SHORT).show(); });
+    }
+
+    // ---- My Devices स्क्रीन पर 2 बार नीचे स्वाइप = ऑटो-नेक्स्ट स्कैनर ----
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        int minPull = Ui.dp(this, 100);
+        if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            swipeStartY = ev.getY();
+        } else if (ev.getActionMasked() == MotionEvent.ACTION_UP && swipeStartY >= 0f) {
+            float dy = ev.getY() - swipeStartY;
+            swipeStartY = -1f;
+            if (dy > minPull) {
+                long now = SystemClock.uptimeMillis();
+                if (now - lastSwipeTime > 1400L) {
+                    swipeCount = 0;
+                }
+                lastSwipeTime = now;
+                swipeCount++;
+                if (swipeCount >= 2) {
+                    swipeCount = 0;
+                    scanHandler.removeCallbacksAndMessages(null);
+                    autoNextScan = true;
+                    scan();
+                } else {
+                    scanHandler.removeCallbacksAndMessages(null);
+                    scanHandler.postDelayed(() -> swipeCount = 0, 1400L);
+                    Toast.makeText(this, "स्कैनर चलाने के लिए एक बार और नीचे स्वाइप करें", Toast.LENGTH_SHORT).show();
+                }
+            }
+        }
+        return super.dispatchTouchEvent(ev);
+    }
+
+    private void scheduleNextScanIfEnabled() {
+        if (!autoNextScan) return;
+        scanHandler.removeCallbacksAndMessages(null);
+        scanHandler.postDelayed(() -> {
+            if (autoNextScan && !isFinishing() && !isDestroyed()) {
+                scan();
+            }
+        }, 450L);
     }
 }
