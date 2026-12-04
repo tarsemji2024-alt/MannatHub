@@ -11,10 +11,26 @@ android {
         applicationId = "com.mannatcommunication.engineer"
         minSdk = 23
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 10
+        versionName = "1.1"
     }
-
+	 signingConfigs {
+        create("release") {
+            val ksPath = System.getenv("KEYSTORE_FILE")
+                ?: listOf(
+                    file("../mannat_release.jks"),
+                    file("mannat_release.jks"),
+                    file(System.getProperty("user.home") + "/.android/mannat_release.jks")
+                ).firstOrNull { it.exists() }?.absolutePath
+            if (ksPath != null) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "mannat123"
+                keyAlias = System.getenv("KEY_ALIAS") ?: "mannat"
+                keyPassword = System.getenv("KEY_PASSWORD") ?: "mannat123"
+            }
+        }
+    }
+	
     buildTypes {
         release {
             isMinifyEnabled = false
