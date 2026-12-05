@@ -160,22 +160,27 @@ public class JioActivity extends Activity {
         // फ़ॉर्म के आइकन: 🗺 नक्शा, 📅 तारीख़, 📷 स्कैनर, ✕ डिवाइस हटाना
         findViewById(R.id.btnPickLocation).setOnClickListener(v -> onLocationIcon());
         findViewById(R.id.btnPickDate).setOnClickListener(v -> pickStartDate());
-        // एक टैप = टाइप / पेस्ट (कोई भी नंबर), दो टैप = स्कैनर
-        final View btnScanDev = findViewById(R.id.btnScanDevice);
+        // पट्टी = सीधे लिखने का खाना: एक क्लिक = टाइप / पेस्ट (कोई पॉपअप नहीं), डबल क्लिक = सीधे स्कैनर
+        final EditText etScan = findViewById(R.id.btnScanDevice);
         final GestureDetector scanGd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
-            @Override public boolean onDown(MotionEvent e) { return true; }
-            @Override public boolean onSingleTapConfirmed(MotionEvent e) {
-                hideKeyboard(btnScanDev);
-                openManualRsnDialog();
-                return true;
-            }
             @Override public boolean onDoubleTap(MotionEvent e) {
-                hideKeyboard(btnScanDev);
+                etScan.setText("");
+                etScan.clearFocus();
+                hideKeyboard(etScan);
                 scanDevice();
                 return true;
             }
         });
-        btnScanDev.setOnTouchListener((v, ev) -> scanGd.onTouchEvent(ev));
+        etScan.setOnTouchListener((v, ev) -> {
+            scanGd.onTouchEvent(ev);
+            return false;                                  // लिखना / चुनना / पेस्ट सामान्य चलता रहे
+        });
+        etScan.setOnEditorActionListener((v, actionId, ev) -> {
+            commitScanText(etScan);
+            hideKeyboard(etScan);
+            return true;
+        });
+        etScan.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) commitScanText(etScan); });
         findViewById(R.id.clrOdu).setOnClickListener(v -> { etOduSerial.setText(""); refreshDeviceRows(); });
         findViewById(R.id.clrIdu).setOnClickListener(v -> { etIduSerial.setText(""); refreshDeviceRows(); });
         findViewById(R.id.clrStb).setOnClickListener(v -> { etStbSerial.setText(""); refreshDeviceRows(); });
@@ -199,11 +204,10 @@ public class JioActivity extends Activity {
         // सर्च बॉक्स: एक टैप = स्कैनर (कस्टमर की जानकारी), दो टैप = नाम / मोबाइल लिखो, एक Back = लिखना बंद
         searchGestures = SearchBoxGestures.attach(etSearch);
 
-        // ODU / IDU / STB खानों पर टैप = स्कैनर खुलेगा (पहला स्कैन = पहला डिवाइस, दूसरा स्कैन = दूसरा डिवाइस);
-        // टाइप करना हो तो खाने को देर तक दबाओ
-        attachTapScan(etOduSerial);
-        attachTapScan(etIduSerial);
-        attachTapScan(etStbSerial);
+        // ODU / IDU / STB खानों में लिखा हुआ सीधे एडिट होता है; देर तक दबाने पर Copy / Paste मिलता है
+        attachRowEdit(etOduSerial);
+        attachRowEdit(etIduSerial);
+        attachRowEdit(etStbSerial);
 
         // रोज़ सुबह 4 महीने वाले कस्टमर की जाँच + नोटिफ़िकेशन की अनुमति
         scheduleReminder();
@@ -529,6 +533,36 @@ public class JioActivity extends Activity {
                     }
                 })
                 .show();
+    }
+
+    /** सेव किए ODU / IDU / STB खाने: टैप = एडिट, दबाकर रखो = Copy / Paste (सिस्टम मेन्यू) */
+    private void attachRowEdit(final EditText field) {
+        field.setFocusable(true);
+        field.setFocusableInTouchMode(true);
+        field.setOnFocusChangeListener((v, hasFocus) -> {
+            if (!hasFocus) {
+                String t = field.getText().toString().trim().toUpperCase(Locale.ROOT).replaceAll("\\s+", "");
+                if (!t.equals(field.getText().toString())) field.setText(t);
+                refreshDeviceRows();                        // खाली छोड़ा तो वह खाना छिप जाएगा
+            }
+        });
+        field.setOnEditorActionListener((v, actionId, ev) -> {
+            field.clearFocus();
+            hideKeyboard(field);
+            return true;
+        });
+    }
+
+    /** पट्टी में लिखा / पेस्ट किया RSN: ODU / IDU / STB अपने-आप पहचानकर सही खाने में भर देता है */
+    private void commitScanText(EditText et) {
+        String raw = et.getText().toString().trim();
+        if (raw.isEmpty()) return;
+        et.setText("");
+        String rsn = extractRsn(raw);
+        if (rsn.isEmpty()) rsn = raw.toUpperCase(Locale.ROOT).replaceAll("\\s+", "");
+        String type = detectDeviceType(raw, rsn);
+        if (type == null) askDeviceType(rsn);
+        else applyScan(type, rsn);
     }
 
     private void attachTapScan(final EditText field) {
@@ -2267,54 +2301,6 @@ public class JioActivity extends Activity {
     // Returns "ODU", "IDU" or "STB", or null when it cannot be told apart.
     // 1) the label text itself says ODU / IDU / STB, 2) the same RSN or an RSN with
     // the same starting letters is already saved under one device type.
-
-    private void openManualRsnDialog() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(20), dp(12), dp(20), dp(8));
-
-        TextView hint = new TextView(this);
-        hint.setText("Type or paste RSN number. Go Back or tap Add to auto-detect ODU / IDU / STB and save.");
-        hint.setTextSize(13);
-        hint.setTextColor(0xFF9A9CB5);
-        box.addView(hint);
-
-        final EditText et = new EditText(this);
-        et.setHint("e.g. R... (Paste or type RSN)");
-        et.setSingleLine(true);
-        et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(10);
-        box.addView(et, lp);
-
-        final boolean[] handled = {false};
-        final Runnable commit = () -> {
-            if (handled[0]) return;
-            String raw = et.getText().toString().trim();
-            if (raw.isEmpty()) return;
-            handled[0] = true;
-            String rsn = extractRsn(raw);
-            if (rsn.isEmpty()) rsn = raw.toUpperCase(Locale.ROOT).replaceAll("\\s+", "");
-            String type = detectDeviceType(raw, rsn);
-            if (type == null) askDeviceType(rsn);
-            else applyScan(type, rsn);
-        };
-
-        final AlertDialog dlg = new AlertDialog.Builder(this)
-                .setTitle("Manual / Paste RSN")
-                .setView(box)
-                .setPositiveButton("Add", (d, w) -> commit.run())
-                .setNegativeButton("Cancel", (d, w) -> handled[0] = true)
-                .create();
-        dlg.setOnDismissListener(d -> commit.run());
-        et.setOnEditorActionListener((v, actionId, ev) -> {
-            commit.run();
-            dlg.dismiss();
-            return true;
-        });
-        dlg.show();
-        et.requestFocus();
-    }
 
     private String detectDeviceType(String raw, String rsn) {
         if (rsn != null && rsn.length() >= 5) {

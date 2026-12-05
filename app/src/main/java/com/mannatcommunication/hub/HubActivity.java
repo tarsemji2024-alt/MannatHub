@@ -75,6 +75,13 @@ public class HubActivity extends Activity {
         return g;
     }
 
+    /** हल्का ग्रेडिएंट + गोल कोने वाला मॉडर्न बटन-बैकग्राउंड */
+    private GradientDrawable gradRound(int c1, int c2, float radiusDp) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{c1, c2});
+        g.setCornerRadius(dp(radiusDp));
+        return g;
+    }
+
     private TextView text(String t, float sp, int color, boolean bold) {
         TextView v = new TextView(this);
         v.setText(t);
@@ -484,45 +491,45 @@ public class HubActivity extends Activity {
                 box.addView(text("Workspace: " + curWs.trim(), 12, 0xFF8A8DA3, false), lp(-2, -2, 2, 0, 0, 12));
             }
 
-            TextView btnSync = text("Data Sync", 16, Color.WHITE, true);
+            TextView btnSync = text("🔁  Data Sync", 16, Color.WHITE, true);
             btnSync.setGravity(Gravity.CENTER);
             btnSync.setPadding(dp(16), dp(14), dp(16), dp(14));
-            btnSync.setBackground(round(0xFF3B82F6, 14));
+            btnSync.setBackground(gradRound(0xFF3B82F6, 0xFF1D4ED8, 18));
             box.addView(btnSync, lp(-1, -2, 0, 0, 0, 12));
 
             TextView btnBackup = text("💾  Backup Data", 16, Color.WHITE, true);
             btnBackup.setGravity(Gravity.CENTER);
             btnBackup.setPadding(dp(16), dp(14), dp(16), dp(14));
-            btnBackup.setBackground(round(0xFF16A34A, 14));
+            btnBackup.setBackground(gradRound(0xFF22C55E, 0xFF15803D, 18));
             box.addView(btnBackup, lp(-1, -2, 0, 0, 0, 12));
 
             TextView btnUpdate = text("🔄  Check for Update", 16, Color.WHITE, true);
             btnUpdate.setGravity(Gravity.CENTER);
             btnUpdate.setPadding(dp(16), dp(14), dp(16), dp(14));
-            btnUpdate.setBackground(round(0xFF7C3AED, 14));
+            btnUpdate.setBackground(gradRound(0xFF8B5CF6, 0xFF6D28D9, 18));
             box.addView(btnUpdate, lp(-1, -2, 0, 0, 0, 12));
 
-            TextView btnReset = text("Reset Password", 16, Color.WHITE, true);
+            TextView btnReset = text("🔑  Reset Password", 16, Color.WHITE, true);
             btnReset.setGravity(Gravity.CENTER);
             btnReset.setPadding(dp(16), dp(14), dp(16), dp(14));
-            btnReset.setBackground(round(0xFFF59E0B, 14));
+            btnReset.setBackground(gradRound(0xFFFBBF24, 0xFFD97706, 18));
             box.addView(btnReset, lp(-1, -2, 0, 0, 0, 12));
 
-            TextView btnLogout = text("Logout", 16, Color.WHITE, true);
+            TextView btnLogout = text("🚪  Logout", 16, Color.WHITE, true);
             btnLogout.setGravity(Gravity.CENTER);
             btnLogout.setPadding(dp(16), dp(14), dp(16), dp(14));
-            btnLogout.setBackground(round(0xFFDC2626, 14));
+            btnLogout.setBackground(gradRound(0xFFEF4444, 0xFFB91C1C, 18));
             box.addView(btnLogout, lp(-1, -2, 0, 0, 0, 0));
 
             LinearLayout cardWrap = new LinearLayout(this);
             cardWrap.setOrientation(LinearLayout.VERTICAL);
             cardWrap.setPadding(dp(18), dp(18), dp(18), dp(18));
             GradientDrawable pBg = new GradientDrawable();
-            pBg.setColor(0xFF000000);
-            pBg.setCornerRadius(dp(24));
-            pBg.setStroke(dp(2), 0xFFFFFFFF);
+            pBg.setColor(0xFF0A0A10);
+            pBg.setCornerRadius(dp(30));
+            pBg.setStroke(dp(1), 0xFF4A4F85);
             cardWrap.setBackground(pBg);
-            TextView pTitle = text("Profile & Settings", 22, Color.WHITE, true);
+            TextView pTitle = text("👤  Profile & Settings", 22, Color.WHITE, true);
             cardWrap.addView(pTitle, lp(-2, -2, 2, 0, 0, 6));
             cardWrap.addView(box, lp(-1, -2, 0, 0, 0, 0));
             final Dialog dlg = new Dialog(this);

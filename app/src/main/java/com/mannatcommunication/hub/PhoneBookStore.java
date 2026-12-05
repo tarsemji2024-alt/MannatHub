@@ -28,6 +28,15 @@ final class PhoneBookStore {
         String photoUri = "";
         String offerNote = "";
         String websiteUrl = "";
+        String waSent = "";          // WhatsApp मैसेज भेजने की तारीख; "Not on WhatsApp" = नंबर WhatsApp पर नहीं
+
+        Contact copy() {
+            Contact c = new Contact();
+            c.id = id; c.name = name; c.fatherName = fatherName; c.mobile = mobile;
+            c.village = village; c.address = address; c.source = source; c.photoUri = photoUri;
+            c.offerNote = offerNote; c.websiteUrl = websiteUrl; c.waSent = waSent;
+            return c;
+        }
 
         JSONObject toJson() {
             JSONObject o = new JSONObject();
@@ -42,6 +51,7 @@ final class PhoneBookStore {
                 o.put("photoUri", photoUri);
                 o.put("offerNote", offerNote);
                 o.put("websiteUrl", websiteUrl);
+                o.put("waSent", waSent);
             } catch (Exception ignored) { }
             return o;
         }
@@ -59,6 +69,7 @@ final class PhoneBookStore {
             c.photoUri = o.optString("photoUri", "");
             c.offerNote = o.optString("offerNote", "");
             c.websiteUrl = o.optString("websiteUrl", "");
+            c.waSent = o.optString("waSent", "");
             return c;
         }
     }
@@ -141,6 +152,127 @@ final class PhoneBookStore {
     }
 
     // ------------------------------------------------------------------
+    // डिलीट / एडिट / भेजा-हुआ निशान
+    // डिलीट किए कस्टमर की "निशानी" (नंबर या नाम+गाँव) याद रहती है, ताकि Red Data / Jio से सिंक उसे फिर वापस न जोड़ दे
+    // ------------------------------------------------------------------
+
+    private static final String KEY_DELETED = "deleted_keys";
+
+    private java.util.HashSet<String> tombs() {
+        java.util.HashSet<String> s = new java.util.HashSet<>();
+        try {
+            JSONArray a = new JSONArray(sp.getString(KEY_DELETED, "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                String k = a.optString(i, "");
+                if (!k.isEmpty()) s.add(k);
+            }
+        } catch (Exception ignored) { }
+        return s;
+    }
+
+    private void saveTombs(java.util.HashSet<String> s) {
+        JSONArray a = new JSONArray();
+        for (String k : s) a.put(k);
+        sp.edit().putString(KEY_DELETED, a.toString()).apply();
+    }
+
+    private static String mobKey(String mobile) {
+        String m = normMobile(mobile);
+        return m.isEmpty() ? "" : "m:" + m;
+    }
+
+    private static String personKey(Contact c) {
+        String n = safe(c.name).toLowerCase(Locale.ROOT);
+        return n.isEmpty() ? "" : "n:" + n + "|" + safe(c.village).toLowerCase(Locale.ROOT);
+    }
+
+    /** इस कस्टमर की निशानी (नंबर हो तो नंबर, वरना नाम+गाँव) */
+    private static String tombKeyOf(Contact c) {
+        String mk = mobKey(c.mobile);
+        return mk.isEmpty() ? personKey(c) : mk;
+    }
+
+    private static int findIndex(List<Contact> list, Contact c) {
+        if (!safe(c.id).isEmpty()) {
+            for (int i = 0; i < list.size(); i++) {
+                if (c.id.equals(list.get(i).id)) return i;
+            }
+        }
+        String m = normMobile(c.mobile);
+        String n = safe(c.name).toLowerCase(Locale.ROOT);
+        String v = safe(c.village).toLowerCase(Locale.ROOT);
+        for (int i = 0; i < list.size(); i++) {
+            Contact x = list.get(i);
+            if (normMobile(x.mobile).equals(m)
+                    && safe(x.name).toLowerCase(Locale.ROOT).equals(n)
+                    && safe(x.village).toLowerCase(Locale.ROOT).equals(v)) return i;
+        }
+        return -1;
+    }
+
+    /** कस्टमर हटाओ और उसकी निशानी याद रखो */
+    boolean delete(Contact c) {
+        synchronized (LOCK) {
+            List<Contact> list = all();
+            int i = findIndex(list, c);
+            if (i < 0) return false;
+            Contact gone = list.remove(i);
+            java.util.HashSet<String> t = tombs();
+            String k = tombKeyOf(gone);
+            if (!k.isEmpty()) t.add(k);
+            saveTombs(t);
+            saveAll(list);
+            return true;
+        }
+    }
+
+    /** एडिट किया हुआ कस्टमर सेव करो (before = एडिट से पहले वाला) */
+    boolean update(Contact edited, Contact before) {
+        synchronized (LOCK) {
+            List<Contact> list = all();
+            int i = findIndex(list, before);
+            if (i < 0) return false;
+            Contact old = list.get(i);
+            boolean mobChanged = !normMobile(old.mobile).equals(normMobile(edited.mobile));
+            boolean personChanged = !personKey(old).equals(personKey(edited));
+            java.util.HashSet<String> t = tombs();
+            // पुराना नंबर / नाम Red Data या Jio में अब भी है; उसे फिर से नया कस्टमर बनने से रोको
+            if (mobChanged && !mobKey(old.mobile).isEmpty()) t.add(mobKey(old.mobile));
+            else if (mobKey(old.mobile).isEmpty() && personChanged && !personKey(old).isEmpty()) t.add(personKey(old));
+            // नए नंबर / नाम की निशानी हटाओ (वह कस्टमर अब चाहिए)
+            t.remove(mobKey(edited.mobile));
+            if (mobKey(edited.mobile).isEmpty()) t.remove(personKey(edited));
+            saveTombs(t);
+            edited.id = old.id;
+            list.set(i, edited);
+            saveAll(list);
+            return true;
+        }
+    }
+
+    /** हाथ से जोड़ा नया कस्टमर: पुरानी डिलीट-निशानी हटाकर जोड़ो */
+    boolean addManual(Contact c) {
+        synchronized (LOCK) {
+            java.util.HashSet<String> t = tombs();
+            t.remove(mobKey(c.mobile));
+            if (mobKey(c.mobile).isEmpty()) t.remove(personKey(c));
+            saveTombs(t);
+            return upsertLocked(c);
+        }
+    }
+
+    /** WhatsApp का निशान सेव ("" = मिटाओ) */
+    void setSent(Contact c, String value) {
+        synchronized (LOCK) {
+            List<Contact> list = all();
+            int i = findIndex(list, c);
+            if (i < 0) return;
+            list.get(i).waSent = value == null ? "" : value;
+            saveAll(list);
+        }
+    }
+
+    // ------------------------------------------------------------------
     // Red Data + Jio Customers -> Phone Book (अपने-आप, बिना डुप्लिकेट, कुछ भी डिलीट नहीं)
     // ------------------------------------------------------------------
 
@@ -208,6 +340,7 @@ final class PhoneBookStore {
         HashMap<String, Contact> byPerson = new HashMap<>();
         for (Contact c : list) index(c, byMob, byPerson);
 
+        java.util.HashSet<String> dead = tombs();
         int added = 0;
         boolean changed = false;
         for (Contact in : incoming) {
@@ -215,6 +348,10 @@ final class PhoneBookStore {
             String nm = safe(in.name).toLowerCase(Locale.ROOT);
             String vil = safe(in.village).toLowerCase(Locale.ROOT);
             if (mob.isEmpty() && nm.isEmpty()) continue;
+            if (!dead.isEmpty()) {                       // डिलीट किया हुआ कस्टमर वापस नहीं जुड़ेगा
+                if (!mob.isEmpty()) { if (dead.contains("m:" + mob)) continue; }
+                else if (dead.contains("n:" + nm + "|" + vil)) continue;
+            }
 
             Contact cur = mob.isEmpty() ? null : byMob.get(mob);
             if (cur == null && !nm.isEmpty()) cur = byPerson.get(nm + "|" + vil);

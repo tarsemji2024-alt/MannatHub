@@ -727,28 +727,71 @@ public class EngineersActivity extends Activity {
             content.addView(text("इस इंजीनियर का कोई भी डिवाइस अभी Red Data के Work Order से मैच नहीं हुआ है।", 14, 0xFF9A9CB5, false));
             return;
         }
+        // हर कस्टमर (WO) का एक ही कार्ड: उसमें IDU / STB / ODU सब डिवाइस साथ-साथ (इंजीनियर ऐप जैसा)
         Map<String, List<String[]>> grouped = new LinkedHashMap<>();
         for (String[] m : matched) {
             String gk = !m[0].isEmpty() ? "WO:" + m[0] : (m[1] + "|" + m[3]);
-            grouped.computeIfAbsent(gk, k -> new ArrayList<>()).add(m);
+            List<String[]> g = grouped.computeIfAbsent(gk, k -> new ArrayList<>());
+            boolean dup = false;
+            for (String[] x : g) if (x[6].equals(m[6])) { dup = true; break; }
+            if (!dup) g.add(m);
         }
+        cnt.setText(grouped.size() + " Matched  •  " + matched.size() + " Devices");
         for (List<String[]> grp : grouped.values()) {
-            String[] m = grp.get(0);
+            final String[] m = grp.get(0);
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.VERTICAL);
             row.setPadding(dp(14), dp(12), dp(14), dp(12));
-            row.setBackground(card(0xFFF59E0B));
-            row.addView(text("WO: " + (m[0].isEmpty() ? "-" : m[0]) + (m[4].isEmpty() ? "" : "   " + m[4]), 12, 0xFFFBBF24, true));
-            row.addView(text(m[1].isEmpty() ? "Customer" : m[1], 17, Color.WHITE, true), lp(-2, -2, 0, 4, 0, 0));
-            row.addView(text("📍 " + m[2] + "   📱 " + m[3], 12, 0xFFC9CBE0, false), lp(-2, -2, 0, 2, 0, 6));
-            for (int gi = 0; gi < grp.size(); gi++) {
-                String[] dm = grp.get(gi);
-                TextView devLine = text("✅ " + dm[5] + " #" + dm[7] + "   " + dm[6], 13, 0xFF4ADE80, true);
+            row.setBackground(card(0xFFFF4DA6));       // गुलाबी किनारी: वर्क ऑर्डर पहले से आ चुका है
+
+            LinearLayout top = new LinearLayout(this);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            TextView wo = text("WO: " + (m[0].isEmpty() ? "-" : m[0]), 12, 0xFFFBBF24, true);
+            wo.setPadding(dp(10), dp(3), dp(10), dp(3));
+            wo.setBackground(round(0x33F59E0B, 12));
+            top.addView(wo, new LinearLayout.LayoutParams(0, -2, 1f));
+            boolean pending = m[4].isEmpty();           // Red Data में अभी स्टेटस नहीं = Pending
+            TextView st = text(pending ? "Pending" : m[4], 11, Color.WHITE, true);
+            st.setPadding(dp(8), dp(2), dp(8), dp(2));
+            st.setBackground(round(pending ? 0xFFE08A00
+                    : m[4].toLowerCase(Locale.ROOT).startsWith("done") ? 0xFF1E9E5A : 0xFF3B82F6, 10));
+            top.addView(st);
+            row.addView(top);
+
+            row.addView(text("📦 ऑलरेडी वर्क ऑर्डर आ चुका है", 12, 0xFFFF8CC6, true), lp(-2, -2, 0, 6, 0, 0));
+            row.addView(text(m[1].isEmpty() ? "Customer" : m[1], 18, Color.WHITE, true), lp(-2, -2, 0, 6, 0, 0));
+            row.addView(text("📍 " + (m[2].isEmpty() ? "-" : m[2]) + "   •   📱 " + (m[3].isEmpty() ? "-" : m[3]),
+                    13, 0xFFC9CBE0, false), lp(-2, -2, 0, 2, 0, 8));
+            for (String[] dm : grp) {
+                TextView devLine = text("✅ " + dm[5] + " #" + dm[7] + "  •  " + dm[6], 13, 0xFF4ADE80, true);
                 devLine.setPadding(dp(10), dp(6), dp(10), dp(6));
                 devLine.setBackground(round(0xFF15382B, 10));
-                row.addView(devLine, lp(-1, -2, 0, gi == 0 ? 0 : 6, 0, 0));
+                row.addView(devLine, lp(-1, -2, 0, 0, 0, 6));
             }
-            content.addView(row, lp(-1, -2, 0, 0, 0, 8));
+
+            LinearLayout acts = new LinearLayout(this);
+            acts.setOrientation(LinearLayout.HORIZONTAL);
+            TextView openRed = text("📖 Open Red Data", 13, Color.WHITE, true);
+            openRed.setGravity(Gravity.CENTER);
+            openRed.setPadding(0, dp(8), 0, dp(8));
+            openRed.setBackground(round(0xFF3D4DB7, 10));
+            openRed.setOnClickListener(v -> startActivity(new Intent(this, RedDataActivity.class)));
+            acts.addView(openRed, new LinearLayout.LayoutParams(0, -2, 1f));
+            if (!m[3].trim().isEmpty()) {
+                TextView callBtn = text("📞 Call", 13, Color.WHITE, true);
+                callBtn.setGravity(Gravity.CENTER);
+                callBtn.setPadding(0, dp(8), 0, dp(8));
+                callBtn.setBackground(round(0xFF1F7A4C, 10));
+                callBtn.setOnClickListener(v -> {
+                    try { startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + m[3].trim()))); }
+                    catch (Exception e) { Toast.makeText(this, "Dialer error", Toast.LENGTH_SHORT).show(); }
+                });
+                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1f);
+                cp.leftMargin = dp(8);
+                acts.addView(callBtn, cp);
+            }
+            row.addView(acts, lp(-1, -2, 0, 4, 0, 0));
+            content.addView(row, lp(-1, -2, 0, 0, 0, 10));
         }
     }
 

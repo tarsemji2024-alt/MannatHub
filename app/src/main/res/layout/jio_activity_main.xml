@@ -374,16 +374,21 @@
                     android:textSize="24sp" />
             </LinearLayout>
 
-            <TextView
+            <EditText
                 android:id="@+id/btnScanDevice"
                 android:layout_width="match_parent"
                 android:layout_height="58dp"
                 android:layout_marginTop="12dp"
                 android:background="@drawable/jio_edittext_border"
-                android:contentDescription="Scan device"
-                android:gravity="center"
-                android:text="📷  Scan device (ODU / IDU / STB)"
+                android:gravity="center_vertical"
+                android:hint="RSN लिखें / पेस्ट करें  (ODU / IDU / STB)"
+                android:imeOptions="actionDone"
+                android:inputType="textCapCharacters"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                android:singleLine="true"
                 android:textColor="@color/jio_text_primary"
+                android:textColorHint="@color/jio_text_secondary"
                 android:textSize="16sp" />
 
             <LinearLayout

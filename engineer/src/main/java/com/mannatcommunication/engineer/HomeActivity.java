@@ -487,93 +487,157 @@ public class HomeActivity extends Activity {
     }
 
     // ---------- Edit Profile + Graceful Logout Inside Profile Section ----------
+    // फ़ोटो पर क्लिक करने पर बदलने के लिए: कार्ड खुला हो तो उसकी फ़ोटो भी साथ-साथ बदलती है
+    private ImageView dlgPhoto;
+    private TextView dlgPhotoHint;
+
+    private Bitmap loadProfileBitmap() {
+        File localFile = new File(getFilesDir(), "eng_profile_photo.jpg");
+        if (localFile.exists()) {
+            Bitmap b = BitmapFactory.decodeFile(localFile.getAbsolutePath());
+            if (b != null) return b;
+        }
+        String b64 = sp.getString("photoB64", null);
+        if (b64 != null && !b64.isEmpty()) {
+            try {
+                byte[] raw = Base64.decode(b64, Base64.DEFAULT);
+                return BitmapFactory.decodeByteArray(raw, 0, raw.length);
+            } catch (Exception ignored) { }
+        }
+        return null;
+    }
+
+    private EditText profileField(LinearLayout box, String hint, int inputType, String value) {
+        final EditText e = Ui.input(this, inputType);
+        e.setHint(hint);                              // हिंट खाने के अंदर; लिखते ही अपने-आप मिट जाता है
+        e.setHintTextColor(0xFF8A8DA8);
+        e.setText(value);
+        e.setBackground(Ui.round(this, 0xFF1A1C30, 16));
+        e.setPadding(Ui.dp(this, 16), Ui.dp(this, 13), Ui.dp(this, 16), Ui.dp(this, 13));
+        box.addView(e, Ui.lp(this, -1, -2, 0, 0, 0, 10));
+        return e;
+    }
+
+    private TextView profileButton(String t, int c1, int c2) {
+        TextView v = Ui.button(this, t, c1);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{c1, c2});
+        g.setCornerRadius(Ui.dp(this, 18));
+        v.setBackground(g);
+        return v;
+    }
+
     private void editProfile() {
         ScrollView sv = new ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), Ui.dp(this, 20), Ui.dp(this, 8));
+        box.setPadding(Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 16));
+        GradientDrawable cardBg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF14152A, 0xFF0A0A14});
+        cardBg.setCornerRadius(Ui.dp(this, 28));
+        cardBg.setStroke(Ui.dp(this, 1), 0xFF4A4F85);
+        box.setBackground(cardBg);
         sv.addView(box);
 
-        box.addView(Ui.text(this, "Full Name (नाम)", 12, Ui.MUTED, false));
-        final EditText eName = Ui.input(this, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        eName.setHint("Your name");
-        eName.setText(sp.getString("name", ""));
-        box.addView(eName, Ui.lp(this, -1, -2, 0, 4, 0, 10));
+        // ---- सबसे ऊपर गोल फ़ोटो (क्लिक = कैमरा / गैलरी से बदलो) ----
+        FrameLayout photoWrap = new FrameLayout(this);
+        int ps = Ui.dp(this, 104);
+        dlgPhoto = new ImageView(this);
+        dlgPhoto.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        GradientDrawable oval = new GradientDrawable();
+        oval.setShape(GradientDrawable.OVAL);
+        oval.setColor(0xFF242650);
+        oval.setStroke(Ui.dp(this, 3), 0xFF7B6CFF);
+        dlgPhoto.setBackground(oval);
+        dlgPhoto.setClipToOutline(true);
+        Bitmap cur = loadProfileBitmap();
+        if (cur != null) dlgPhoto.setImageBitmap(cur);
+        photoWrap.addView(dlgPhoto, new FrameLayout.LayoutParams(ps, ps, Gravity.CENTER));
+        dlgPhotoHint = Ui.text(this, "📷", 30, Color.WHITE, false);
+        dlgPhotoHint.setVisibility(cur == null ? View.VISIBLE : View.GONE);
+        photoWrap.addView(dlgPhotoHint, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        TextView badge = Ui.text(this, "📷", 13, Color.WHITE, false);
+        badge.setGravity(Gravity.CENTER);
+        badge.setBackground(Ui.round(this, 0xFF7B6CFF, 30));
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(Ui.dp(this, 32), Ui.dp(this, 32), Gravity.CENTER);
+        bl.leftMargin = Ui.dp(this, 38);
+        bl.topMargin = Ui.dp(this, 38);
+        photoWrap.addView(badge, bl);
+        photoWrap.setOnClickListener(v -> choosePhoto());
+        box.addView(photoWrap, Ui.lp(this, -1, Ui.dp(this, 110), 0, 0, 0, 4));
+        TextView tapHint = Ui.text(this, "फ़ोटो बदलने के लिए फ़ोटो दबाइए", 12, Ui.MUTED, false);
+        tapHint.setGravity(Gravity.CENTER);
+        box.addView(tapHint, Ui.lp(this, -1, -2, 0, 0, 0, 14));
 
-        box.addView(Ui.text(this, "Father's Name (पिता का नाम)", 12, Ui.MUTED, false));
-        final EditText eFather = Ui.input(this, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        eFather.setHint("Father's name");
-        eFather.setText(sp.getString("fatherName", ""));
-        box.addView(eFather, Ui.lp(this, -1, -2, 0, 4, 0, 10));
-
-        box.addView(Ui.text(this, "Mobile Number (मोबाइल)", 12, Ui.MUTED, false));
-        final EditText eMobile = Ui.input(this, InputType.TYPE_CLASS_NUMBER);
-        eMobile.setHint("10-digit mobile");
-        eMobile.setText(sp.getString("mobile", ""));
-        box.addView(eMobile, Ui.lp(this, -1, -2, 0, 4, 0, 10));
-
-        box.addView(Ui.text(this, "Village / Area (गाँव)", 12, Ui.MUTED, false));
-        final EditText eVillage = Ui.input(this, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        eVillage.setHint("Village name");
-        eVillage.setText(sp.getString("village", ""));
-        box.addView(eVillage, Ui.lp(this, -1, -2, 0, 4, 0, 10));
-
-        box.addView(Ui.text(this, "Full Address (पूरा पता - ID कार्ड के लिए)", 12, Ui.MUTED, false));
-        final EditText eAddress = Ui.input(this, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        eAddress.setHint("House No., Village, Tehsil, District");
-        eAddress.setText(sp.getString("address", ""));
-        box.addView(eAddress, Ui.lp(this, -1, -2, 0, 4, 0, 10));
+        // ---- खाने: हिंट अंदर ही ----
+        final EditText eName = profileField(box, "Full Name (नाम)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, sp.getString("name", ""));
+        final EditText eFather = profileField(box, "Father's Name (पिता का नाम)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, sp.getString("fatherName", ""));
+        final EditText eMobile = profileField(box, "Mobile Number (मोबाइल)", InputType.TYPE_CLASS_NUMBER, sp.getString("mobile", ""));
+        final EditText eVillage = profileField(box, "Village / Area (गाँव)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, sp.getString("village", ""));
+        final EditText eAddress = profileField(box, "Full Address (पूरा पता - ID कार्ड के लिए)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, sp.getString("address", ""));
 
         final String curCardNo = sp.getString("cardNumber", "");
         final boolean isApproved = sp.getBoolean("approved", false);
         box.addView(Ui.text(this, "Card Number: " + (curCardNo.isEmpty() ? "एडमिन अप्रूवल के बाद अपने आप बनेगा" : curCardNo),
-                13, curCardNo.isEmpty() ? 0xFFFFB74D : 0xFF2ECC71, true), Ui.lp(this, -2, -2, 0, 2, 0, 10));
+                13, curCardNo.isEmpty() ? 0xFFFFB74D : 0xFF2ECC71, true), Ui.lp(this, -2, -2, 2, 4, 0, 6));
 
         String emailVal = sp.getString("email", "");
         if (emailVal.isEmpty() && Cloud.auth().getCurrentUser() != null && Cloud.auth().getCurrentUser().getEmail() != null) {
             emailVal = Cloud.auth().getCurrentUser().getEmail();
         }
         if (!emailVal.isEmpty()) {
-            box.addView(Ui.text(this, "Email: " + emailVal, 12, Ui.MUTED, false), Ui.lp(this, -2, -2, 0, 0, 0, 12));
+            box.addView(Ui.text(this, "Email: " + emailVal, 12, Ui.MUTED, false), Ui.lp(this, -2, -2, 2, 0, 0, 14));
         }
 
         TextView btnDownloadCard = null;
         if (isApproved && !curCardNo.isEmpty()) {
-            btnDownloadCard = Ui.button(this, "🪪  Download ID Card", 0xFF16A34A);
+            btnDownloadCard = profileButton("🪪  Download ID Card", 0xFF22C55E, 0xFF15803D);
             box.addView(btnDownloadCard, Ui.lp(this, -1, -2, 0, 0, 0, 10));
         }
 
-        TextView btnPhoto = Ui.button(this, "📷  Change Profile Photo", 0xFF3B82F6);
-        box.addView(btnPhoto, Ui.lp(this, -1, -2, 0, 0, 0, 10));
-
-        TextView btnUpdate = Ui.button(this, "🔄  Check for Update", 0xFF7C3AED);
+        TextView btnUpdate = profileButton("🔄  Check for Update", 0xFF8B5CF6, 0xFF6D28D9);
         box.addView(btnUpdate, Ui.lp(this, -1, -2, 0, 0, 0, 10));
 
-        TextView btnLogout = Ui.button(this, "Logout Account", 0xFFB91C1C);
-        box.addView(btnLogout, Ui.lp(this, -1, -2, 0, 0, 0, 4));
+        TextView btnLogout = profileButton("🚪  Logout Account", 0xFFEF4444, 0xFFB91C1C);
+        box.addView(btnLogout, Ui.lp(this, -1, -2, 0, 0, 0, 14));
 
-        final AlertDialog dlg = new AlertDialog.Builder(this)
-                .setTitle("Profile")
-                .setView(sv)
-                .setPositiveButton("Save", (d, w) -> saveProfile(
-                        eName.getText().toString().trim(),
-                        eFather.getText().toString().trim(),
-                        eMobile.getText().toString().trim(),
-                        eVillage.getText().toString().trim(),
-                        eAddress.getText().toString().trim()))
-                .setNegativeButton("Cancel", null)
-                .create();
+        LinearLayout btns = new LinearLayout(this);
+        btns.setOrientation(LinearLayout.HORIZONTAL);
+        TextView btnCancel = Ui.button(this, "Cancel", 0xFF23263F);
+        TextView btnSave = profileButton("Save", 0xFF6C5CE7, 0xFF4F46E5);
+        btns.addView(btnCancel, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, -2, 1f);
+        slp.leftMargin = Ui.dp(this, 10);
+        btns.addView(btnSave, slp);
+        box.addView(btns, Ui.lp(this, -1, -2, 0, 0, 0, 0));
 
+        final android.app.Dialog dlg = new android.app.Dialog(this);
+        dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        dlg.setContentView(sv);
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            dlg.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92f),
+                    android.view.WindowManager.LayoutParams.WRAP_CONTENT);
+            dlg.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
+        }
+        dlg.setOnDismissListener(d -> { dlgPhoto = null; dlgPhotoHint = null; });
+
+        btnCancel.setOnClickListener(v -> dlg.dismiss());
+        btnSave.setOnClickListener(v -> {
+            saveProfile(
+                    eName.getText().toString().trim(),
+                    eFather.getText().toString().trim(),
+                    eMobile.getText().toString().trim(),
+                    eVillage.getText().toString().trim(),
+                    eAddress.getText().toString().trim());
+            dlg.dismiss();
+        });
         if (btnDownloadCard != null) {
             btnDownloadCard.setOnClickListener(v -> {
                 dlg.dismiss();
                 downloadIdCard();
             });
         }
-        btnPhoto.setOnClickListener(v -> {
-            dlg.dismiss();
-            choosePhoto();
-        });
         btnUpdate.setOnClickListener(v -> {
             dlg.dismiss();
             AppUpdater.check(this, true);
@@ -724,6 +788,8 @@ public class HomeActivity extends Activity {
             String b64 = toBase64(bmp);
             sp.edit().putString("photoB64", b64).apply();
             photo.setImageBitmap(bmp);
+            if (dlgPhoto != null) dlgPhoto.setImageBitmap(bmp);
+            if (dlgPhotoHint != null) dlgPhotoHint.setVisibility(View.GONE);
             Map<String, Object> m = new HashMap<>();
             m.put("photoB64", b64);
             m.put("updatedAt", FieldValue.serverTimestamp());

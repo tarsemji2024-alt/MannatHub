@@ -135,6 +135,7 @@
         </provider>
             <activity
             android:name=".PhoneBookActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:launchMode="singleTop" />
     </application>
 </manifest>
