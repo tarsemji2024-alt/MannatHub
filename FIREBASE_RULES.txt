@@ -1,0 +1,47 @@
+// Firestore -> Rules में यह पूरा चिपकाइए और Publish कीजिए।
+// ADMIN_EMAIL वाली जगह वह ईमेल लिखिए जिससे आप मुख्य ऐप में Sync लॉगिन करते हैं (Authentication में आपका अपना ईमेल)।
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null &&
+        request.auth.token.email in ['ADMIN_EMAIL'];
+    }
+
+    function approved(ws) {
+      return request.auth != null &&
+        get(/databases/$(database)/documents/workspaces/$(ws)/engineers/$(request.auth.uid)).data.approved == true;
+    }
+
+    match /workspaces/{ws} {
+
+      // मालिक (मुख्य ऐप): सब कुछ पढ़ना और लिखना
+      match /{document=**} {
+        allow read, write: if isAdmin();
+      }
+
+      // इंजीनियर की प्रोफ़ाइल: वह खुद बना सकता है (मंज़ूरी बाक़ी के साथ) और अपनी देख सकता है
+      match /engineers/{uid} {
+        allow create: if request.auth != null && request.auth.uid == uid
+                      && request.resource.data.approved == false;
+        allow read: if request.auth != null && request.auth.uid == uid;
+      }
+
+      // Red Data: मंज़ूर इंजीनियर सिर्फ़ पढ़ सकते हैं
+      match /red/{doc} {
+        allow read: if approved(ws);
+      }
+
+      // स्टेटस: मंज़ूर इंजीनियर भेज सकते हैं (मुख्य ऐप उसे Red Data में लगा देता है)
+      match /status/{doc} {
+        allow read, create, update: if approved(ws);
+      }
+
+      // इंजीनियर की अपनी All Devices: सिर्फ़ वही (और मालिक)
+      match /edev/{uid}/lists/{type} {
+        allow read, write: if approved(ws) && request.auth.uid == uid;
+      }
+    }
+  }
+}

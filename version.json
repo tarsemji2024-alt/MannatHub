@@ -1,0 +1,7 @@
+{
+  "versionCode": 4,
+  "versionName": "4.0",
+  "apkUrl": "https://github.com/tarsemji2024-alt/MannatHub/releases/latest/download/MannatHub.apk",
+  "releaseNotes": "वर्शन 4.0: Phone Book में फ़ोन के Contacts और Call History के नंबर अपने-आप जुड़ते हैं; रंगीन गाँव-सूची; पक्की signing key।",
+  "forceUpdate": false
+}

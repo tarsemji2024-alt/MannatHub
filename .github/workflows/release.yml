@@ -1,0 +1,101 @@
+name: Build and Release
+
+# main पर push होते ही चलता है।
+# app/build.gradle.kts या engineer/build.gradle.kts में versionCode/versionName बढ़ाइए और version.json में भी वही नंबर रखिए
+# -> दोनों APK बनकर एक नया Release अपने-आप बन जाएगा, और फ़ोन की ऐप अपडेट माँगने लगेगी।
+# वर्शन वही रहा तो कुछ नहीं बनेगा।
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read versions
+        id: ver
+        run: |
+          code() { grep -oP 'versionCode\s*=\s*\K[0-9]+' "$1" | head -1; }
+          name() { grep -oP 'versionName\s*=\s*"\K[^"]+' "$1" | head -1; }
+          HC=$(code app/build.gradle.kts); HN=$(name app/build.gradle.kts)
+          J=$(jq -r .versionCode version.json)
+          if [ "$J" != "$HC" ]; then echo "::error::version.json (main app) में versionCode $J है, gradle में $HC। दोनों एक रखिए।"; exit 1; fi
+          if [ -f engineer/build.gradle.kts ]; then
+            EC=$(code engineer/build.gradle.kts); EN=$(name engineer/build.gradle.kts)
+            J2=$(jq -r .versionCode engineer/version.json)
+            if [ "$J2" != "$EC" ]; then echo "::error::engineer/version.json में versionCode $J2 है, gradle में $EC। दोनों एक रखिए।"; exit 1; fi
+          else
+            EN=none
+          fi
+          echo "tag=hub${HN}-eng${EN}" >> "$GITHUB_OUTPUT"
+          echo "hub=$HN" >> "$GITHUB_OUTPUT"
+          echo "eng=$EN" >> "$GITHUB_OUTPUT"
+
+      - name: Release already exists?
+        id: chk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "${{ steps.ver.outputs.tag }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "${{ steps.ver.outputs.tag }} पहले से बना है, कुछ करना नहीं।"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v4
+        if: steps.chk.outputs.exists == 'false'
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Restore signing key (हर बार वही key, तभी ऐप के ऊपर ऐप इंस्टॉल होगी)
+        if: steps.chk.outputs.exists == 'false'
+        env:
+          MK: ${{secrets.RELEASE_KEYSTORE_BASE64 }}
+          KS: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$MK" ]; then
+            echo "$MK" | base64 -d > ~/.android/mannat_release.jks
+          elif [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > ~/.android/debug.keystore
+          else
+            echo "::error::Secret MANNAT_KEYSTORE_B64 नहीं मिला। README.md का 'पक्की signing key' हिस्सा देखिए।"
+            exit 1
+          fi
+
+      - name: Build APKs
+        if: steps.chk.outputs.exists == 'false'
+        run: |
+          chmod +x gradlew
+          TASKS=":app:assembleDebug"
+          [ -f engineer/build.gradle.kts ] && TASKS="$TASKS :engineer:assembleDebug"
+          ./gradlew $TASKS --no-daemon
+
+      - name: Create Release
+        if: steps.chk.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk out/MannatHub.apk
+          cp version.json out/version-hub.json
+          FILES="out/MannatHub.apk out/version-hub.json"
+          NOTES="Main app v${{ steps.ver.outputs.hub }}: $(jq -r .releaseNotes version.json)"
+          if [ -f engineer/build.gradle.kts ]; then
+            cp engineer/build/outputs/apk/debug/engineer-debug.apk out/MannatEngineer.apk
+            cp engineer/version.json out/version-engineer.json
+            FILES="$FILES out/MannatEngineer.apk out/version-engineer.json"
+            NOTES="$NOTES"$'\n\n'"Engineer app v${{ steps.ver.outputs.eng }}: $(jq -r .releaseNotes engineer/version.json)"
+          fi
+          gh release create "${{ steps.ver.outputs.tag }}" $FILES \
+            --target "${{ github.sha }}" \
+            --title "Main ${{ steps.ver.outputs.hub }} / Engineer ${{ steps.ver.outputs.eng }}" \
+            --notes "$NOTES" --latest
