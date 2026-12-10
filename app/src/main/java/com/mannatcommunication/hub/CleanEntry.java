@@ -10,6 +10,7 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.widget.LinearLayout;
@@ -34,10 +35,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/** डुप्लीकेट एंट्री ढूँढना और हटाना: 60s स्लो नेम स्कैन -> नतीजा -> Clean बटन */
+/** डुप्लीकेट एंट्री ढूँढना और हटाना: 60s में हर एक नाम बारी-बारी स्कैन -> नतीजा -> Clean बटन */
 final class CleanEntry {
 
-    private static final long SCAN_DURATION_MS = 60_000L; // 1 मिनट स्लो स्कैन
+    private static final long SCAN_DURATION_MS = 60_000L; // 1 मिनट स्कैन
 
     private static final class Item {
         Object ref;
@@ -303,7 +304,7 @@ final class CleanEntry {
         }
     }
 
-    /** पहले डायलॉग खोलता है, फिर 60 सेकंड तक धीरे-धीरे नाम चलते हुए 100% तक स्कैन करता है */
+    /** पहले डायलॉग खोलता है, फिर 60 सेकंड में हर एक नाम बारी-बारी दिखाते हुए 0% से 100% स्कैन करता है */
     private static void showCleanCard(final Activity a, final String scope, final ScanResult scan) {
         final int totalScanned = scan.namesOnly.size();
         final int dupFound = scan.duplicateCount;
@@ -394,7 +395,7 @@ final class CleanEntry {
         final TextView msgTv = FancyUi.text(a, "स्कैनिंग शुरू हो रही है...", 15, 0xFFEDEEFF, false);
         msgTv.setGravity(Gravity.CENTER);
         body.addView(msgTv, FancyUi.lp(a, 18));
-        final TextView hiTv = FancyUi.text(a, "60 सेकंड तक नाम स्कैन होंगे", 13, 0xFF9FA3B5, false);
+        final TextView hiTv = FancyUi.text(a, "60 सेकंड में सभी नाम बारी-बारी स्कैन होंगे", 13, 0xFF9FA3B5, false);
         hiTv.setGravity(Gravity.CENTER);
         body.addView(hiTv, FancyUi.lp(a, 6));
 
@@ -413,7 +414,6 @@ final class CleanEntry {
         final Painter paint = (stepNow, totalSteps, pct, nameNow, txt) -> {
             bar.setProgress(pct / 100f);
             pctTv.setText(pct + "%");
-            FancyUi.gradient(pctTv, FancyUi.RAINBOW);
             remTv.setText((100 - pct) + "% remaining");
             procChip.setText("Scanning: " + stepNow + " / " + totalSteps);
             statusTv.setText(Html("<font color='#9FA3B5'>Status: </font>" + txt[0]));
@@ -423,14 +423,15 @@ final class CleanEntry {
             hiTv.setText(txt[3]);
         };
 
-        // 60 सेकंड (60,000 ms) में 0% -> 100% स्लो स्कैन, हर स्टेप पर केवल नाम बदलते हुए
-        final int steps = Math.max(1, Math.min(100, totalScanned > 0 ? Math.min(totalScanned, 60) : 60));
-        final long intervalMs = Math.max(250L, SCAN_DURATION_MS / steps);
+        final int steps = Math.max(1, totalScanned);
+        final long intervalMs = Math.max(1L, SCAN_DURATION_MS / steps);
+        final long startMs = SystemClock.elapsedRealtime();
         final Handler h = new Handler(Looper.getMainLooper());
-        final int[] curStep = {0};
+        final int[] curIndex = {0};
 
         final Runnable onScanDone = () -> {
             totalTv.setText(totalScanned + " / " + dupFound);
+            applyRainbowText(pctTv, "100%");
             if (dupFound == 0) {
                 paint.accept(totalScanned, totalScanned, 100, "—", new String[]{
                         "कोई डुप्लीकेट नहीं मिला ✔",
@@ -487,6 +488,7 @@ final class CleanEntry {
                                         "बैकअप Downloads में सुरक्षित है।",
                                         "Clean complete"
                                 });
+                                applyRainbowText(pctTv, "100%");
                             } else {
                                 paint.accept(totalScanned, totalScanned, 100, "—", new String[]{
                                         "<font color='#F87171'>रुक गया: " + finalErr + "</font>",
@@ -508,36 +510,82 @@ final class CleanEntry {
             @Override
             public void run() {
                 if (a.isFinishing() || a.isDestroyed() || !dlg.isShowing()) return;
-                curStep[0]++;
-                int pct = Math.min(100, Math.round((curStep[0] * 100f) / steps));
-                String nameShown = "—";
-                if (!scan.namesOnly.isEmpty()) {
-                    int nameIdx = Math.min(
-                            scan.namesOnly.size() - 1,
-                            (int) ((long) (curStep[0] - 1) * scan.namesOnly.size() / steps)
-                    );
-                    nameShown = shorten(scan.namesOnly.get(nameIdx));
+
+                if (totalScanned <= 0) {
+                    long elapsed = SystemClock.elapsedRealtime() - startMs;
+                    int pct = Math.min(100, (int) ((elapsed * 100L) / SCAN_DURATION_MS));
+                    paint.accept(0, 0, pct, "—", new String[]{
+                            "स्कैन हो रहा है...",
+                            "Scanning • " + pct + "%",
+                            "कोई नाम नहीं मिला, 1 मिनट स्कैन जारी...",
+                            "कृपया 1 मिनट प्रतीक्षा करें"
+                    });
+                    if (elapsed < SCAN_DURATION_MS) {
+                        h.postDelayed(this, 250L);
+                    } else {
+                        onScanDone.run();
+                    }
+                    return;
                 }
-                paint.accept(curStep[0], steps, pct, nameShown, new String[]{
-                        "स्कैन हो रहा है: " + nameShown,
-                        "Scanning • " + pct + "%",
-                        "सभी नाम स्कैन किए जा रहे हैं...",
-                        "कृपया 1 मिनट प्रतीक्षा करें"
-                });
-                if (curStep[0] < steps) {
-                    h.postDelayed(this, intervalMs);
+
+                long elapsed = SystemClock.elapsedRealtime() - startMs;
+                int targetIdx = Math.min(
+                        totalScanned,
+                        Math.max(curIndex[0] + 1, (int) ((elapsed * totalScanned) / SCAN_DURATION_MS) + 1)
+                );
+
+                while (curIndex[0] < targetIdx && curIndex[0] < totalScanned) {
+                    int idx = curIndex[0]++;
+                    int shownStep = idx + 1;
+                    int pct = Math.min(100, Math.round((shownStep * 100f) / totalScanned));
+                    String nameShown = shorten(scan.namesOnly.get(idx));
+
+                    paint.accept(shownStep, totalScanned, pct, nameShown, new String[]{
+                            "स्कैन हो रहा है: " + nameShown,
+                            "Scanning • " + pct + "%",
+                            "सभी नाम बारी-बारी स्कैन हो रहे हैं...",
+                            "1 मिनट में सभी " + totalScanned + " नाम पूरे होंगे"
+                    });
+                }
+
+                if (curIndex[0] < totalScanned) {
+                    long remainingMs = Math.max(0L, SCAN_DURATION_MS - (SystemClock.elapsedRealtime() - startMs));
+                    int leftItems = totalScanned - curIndex[0];
+                    long nextDelay = Math.max(1L, Math.min(intervalMs, remainingMs / Math.max(1, leftItems)));
+                    h.postDelayed(this, nextDelay);
                 } else {
-                    h.postDelayed(onScanDone, 300);
+                    long waitEnd = SCAN_DURATION_MS - (SystemClock.elapsedRealtime() - startMs);
+                    h.postDelayed(onScanDone, Math.max(50L, Math.min(300L, waitEnd)));
                 }
             }
         };
 
         dlg.setOnDismissListener(d -> h.removeCallbacksAndMessages(null));
-        h.postDelayed(scanTick, 250);
+        h.postDelayed(scanTick, 100L);
     }
 
     private interface Painter {
         void accept(int stepNow, int totalSteps, int pct, String nameNow, String[] txt);
+    }
+
+    private static void applyRainbowText(TextView tv, String text) {
+        if (tv == null || TextUtils.isEmpty(text)) return;
+        int w = tv.getWidth();
+        if (w <= 0) {
+            tv.measure(
+                    android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED),
+                    android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED)
+            );
+            w = Math.max(tv.getMeasuredWidth(), 120);
+        }
+        android.graphics.Shader shader = new android.graphics.LinearGradient(
+                0f, 0f, w, 0f,
+                FancyUi.RAINBOW,
+                null,
+                android.graphics.Shader.TileMode.CLAMP
+        );
+        tv.getPaint().setShader(shader);
+        tv.invalidate();
     }
 
     private static LinearLayout statBox(Context c) {
