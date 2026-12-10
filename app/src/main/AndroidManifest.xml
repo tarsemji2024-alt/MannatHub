@@ -17,6 +17,8 @@
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
         <package android:name="com.google.android.apps.maps" />
+        <package android:name="com.truecaller" />
+        <package android:name="com.truecaller.tc" />
     </queries>
 
     <application
