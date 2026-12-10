@@ -1,7 +1,7 @@
 {
-  "versionCode": 5,
-  "versionName": "5.0",
+  "versionCode": 6,
+  "versionName": "6.0",
   "apkUrl": "https://github.com/tarsemji2024-alt/MannatHub/releases/latest/download/MannatHub.apk",
-  "releaseNotes": "वर्शन 5.0: Phone Book में फ़ोन के Contacts और Call History के नंबर अपने-आप जुड़ते हैं; रंगीन गाँव-सूची; पक्की signing key।",
+  "releaseNotes": "वर्शन 6.0: Phone Book में फ़ोन के Contacts और Call History के नंबर अपने-आप जुड़ते हैं; रंगीन गाँव-सूची; पक्की signing key।",
   "forceUpdate": false
 }
