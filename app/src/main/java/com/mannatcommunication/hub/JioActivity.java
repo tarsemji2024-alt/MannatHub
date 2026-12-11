@@ -1,1076 +1,1995 @@
 package com.mannatcommunication.hub;
 
-import android.Manifest;
 import android.annotation.SuppressLint;
-import android.app.Activity;
-import android.content.pm.PackageManager;
-import android.os.Build;
-import android.provider.Settings;
+import androidx.core.content.FileProvider;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
-import android.view.ViewConfiguration;
 import android.view.inputmethod.InputMethodManager;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
-import androidx.work.ExistingPeriodicWorkPolicy;
-import androidx.work.OneTimeWorkRequest;
-import androidx.work.PeriodicWorkRequest;
-import androidx.work.WorkManager;
-import java.util.Calendar;
-import java.util.concurrent.TimeUnit;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanner;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
+import android.Manifest;
+import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.Dialog;
-import android.content.ClipData;
+import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.database.Cursor;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
+import android.app.Dialog;
+import android.view.Window;
 import android.graphics.drawable.GradientDrawable;
-import android.media.ExifInterface;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.provider.Settings;
+import android.util.Xml;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.view.Window;
+import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.widget.BaseAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
 import android.widget.EditText;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanner;
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
-
-import androidx.core.content.FileProvider;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
-import android.provider.MediaStore;
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
+import org.xmlpull.v1.XmlPullParser;
+import java.util.zip.ZipFile;
 import java.io.OutputStream;
-import java.io.OutputStreamWriter;
-import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
-public class JioActivity extends Activity {
-    private static final int REQUEST_CREATE_BACKUP = 743;
-    private static final int REQUEST_OPEN_BACKUP = 744;
+public class RedDataActivity extends Activity {
 
-    // Time allowed between taps when counting multi-taps (Save button / photo).
-    private static final long TAP_WINDOW_MS = 400;
-    private static final String[] DEVICE_TYPES = {"ODU", "IDU", "STB"};
+    static class Customer {
+        String id = "", name = "", village = "", mobile = "", rsn = "", type = "", status = "", stb = "", father = "", near = "", waSent = "", odu = "", nos = "", devBy = "", notes = "";
+        int calls = 0, callOk = 0, waCount = 0;
+        // हर डिवाइस का अलग Returned / Done निशान (पुराने कस्टमर में ये खाली हैं: तब status "Done" = तीनों Done)
+        boolean dIdu = false, dStb = false, dOdu = false;
+        String uid = "u" + java.util.UUID.randomUUID();        // सब फ़ोन में इस ग्राहक की एक जैसी पहचान (Sync)
+        boolean isDone() { return status.toLowerCase(Locale.ROOT).trim().startsWith("done"); }
+        boolean isPending() { return status.toLowerCase(Locale.ROOT).trim().startsWith("pending"); }
+        private String kind() {
+            String k = kindOf(rsn);
+            return k.isEmpty() ? kindOfType(type) : k;
+        }
+        boolean hasIdu() { return kind().equals("IDU"); }
+        boolean hasStb() { return kind().equals("STB") || (kind().equals("IDU") && !stb.trim().isEmpty()); }
+        boolean hasOdu() { return kind().equals("ODU") || kind().equals("C6") || !odu.trim().isEmpty(); }
+        // पुराना रिकॉर्ड: status Done है और निशान कभी सेव नहीं हुए -> हर डिवाइस Done माना जाएगा
+        boolean retIdu() { return dIdu || isDone(); }
+        boolean retStb() { return dStb || isDone(); }
+        boolean retOdu() { return dOdu || isDone(); }
+        // Done = green, Pending = red-pink, Yes = orange, Call Not Picked = yellow, Not Returning = red
+        int statusColor() {
+            String l = status.toLowerCase(Locale.ROOT).trim();
+            if (l.isEmpty()) return 0;
+            if (l.contains("not pick")) return 0xFFFFD600;                                   // yellow
+            if (l.startsWith("done")) return 0xFF2ECC71;                                     // green
+            if (l.startsWith("pending")) return 0xFF3B82F6;                                  // blue (WO Pending)
+            if (l.equals("yes") || l.equals("y") || l.equals("ok")) return 0xFFFF9800;      // orange
+            if (l.startsWith("not") || l.equals("no") || l.contains("switch")) return 0xFFFF4D4D; // red
+            return 0;
+        }
+        // customers who need a WhatsApp reminder: Call Not Picked (yellow) only; Not Returning excluded
+        boolean needsWhatsApp() {
+            int c = statusColor();
+            return c == 0xFFFFD600;
+        }
 
-    private interface TapHandler {
-        void onTaps(int taps);
+        String all() {
+            return (id + " " + name + " " + village + " " + mobile + " " + rsn + " " + type + " " + status + " " + stb + " " + father + " " + near)
+                    .toLowerCase(Locale.ROOT);
+        }
     }
 
-    private final Handler uiHandler = new Handler(Looper.getMainLooper());
-    private String listFilter = "ALL"; // ALL, ODU, IDU or STB (View / Edit screen)
+    static final String PREFS = "customer_list", KEY = "data";
+    static final int REQ_CALL = 101;
 
-    private DBHelper dbHelper;
-    private EditText etCustomerName;
-    private EditText etFatherName;
-    private EditText etMobileNumber;
-    private EditText etLocation;
-    private EditText etAddress;
-    private EditText etOduSerial;
-    private EditText etIduSerial;
-    private EditText etStbSerial;
-    private EditText etStartDate;
-    private Runnable refreshList;
-    private long editingCustomerId = -1;
-    private TextView customerCountView;
-    private TextView tvSendAll;
+    ArrayList<Customer> all = new ArrayList<>();
+    ArrayList<Customer> shown = new ArrayList<>();
+    String pendingNumber = null;
+    Adapter adapter;
+    SwipeListView list;
+    TextView sendAll;
+    EditText search;
+    SearchBoxGestures searchGestures;
+    TextView count;
 
-    // होम स्क्रीन / फ़ॉर्म स्क्रीन
-    private View homeScroll;
-    private View formScroll;
-    private EditText etSearch;
-    private SearchBoxGestures searchGestures;
-    private LinearLayout homeRows;
-    private ImageView imgCustomerPhoto;
-    private TextView tvPhotoHint;
-    private TextView tvFormTitle;
-    private final ArrayList<CustomerItem> homeCustomers = new ArrayList<>();
-    private File pendingNewPhoto; // नए कस्टमर की फ़ोटो, जो सेव दबाने पर कस्टमर से जुड़ेगी
+    // ---------- दूसरे फ़ोन का बदलाव आने पर सूची ताज़ा (Sync) ----------
+    private String editingUid = null;                     // जिस ग्राहक का Edit खुला है उसका uid
+    private final Runnable syncReload = this::reloadKeepEditing;
+
+    void reloadKeepEditing() {
+        ArrayList<Customer> old = new ArrayList<>(all);
+        loadData();
+        cleanOldDuplicatesOnce();
+        if (editingUid != null) {                          // Edit खुला हो तो उस ग्राहक का मौजूदा (बदलता हुआ) रूप ही रहने दो
+            for (int i = 0; i < all.size(); i++) {
+                if (all.get(i).uid.equals(editingUid)) {
+                    for (Customer o : old) if (o.uid.equals(editingUid)) { all.set(i, o); break; }
+                    break;
+                }
+            }
+        }
+        fixTypes();
+        applyFilter();
+    }
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    protected void onDestroy() {
+        SyncManager.get(this).removeUiListener(syncReload);
+        super.onDestroy();
+    }
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
         SyncManager.get(this).addUiListener(syncReload);
-        setContentView(R.layout.jio_activity_main);
-
-        dbHelper = new DBHelper(this);
-        etCustomerName = findViewById(R.id.etCustomerName);
-        etFatherName = findViewById(R.id.etFatherName);
-        etMobileNumber = findViewById(R.id.etMobileNumber);
-        etLocation = findViewById(R.id.etLocation);
-        etAddress = findViewById(R.id.etAddress);
-        etOduSerial = findViewById(R.id.etOduSerial);
-        etIduSerial = findViewById(R.id.etIduSerial);
-        etStbSerial = findViewById(R.id.etStbSerial);
-        etStartDate = findViewById(R.id.etStartDate);
-        etStartDate.setText(Reminder.today());
-
-        homeScroll = findViewById(R.id.homeScroll);
-        formScroll = findViewById(R.id.formScroll);
-        etSearch = findViewById(R.id.etSearch);
-        homeRows = findViewById(R.id.homeRows);
-        buildVillageButton();
-        imgCustomerPhoto = findViewById(R.id.imgCustomerPhoto);
-        tvPhotoHint = findViewById(R.id.tvPhotoHint);
-        tvFormTitle = findViewById(R.id.tvFormTitle);
-        customerCountView = findViewById(R.id.tvCount);
-        findViewById(R.id.tvMsgEdit).setOnClickListener(v -> showMessageList());   // ✏ Message: लिखो / एडिट करो, बाक़ी काम भी इसी में
-        tvSendAll = findViewById(R.id.tvSendAll);
-        tvSendAll.setOnClickListener(v -> startAutoSend(false, false));          // 📨 Send all
-
-        // गिनती पर टैप = फ़िल्टर हटाकर सारे कस्टमर
-        customerCountView.setOnClickListener(v -> {
-            if (!listFilter.equals("ALL")) { listFilter = "ALL"; renderHome(); }
+        setContentView(R.layout.rd_activity_main);
+        search = findViewById(R.id.search);
+        buildVillageBar();
+        searchGestures = SearchBoxGestures.attach(search);      // एक टैप = लिखो (कीबोर्ड)
+        count = findViewById(R.id.count);
+        sendAll = findViewById(R.id.tvSendAll);
+        sendAll.setOnClickListener(v -> startQueue());
+        findViewById(R.id.tvEditMsg).setOnClickListener(v -> editMessage());
+        list = findViewById(R.id.list);
+        adapter = new Adapter();
+        list.setAdapter(adapter);
+        list.setEmptyView(findViewById(R.id.emptyView));
+        list.setOnDeleteListener(pos -> {
+            if (pos >= 0 && pos < shown.size()) deleteCustomer(shown.get(pos));
         });
-        // गिनती वाली लाइन को देर तक दबाओ = CSV फ़ाइल शेयर (पहले Save बटन पर होता था)
-        customerCountView.setOnLongClickListener(v -> {
-            shareCsv();
-            return true;
+        list.setOnItemClickListener((p, v, pos, id) -> {
+            if (list.closeOpenRow()) return;
+            showEdit(shown.get(pos), false);
         });
 
-        // फ़ॉर्म के आइकन: 🗺 नक्शा, 📅 तारीख़, 📷 स्कैनर, ✕ डिवाइस हटाना
-        findViewById(R.id.btnPickLocation).setOnClickListener(v -> onLocationIcon());
-        findViewById(R.id.btnPickDate).setOnClickListener(v -> pickStartDate());
-        // पट्टी = सीधे लिखने का खाना: एक क्लिक = टाइप / पेस्ट (कोई पॉपअप नहीं), डबल क्लिक = सीधे स्कैनर
-        final EditText etScan = findViewById(R.id.btnScanDevice);
-        final GestureDetector scanGd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
-            @Override public boolean onDoubleTap(MotionEvent e) {
-                etScan.setText("");
-                etScan.clearFocus();
-                hideKeyboard(etScan);
-                scanDevice();
-                return true;
-            }
-        });
-        etScan.setOnTouchListener((v, ev) -> {
-            scanGd.onTouchEvent(ev);
-            return false;                                  // लिखना / चुनना / पेस्ट सामान्य चलता रहे
-        });
-        etScan.setOnEditorActionListener((v, actionId, ev) -> {
-            commitScanText(etScan);
-            hideKeyboard(etScan);
-            return true;
-        });
-        etScan.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) commitScanText(etScan); });
-        findViewById(R.id.clrOdu).setOnClickListener(v -> { etOduSerial.setText(""); refreshDeviceRows(); });
-        findViewById(R.id.clrIdu).setOnClickListener(v -> { etIduSerial.setText(""); refreshDeviceRows(); });
-        findViewById(R.id.clrStb).setOnClickListener(v -> { etStbSerial.setText(""); refreshDeviceRows(); });
-
-        // ऊपर की फ़ोटो (होम स्क्रीन): 1 tap = share backup file, 2 taps = save backup to a file,
-        // long press = restore
-        // ऊपर की प्रोफ़ाइल फ़ोटो दबाओ = "Share & Import" शीट (Excel, HTML, Backup, Import सब इसी में)
-        findViewById(R.id.imgOwner).setOnClickListener(v -> showShareImportSheet());
-        TextView accessWarn = findViewById(R.id.tvAccessWarn);
-        accessWarn.setBackground(rounded(0xFF4A1F24, 0xFFFF6B6B, 12));
-        accessWarn.setOnClickListener(v -> showAccessibilityOffDialog());
-
-        // न्यू कस्टमर बटन, ← बैक, और कस्टमर की फ़ोटो (दबाओ = कैमरा/गैलरी)
-        findViewById(R.id.btnBack).setOnClickListener(v -> saveAndLeave());   // बैक = अपने-आप सेव
-        View photoBox = findViewById(R.id.photoBox);
-        photoBox.setBackground(rounded(0xFF6658F5, 0, 18));   // चौरस, गोल कोने
-        photoBox.setClipToOutline(true);
-        photoBox.setOnClickListener(v -> showPhotoSourceDialog(editingCustomerId));
-
-        setupHomeList();
-        // सर्च बॉक्स: एक टैप = स्कैनर (कस्टमर की जानकारी), दो टैप = नाम / मोबाइल लिखो, एक Back = लिखना बंद
-        searchGestures = SearchBoxGestures.attach(etSearch);
-
-        // ODU / IDU / STB खानों में लिखा हुआ सीधे एडिट होता है; देर तक दबाने पर Copy / Paste मिलता है
-        attachRowEdit(etOduSerial);
-        attachRowEdit(etIduSerial);
-        attachRowEdit(etStbSerial);
-
-        // रोज़ सुबह 4 महीने वाले कस्टमर की जाँच + नोटिफ़िकेशन की अनुमति
-        scheduleReminder();
-        AutoSendScheduler.schedule(this);            // रोज़ का ऑटो-सेंड अलार्म (चालू हो तभी लगता है)
-        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this,
-                "android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIF);
+        loadData();
+        fixTypes();
+        // पिछली बार का गाँव और क्रम (Most customers / Fewest / A-Z) याद रखा हुआ
+        villageSort = getSharedPreferences(PREFS, MODE_PRIVATE).getInt("village_sort", 2);  // डिफ़ॉल्ट अब A-Z
+        villageFilter = getSharedPreferences(PREFS, MODE_PRIVATE).getString("village_filter", "");
+        if (!villageFilter.isEmpty()) {
+            boolean exists = false;
+            for (Customer c : all) if (vKey(c.village).equals(villageFilter)) { exists = true; break; }
+            if (!exists) villageFilter = "";
         }
-        handleIntent(getIntent());
+        applyFilter();
+
+        search.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int c, int d) {}
+            public void onTextChanged(CharSequence s, int a, int c, int d) { applyFilter(); }
+            public void afterTextChanged(Editable s) {}
+        });
+        attachProfileMenu();
     }
 
-    private static final int REQ_CALL = 745;
-    private static final int REQ_NOTIF = 746;
-    private static final int REQ_LOC = 749;
-    private static final int REQ_PHOTO_CAPTURE = 747;
-    private static final int REQ_GALLERY_PICK = 748;
-    private String pendingCall = "";
-    private long pendingPhotoCustomerId = -1;
-    private File pendingPhotoCaptureFile;
 
-    // ================= फ़ॉर्म के नए हिस्से: 🗺 नक्शा, 📅 तारीख़, 📷 डिवाइस खाने =================
-    private String formLat = "", formLng = "";
+    // ---------- सूची को 2 बार नीचे खींचो (swipe down) = स्कैनर ----------
+    // (कस्टमर का कार्ड खुलने के बाद उसके अंदर नीचे खींचने से नया कस्टमर वाला हिस्सा पहले जैसा ही है)
+    private boolean swipeStartOk = false;
+    private final DoubleSwipe doubleSwipe = new DoubleSwipe(() -> { list.closeOpenRow(); scanSerial(); });
 
-    private void updateMapIcon() {
-        android.widget.ImageView t = findViewById(R.id.btnPickLocation);
-        if (t != null) t.setImageResource(formLat.isEmpty() ? R.drawable.ic_gmaps_pin : R.drawable.ic_gmaps_pin_saved);
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            int[] loc = new int[2];
+            search.getLocationOnScreen(loc);
+            swipeStartOk = ev.getRawY() > loc[1];                 // सिर्फ़ सर्च बॉक्स और सूची वाले हिस्से से
+        }
+        boolean atTop = list.getVisibility() != View.VISIBLE || !list.canScrollVertically(-1);
+        if (!list.isSwipingRow()) doubleSwipe.onTouch(ev, swipeStartOk, atTop, dpx(110));
+        return super.dispatchTouchEvent(ev);
     }
 
-    // जिस डिवाइस का सीरियल भरा है, सिर्फ़ उसी का खाना दिखता है (HTV/STB न हो तो वह खाना नहीं दिखेगा)
-    private void refreshDeviceRows() {
-        findViewById(R.id.rowOdu).setVisibility(text(etOduSerial).isEmpty() ? View.GONE : View.VISIBLE);
-        findViewById(R.id.rowIdu).setVisibility(text(etIduSerial).isEmpty() ? View.GONE : View.VISIBLE);
-        findViewById(R.id.rowStb).setVisibility(text(etStbSerial).isEmpty() ? View.GONE : View.VISIBLE);
-    }
-
-    private void pickStartDate() {
-        hideKeyboard(etStartDate);
-        java.util.Calendar c = java.util.Calendar.getInstance();
-        java.util.Date cur = Reminder.parseDate(text(etStartDate));
-        if (cur != null) c.setTime(cur);
-        new android.app.DatePickerDialog(this, (view, y, m, day) -> {
-            java.util.Calendar s = java.util.Calendar.getInstance();
-            s.set(y, m, day, 0, 0, 0);
-            etStartDate.setText(Reminder.format(s.getTime()));
-            etStartDate.setError(null);
-        }, c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH), c.get(java.util.Calendar.DAY_OF_MONTH)).show();
-    }
-
-    // 🗺 आइकन: फ़ोन का असली Google Maps खुलता है; वहाँ पिन लगाकर Share करने से जगह इस ऐप में आ जाती है
-    private void onLocationIcon() {
-        hideKeyboard(etLocation);
-        final boolean has = !formLat.isEmpty();
-        ArrayList<CharSequence> items = new ArrayList<>();
-        if (has) items.add("🗺 Google Maps में देखें");
-        items.add("🗺 Google Maps खोलकर जगह चुनें");
-        items.add("📍 मेरी मौजूदा जगह सेव करें");
-        items.add("📋 कॉपी की हुई लोकेशन लें");
-        if (has) items.add("🗑 जगह हटाएँ");
-        new AlertDialog.Builder(this)
-                .setTitle("कस्टमर की लोकेशन")
-                .setItems(items.toArray(new CharSequence[0]), (d, w) -> {
-                    int i = w;
-                    if (has) {
-                        if (i == 0) { openInMaps(); return; }
-                        i--;
-                    }
-                    if (i == 0) launchGoogleMapsPicker();
-                    else if (i == 1) saveCurrentGpsLocation();
-                    else if (i == 2) pasteLocationFromClipboard();
-                    else removeLocation();
-                })
-                .setNegativeButton("बंद करें", null)
-                .show();
-    }
-
-    private void removeLocation() {
-        formLat = "";
-        formLng = "";
-        updateMapIcon();
-        if (editingCustomerId != -1) dbHelper.setLatLng(editingCustomerId, "", "");
-    }
-
-    private void applyLocation(double lat, double lng) {
-        formLat = String.format(Locale.US, "%.6f", lat);
-        formLng = String.format(Locale.US, "%.6f", lng);
-        updateMapIcon();
-        if (editingCustomerId != -1) dbHelper.setLatLng(editingCustomerId, formLat, formLng);
-        Toast.makeText(this, "लोकेशन सेव हो गई ✅", Toast.LENGTH_LONG).show();
-    }
-
-    private void openInMaps() {
-        String q = formLat + "," + formLng;
+    // ---------- Save / Load ----------
+    void loadData() {
+        SharedPreferences sp = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String json = sp.getString(KEY, null);
+        all.clear();
+        boolean uidAssigned = false;
+        java.util.HashSet<String> usedUid = new java.util.HashSet<>();
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW,
-                    Uri.parse("geo:" + q + "?q=" + q + "(" + Uri.encode(text(etCustomerName)) + ")")));
-        } catch (Exception e) {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://maps.google.com/?q=" + q)));
-            } catch (Exception e2) {
-                Toast.makeText(this, "नक्शे का ऐप नहीं मिला", Toast.LENGTH_SHORT).show();
-            }
-        }
-    }
-
-    // Google Maps खोलो: जगह पर देर तक दबाओ → पिन → Share → इस ऐप को चुनो
-    private void launchGoogleMapsPicker() {
-        silentSave();                                  // नाम लिखा हो तो रिकॉर्ड बन जाए, ताकि जगह उसी में जुड़े
-        getSharedPreferences("loc_share", MODE_PRIVATE).edit().putLong("id", editingCustomerId).apply();
-        new AlertDialog.Builder(this)
-                .setTitle("Google Maps में जगह चुनें")
-                .setMessage("1. नक्शे में कस्टमर के घर की जगह पर देर तक दबाइए (लाल पिन लगेगा)।\n"
-                        + "2. नीचे दिखे पिन के कार्ड में Share दबाइए।\n"
-                        + "3. शेयर की सूची में इस ऐप का नाम चुनिए।\n\n"
-                        + "जगह अपने-आप इस फ़ॉर्म में सेव हो जाएगी।")
-                .setPositiveButton("Google Maps खोलें", (d, w) -> {
-                    Uri u = formLat.isEmpty() ? Uri.parse("geo:0,0?z=16")
-                            : Uri.parse("geo:" + formLat + "," + formLng + "?z=17");
-                    Intent i = new Intent(Intent.ACTION_VIEW, u);
-                    i.setPackage("com.google.android.apps.maps");
-                    try {
-                        startActivity(i);
-                    } catch (Exception e) {
-                        try {
-                            startActivity(new Intent(Intent.ACTION_VIEW, u));
-                        } catch (Exception e2) {
-                            Toast.makeText(this, "नक्शे का ऐप नहीं मिला", Toast.LENGTH_SHORT).show();
-                        }
+            if (json != null) {
+                JSONArray arr = new JSONArray(json);
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.getJSONObject(i);
+                    Customer c = new Customer();
+                    c.id = o.optString("id"); c.name = o.optString("name");
+                    c.village = o.optString("village"); c.mobile = o.optString("mobile");
+                    c.rsn = o.optString("rsn"); c.type = o.optString("type");
+                    c.status = o.optString("status"); c.stb = o.optString("stb"); c.father = o.optString("father"); c.near = o.optString("near"); c.waSent = o.optString("wasent"); c.odu = o.optString("odu"); c.nos = o.optString("nos"); c.devBy = o.optString("devby"); c.calls = o.optInt("calls"); c.callOk = o.optInt("callok"); c.waCount = o.optInt("wacount");
+                    c.notes = o.optString("notes");
+                    c.dIdu = o.optBoolean("didu"); c.dStb = o.optBoolean("dstb"); c.dOdu = o.optBoolean("dodu");
+                    String su = o.optString("uid");
+                    if (!su.isEmpty()) {
+                        c.uid = su;
+                    } else {                                   // पुराना रिकॉर्ड: WO से पक्की पहचान, नहीं तो नई
+                        String w = c.id.trim();
+                        if (!w.isEmpty() && !usedUid.contains("w" + w)) c.uid = "w" + w;
+                        uidAssigned = true;
                     }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    // Maps से Share होकर आई लोकेशन: फ़ॉर्म खुला न हो तो वही कस्टमर खोलो जिसके लिए नक्शा खोला था
-    private void onLocationShared(String shared) {
-        boolean formOpen = formScroll != null && formScroll.getVisibility() == View.VISIBLE;
-        if (!formOpen) {
-            long id = getSharedPreferences("loc_share", MODE_PRIVATE).getLong("id", -1);
-            getSharedPreferences("loc_share", MODE_PRIVATE).edit().putLong("id", -1).apply();   // एक बार ही इस्तेमाल
-            if (id == -1) {
-                startNewCustomer();                  // कस्टमर पहले से चुना नहीं था: नया कस्टमर बनाकर जगह उसी में डालो
-                Toast.makeText(this, "नया कस्टमर खुला है - जगह इसी में जुड़ेगी", Toast.LENGTH_SHORT).show();
-            } else {
-                loadCustomer(id);
+                    usedUid.add(c.uid);
+                    all.add(c);
+                }
             }
+        } catch (Exception e) { }
+        if (uidAssigned) {
+            try { sp.edit().putString(KEY, toJson().toString()).apply(); } catch (Exception e) { }
         }
-        handleSharedLocation(shared);
     }
 
-    private void handleSharedLocation(String shared) {
-        if (shared == null) return;
-        double[] ll = parseLatLng(shared);
-        if (ll != null) {
-            applyLocation(ll[0], ll[1]);
+    JSONArray toJson() throws Exception {
+        JSONArray arr = new JSONArray();
+        for (Customer c : all) {
+            JSONObject o = new JSONObject();
+            o.put("id", c.id); o.put("name", c.name); o.put("village", c.village);
+            o.put("mobile", c.mobile); o.put("rsn", c.rsn); o.put("type", c.type);
+            o.put("status", c.status); o.put("stb", c.stb); o.put("father", c.father); o.put("near", c.near); o.put("wasent", c.waSent); o.put("odu", c.odu); o.put("nos", c.nos); if (!c.devBy.isEmpty()) o.put("devby", c.devBy); o.put("calls", c.calls); o.put("callok", c.callOk); o.put("wacount", c.waCount);
+            o.put("notes", c.notes);
+            o.put("uid", c.uid);
+            if (c.dIdu) o.put("didu", true);
+            if (c.dStb) o.put("dstb", true);
+            if (c.dOdu) o.put("dodu", true);
+            arr.put(o);
+        }
+        return arr;
+    }
+
+    void saveData() {
+        try {
+            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, toJson().toString()).apply();
+        } catch (Exception e) { }
+        scheduleLinkedWrite();                       // जुड़ी हुई फ़ाइल में भी वही बदलाव सेव
+    }
+
+    // ---------- Smart detection ----------
+    static String title(String s) {
+        StringBuilder sb = new StringBuilder();
+        boolean up = true;
+        for (char ch : s.trim().toCharArray()) {
+            sb.append(up ? Character.toUpperCase(ch) : Character.toLowerCase(ch));
+            up = (ch == ' ' || ch == '/' || ch == '.' || ch == '-');
+        }
+        return sb.toString();
+    }
+
+    static int lev(String a, String b) {
+        int[] p = new int[b.length() + 1], q = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) p[j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            q[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                q[j] = Math.min(Math.min(q[j - 1] + 1, p[j] + 1), p[j - 1] + cost);
+            }
+            int[] t = p; p = q; q = t;
+        }
+        return p[b.length()];
+    }
+
+    String canonVillage(String t, List<Customer> known) {
+        String l = t.trim().toLowerCase(Locale.ROOT);
+        if (l.length() < 3) return null;
+        for (Customer c : known) {
+            if (!c.village.isEmpty() && c.village.toLowerCase(Locale.ROOT).equals(l)) return title(c.village);
+        }
+        if (l.length() < 6) return null;
+        int lim = l.length() >= 9 ? 2 : 1;
+        for (Customer c : known) {
+            String v = c.village.toLowerCase(Locale.ROOT);
+            if (!v.isEmpty() && Math.abs(v.length() - l.length()) <= lim && lev(v, l) <= lim) return title(c.village);
+        }
+        return null;
+    }
+
+    static String[] splitLine(String line) {
+        String[] f = line.split("\t");
+        if (f.length < 3) f = line.trim().split("\\s*[,;|]\\s*");
+        if (f.length < 3) f = line.trim().split("\\s{2,}");
+        if (f.length < 3) f = line.trim().split("\\s+");
+        return f;
+    }
+
+    static String join(String[] w, int from, int to) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = from; i < to; i++) { if (sb.length() > 0) sb.append(' '); sb.append(w[i]); }
+        return sb.toString();
+    }
+
+    Customer smartParse(String line, List<Customer> known) {
+        String[] toks = splitLine(line);
+        boolean delim = line.contains("\t") || line.contains(",") || line.contains("|") || line.trim().split("\\s{2,}").length >= 3;
+        Customer c = new Customer();
+        ArrayList<String> tens = new ArrayList<>();
+        ArrayList<String> texts = new ArrayList<>();
+        for (String t : toks) {
+            String s = t.trim();
+            if (s.isEmpty()) continue;
+            String d = s.replaceAll("[\\s\\-]", "");
+            if (d.startsWith("+91")) d = d.substring(3);
+            else if (d.length() == 12 && d.startsWith("91")) d = d.substring(2);
+            else if (d.length() == 11 && d.startsWith("0")) d = d.substring(1);
+            if (d.matches("\\d{10}")) tens.add(d);
+            else if (d.matches("7\\d{8}")) c.id = d;
+            else if (d.matches("(?i)R[A-Z0-9]{9,}") && d.matches(".*\\d.*")) c.rsn = d.toUpperCase(Locale.ROOT);
+            else if (d.matches("(?i)ODU|IDU|STB|C6")) c.type = d.toUpperCase(Locale.ROOT);
+            else if (d.matches("(?i)yes|not|no|y|n")) c.status = d.toLowerCase(Locale.ROOT).startsWith("y") ? "Yes" : "Not Returning";
+            else if (d.matches("\\d+")) { /* skip stray numbers */ }
+            else texts.add(s);
+        }
+        if (tens.size() >= 2) {
+            String a = tens.get(0), b = tens.get(1);
+            if (!a.startsWith("7") && b.startsWith("7")) { c.mobile = a; c.id = b; }
+            else { c.id = a; c.mobile = b; }
+        } else if (tens.size() == 1) {
+            String a = tens.get(0);
+            if (c.id.isEmpty() && a.matches("(71|709)\\d{7,8}")) c.id = a;
+            else c.mobile = a;
+        }
+        ArrayList<String> nameParts = new ArrayList<>();
+        String village = "";
+        for (String t : texts) {
+            String cv = canonVillage(t, known);
+            if (cv != null && village.isEmpty()) { village = cv; continue; }
+            String[] w = t.split("\\s+");
+            if (w.length > 1 && village.isEmpty()) {
+                String last = canonVillage(w[w.length - 1], known);
+                if (last != null) { village = last; t = join(w, 0, w.length - 1); }
+                else {
+                    String first = canonVillage(w[0], known);
+                    if (first != null) { village = first; t = join(w, 1, w.length); }
+                }
+            }
+            nameParts.add(t);
+        }
+        if (village.isEmpty()) {
+            if (delim && nameParts.size() >= 2) village = title(nameParts.remove(nameParts.size() - 1));
+            else if (!delim && nameParts.size() >= 3) village = title(nameParts.remove(nameParts.size() - 1));
+        }
+        StringBuilder nm = new StringBuilder();
+        for (String p : nameParts) { if (nm.length() > 0) nm.append(' '); nm.append(p); }
+        c.name = title(nm.toString());
+        c.village = village;
+        if (c.name.isEmpty() && c.mobile.isEmpty() && c.id.isEmpty() && c.rsn.isEmpty()) return null;
+        return c;
+    }
+
+    boolean isDup(Customer n) {
+        for (Customer c : all) {
+            if (!n.id.isEmpty() && n.id.equals(c.id)) return true;
+            if (!n.rsn.isEmpty() && n.rsn.equals(c.rsn)) return true;
+        }
+        return false;
+    }
+
+    // ---------- Excel import ----------
+    static final int REQ_FILE = 202;
+    ArrayList<Customer> pendingRows = new ArrayList<>();
+    boolean pendingOwn = false;               // इसी ऐप की Export की हुई फ़ाइल है
+    volatile boolean lastParsedOwn = false;
+
+    interface RowSink { boolean row(ArrayList<String> cells) throws Exception; }
+
+    void pickExcel() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/json",
+                "text/plain", "application/octet-stream"});
+        startActivityForResult(i, REQ_FILE);
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == REQ_SAVE) {
+            if (res == RESULT_OK && data != null && data.getData() != null && pendingExport != null) {
+                try {
+                    OutputStream o = getContentResolver().openOutputStream(data.getData());
+                    o.write(pendingExport);
+                    o.close();
+                    Toast.makeText(this, "Saved ✅", Toast.LENGTH_LONG).show();
+                } catch (Exception e) {
+                    Toast.makeText(this, "Could not save: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            }
+            pendingExport = null;
             return;
         }
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("https?://\\S+").matcher(shared);
-        if (!m.find()) {
-            Toast.makeText(this, "इसमें से लोकेशन नहीं निकली", Toast.LENGTH_LONG).show();
-            return;
+        if (req == REQ_FILE && res == RESULT_OK && data != null && data.getData() != null) {
+            Uri u = data.getData();
+            pendingUri = null;
+            try {                                    // इस फ़ाइल को हमेशा के लिए पढ़ने+लिखने की इजाज़त
+                getContentResolver().takePersistableUriPermission(u,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                pendingUri = u;
+            } catch (Exception e) {
+                Toast.makeText(this, "This location cannot be kept linked for auto-saving. Pick the file from Files / Downloads / Documents.", Toast.LENGTH_LONG).show();
+            }
+            readExcel(u);
         }
-        final String url = m.group();
-        Toast.makeText(this, "लोकेशन पढ़ रहे हैं...", Toast.LENGTH_SHORT).show();
+    }
+
+    void readExcel(final Uri uri) {
+        Toast.makeText(this, "Reading Excel file…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
-            final double[] r = resolveLatLng(url);
-            runOnUiThread(() -> {
-                if (r != null) applyLocation(r[0], r[1]);
-                else Toast.makeText(this, "लिंक से लोकेशन नहीं निकली (इंटरनेट चालू है?)। Maps में पिन छोड़कर फिर Share करें, या कोऑर्डिनेट कॉपी करके 📋 दबाइए।",
-                        Toast.LENGTH_LONG).show();
-            });
+            try {
+                File tmp = new File(getCacheDir(), "import.xlsx");
+                InputStream in = getContentResolver().openInputStream(uri);
+                FileOutputStream out = new FileOutputStream(tmp);
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                out.close();
+                in.close();
+                final ArrayList<Customer> rows = isJsonFile(tmp) ? parseJsonBackup(tmp) : parseExcel(tmp);
+                tmp.delete();
+                runOnUiThread(() -> askImport(rows));
+            } catch (final Exception e) {
+                runOnUiThread(() -> new AlertDialog.Builder(this)
+                        .setTitle("Could not read file")
+                        .setMessage("Only a Backup (.json) or an Excel (.xlsx) file can be imported. For an old .xls file, open it in Excel and use Save As .xlsx.\n\n" + e)
+                        .setPositiveButton("OK", null).show());
+            }
         }).start();
     }
 
-    // लिंक या लिखे हुए टेक्स्ट में से अक्षांश, देशांतर ढूँढो
-    private static double[] parseLatLng(String raw) {
-        if (raw == null) return null;
-        String s = Uri.decode(raw);
-        String[] pats = {
-                "!3d(-?\\d{1,3}\\.\\d+)!4d(-?\\d{1,3}\\.\\d+)",
-                "[?&](?:q|ll|query|center|destination|daddr|saddr)=(-?\\d{1,3}\\.\\d+)\\s*,\\s*(-?\\d{1,3}\\.\\d+)",
-                "/place/(-?\\d{1,3}\\.\\d+),(-?\\d{1,3}\\.\\d+)",
-                "@(-?\\d{1,3}\\.\\d+),(-?\\d{1,3}\\.\\d+)",
-                "(-?\\d{1,3}\\.\\d{3,})\\s*[,\\s]\\s*(-?\\d{1,3}\\.\\d{3,})"};
-        for (String p : pats) {
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile(p).matcher(s);
-            while (m.find()) {
+    void askImport(ArrayList<Customer> rows) {
+        if (rows.isEmpty()) {
+            Toast.makeText(this, "No customers found in the file", Toast.LENGTH_LONG).show();
+            return;
+        }
+        pendingRows = rows;
+        pendingOwn = lastParsedOwn;
+        new AlertDialog.Builder(this)
+                .setTitle(rows.size() + " customers found in file")
+                .setMessage(pendingOwn
+                        ? "This file was exported from this app. All columns (status, father, near by...) are read exactly as saved.\n\n\"Replace all\" gives back the same list as in the file."
+                        : "Name, village, mobile, work order and RSN were detected automatically.")
+                .setPositiveButton("Add to list", (d, w) -> applyImport(false))
+                .setNeutralButton("Replace all", (d, w) -> applyImport(true))
+                .setNegativeButton("Cancel", (d, w) -> pendingUri = null)
+                .show();
+    }
+
+    private static String normMob(String m) {
+        if (m == null) return "";
+        String d = m.replaceAll("\\D", "");
+        return d.length() > 10 ? d.substring(d.length() - 10) : d;
+    }
+
+    private static boolean sameTriple(Customer a, Customer b) {
+        String n1 = a.name == null ? "" : a.name.trim();
+        String n2 = b.name == null ? "" : b.name.trim();
+        String m1 = normMob(a.mobile), m2 = normMob(b.mobile);
+        String d1 = norm(a.rsn), d2 = norm(b.rsn);
+        return !n1.isEmpty() && n1.equalsIgnoreCase(n2)
+                && !m1.isEmpty() && m1.equals(m2)
+                && d1.equals(d2);
+    }
+
+    // Duplicate check: skip ONLY when Name + Mobile + Device (RSN) all three match
+    Customer findDup(Customer n) {
+        for (Customer c : all) {
+            if (sameTriple(n, c)) return c;
+        }
+        return null;
+    }
+
+    Customer findByWo(Customer n) {
+        for (Customer c : all) {
+            if (c != n && c.id != null && !c.id.isEmpty() && c.id.equals(n.id)) return c;
+        }
+        return null;
+    }
+
+    void cleanOldDuplicatesOnce() {
+        SharedPreferences sp = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (sp.getBoolean("dedup_triple_v1_done", false)) return;
+        ArrayList<Customer> unique = new ArrayList<>();
+        int removed = 0;
+        for (Customer c : all) {
+            boolean dup = false;
+            for (Customer u : unique) {
+                if (sameTriple(c, u)) { dup = true; break; }
+            }
+            if (dup) removed++; else unique.add(c);
+        }
+        sp.edit().putBoolean("dedup_triple_v1_done", true).apply();
+        if (removed > 0) {
+            all.clear();
+            all.addAll(unique);
+            saveData();
+            Toast.makeText(this, removed + " old duplicate entries cleaned", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    // अपनी Export वाली फ़ाइल में एक ही पंक्ति पहचानने की कुंजी: WO + RSN + नाम + मोबाइल
+    Customer findSame(Customer n) {
+        for (Customer c : all) {
+            if (n.id.equals(c.id) && n.rsn.equals(c.rsn) && n.name.equalsIgnoreCase(c.name)
+                    && n.mobile.equals(c.mobile)) return c;
+        }
+        return null;
+    }
+
+    void applyImport(boolean replace) {
+        if (replace && pendingOwn) {                 // हूबहू वही लिस्ट वापस
+            all.clear();
+            all.addAll(pendingRows);
+            int total = pendingRows.size();
+            pendingRows = new ArrayList<>();
+            saveData();
+            applyFilter();
+            Toast.makeText(this, total + " customers restored exactly as in the file", Toast.LENGTH_LONG).show();
+            offerLink();
+            return;
+        }
+        if (replace) all.clear();
+        int added = 0, updated = 0, skipped = 0;
+        for (Customer n : pendingRows) {
+            if (!pendingOwn && n.id != null && !n.id.isEmpty() && findByWo(n) != null) { skipped++; continue; }   // वही वर्क ऑर्डर दोबारा नहीं
+            Customer ex = pendingOwn ? findSame(n) : findDup(n);
+            if (ex == null) { all.add(n); added++; continue; }
+            if (pendingOwn) {                        // फ़ाइल को सही मानो: बदली हुई चीज़ें अपडेट
+                boolean chg = !(ex.status.equals(n.status) && ex.village.equals(n.village)
+                        && ex.type.equals(n.type) && ex.stb.equals(n.stb)
+                        && ex.father.equals(n.father) && ex.near.equals(n.near));
+                ex.status = n.status; ex.village = n.village; ex.type = n.type;
+                ex.stb = n.stb; ex.father = n.father; ex.near = n.near; ex.odu = n.odu;
+                ex.dIdu = n.dIdu; ex.dStb = n.dStb; ex.dOdu = n.dOdu;
+                if (ex.waSent.isEmpty()) ex.waSent = n.waSent;
+                if (chg) updated++;
+                continue;
+            }
+            boolean ch = false;
+            if (ex.father.isEmpty() && !n.father.isEmpty()) { ex.father = n.father; ch = true; }
+            if (ex.near.isEmpty() && !n.near.isEmpty()) { ex.near = n.near; ch = true; }
+            if (ex.status.isEmpty() && !n.status.isEmpty()) { ex.status = n.status; ch = true; }
+            if (ex.village.isEmpty() && !n.village.isEmpty()) { ex.village = n.village; ch = true; }
+            if (ex.mobile.isEmpty() && !n.mobile.isEmpty()) { ex.mobile = n.mobile; ch = true; }
+            if (ex.type.isEmpty() && !n.type.isEmpty()) { ex.type = n.type; ch = true; }
+            if (ex.stb.isEmpty() && !n.stb.isEmpty()) { ex.stb = n.stb; ch = true; }
+            if (ex.odu.isEmpty() && !n.odu.isEmpty()) { ex.odu = n.odu; ch = true; }
+            if (ch) updated++;
+        }
+        pendingRows = new ArrayList<>();
+        saveData();
+        applyFilter();
+        Toast.makeText(this, added + " new added, " + updated + " updated, " + skipped + " duplicate work orders skipped", Toast.LENGTH_LONG).show();
+        offerLink();
+    }
+
+    // ---------- जुड़ी हुई फ़ाइल: ऐप हर बदलाव इसी फ़ाइल में सेव करता है ----------
+    Uri pendingUri = null;
+    boolean linkDirty = false;
+    final Object linkLock = new Object();
+    final Handler saveHandler = new Handler(Looper.getMainLooper());
+    final Runnable linkWriter = () -> { linkDirty = false; writeLinkedNow(false); };
+
+    Uri linkUri() {
+        String s = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("link_uri", null);
+        return s == null ? null : Uri.parse(s);
+    }
+
+    String linkName() {
+        Uri u = linkUri();
+        if (u == null) return "";
+        try (android.database.Cursor c = getContentResolver().query(u,
+                new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) return c.getString(0);
+        } catch (Exception e) { }
+        return "file";
+    }
+
+    void offerLink() {
+        final Uri u = pendingUri;
+        pendingUri = null;
+        if (u == null) return;
+        if (pendingOwn) { linkFile(u); return; }      // अपने ही फ़ॉर्मैट की फ़ाइल: सीधे जोड़ दो
+        new AlertDialog.Builder(this)
+                .setTitle("Keep this file updated?")
+                .setMessage("Link this file so every change in the app is saved into it automatically.\n\n"
+                        + "The file will be rewritten in this app's format (No., Work Order, Name, Village, Mobile, RSN, Type, Status, STB, Father, Near By, WA Sent). "
+                        + "Keep a copy of the original if you need it.")
+                .setPositiveButton("Link", (d, w) -> linkFile(u))
+                .setNegativeButton("No", null)
+                .show();
+    }
+
+    void linkFile(Uri u) {
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("link_uri", u.toString()).apply();
+        writeLinkedNow(true);
+    }
+
+    void scheduleLinkedWrite() {
+        if (linkUri() == null) return;
+        linkDirty = true;
+        saveHandler.removeCallbacks(linkWriter);
+        saveHandler.postDelayed(linkWriter, 1500);
+    }
+
+    void writeLinkedNow(final boolean report) {
+        final Uri u = linkUri();
+        if (u == null) return;
+        final byte[] data;
+        try { data = buildXlsx(); } catch (Exception e) { return; }
+        new Thread(() -> {
+            synchronized (linkLock) {
                 try {
-                    double la = Double.parseDouble(m.group(1)), lo = Double.parseDouble(m.group(2));
-                    if (Math.abs(la) <= 90 && Math.abs(lo) <= 180) return new double[]{la, lo};
-                } catch (Exception ignored) { }
-            }
-        }
-        return null;
-    }
-
-    // छोटे लिंक (maps.app.goo.gl) को आगे-आगे खोलकर असली पते से लोकेशन निकालो (बैकग्राउंड थ्रेड में चलाओ)
-    private static double[] resolveLatLng(String start) {
-        String cur = start;
-        for (int hop = 0; hop < 8; hop++) {
-            double[] ll = parseLatLng(cur);
-            if (ll != null) return ll;
-            try {
-                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(cur).openConnection();
-                c.setInstanceFollowRedirects(false);
-                c.setConnectTimeout(8000);
-                c.setReadTimeout(8000);
-                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36");
-                int code = c.getResponseCode();
-                String loc = c.getHeaderField("Location");
-                if (code >= 300 && code < 400 && loc != null) {
-                    String next = new java.net.URL(new java.net.URL(cur), loc).toString();
-                    int ci = next.indexOf("continue=");              // consent वाले पन्ने के अंदर असली लिंक होता है
-                    if (next.contains("consent.google") && ci >= 0) {
-                        String cont = next.substring(ci + 9);
-                        int amp = cont.indexOf('&');
-                        if (amp >= 0) cont = cont.substring(0, amp);
-                        next = Uri.decode(cont);
-                    }
-                    cur = next;
-                    continue;
+                    OutputStream o = getContentResolver().openOutputStream(u, "wt");
+                    o.write(data);
+                    o.close();
+                    if (report) runOnUiThread(() -> Toast.makeText(this,
+                            "Linked ✅ Every change now saves into: " + linkName(), Toast.LENGTH_LONG).show());
+                } catch (final Exception e) {
+                    runOnUiThread(() -> Toast.makeText(this,
+                            "Could not save into the linked file (" + e.getMessage() + "). Use Import to link it again.",
+                            Toast.LENGTH_LONG).show());
                 }
-                java.io.InputStream in = c.getInputStream();       // पन्ने के अंदर भी देख लो
-                byte[] buf = new byte[200000];
-                int n = 0, r;
-                while (n < buf.length && (r = in.read(buf, n, buf.length - n)) > 0) n += r;
-                in.close();
-                return parseLatLng(new String(buf, 0, n, "UTF-8"));
-            } catch (Exception e) {
-                return null;
             }
-        }
-        return null;
+        }).start();
     }
 
-    // कॉपी की हुई लोकेशन (Maps में पिन का कोऑर्डिनेट कॉपी करके) पेस्ट करना
-    private void pasteLocationFromClipboard() {
-        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        String t = null;
+    ArrayList<Customer> parseExcel(File f) throws Exception {
+        final ArrayList<Customer> out = new ArrayList<>();
+        lastParsedOwn = false;
+        final ArrayList<Customer> known = new ArrayList<>(all);
+        final int[][] map = {null};
+        final boolean[] first = {true};
+        ZipFile zf = new ZipFile(f);
         try {
-            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0) {
-                CharSequence cs = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
-                if (cs != null) t = cs.toString();
-            }
-        } catch (Exception ignored) { }
-        if (t == null || t.trim().isEmpty()) {
-            Toast.makeText(this, "कुछ कॉपी नहीं है। Maps में पिन दबाकर कोऑर्डिनेट कॉपी कीजिए।", Toast.LENGTH_LONG).show();
-            return;
-        }
-        handleSharedLocation(t);
-    }
-
-    // 📍 मेरी मौजूदा जगह (GPS): कस्टमर के घर पर खड़े हों तो सबसे आसान
-    private void saveCurrentGpsLocation() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOC);
-            return;
-        }
-        android.location.LocationManager lm = (android.location.LocationManager) getSystemService(LOCATION_SERVICE);
-        android.location.Location best = null;
-        try {
-            for (String p : lm.getProviders(true)) {
-                android.location.Location l = lm.getLastKnownLocation(p);
-                if (l != null && (best == null || l.getAccuracy() < best.getAccuracy())) best = l;
-            }
-        } catch (SecurityException ignored) { }
-        if (best != null) {
-            applyLocation(best.getLatitude(), best.getLongitude());
-            return;
-        }
-        try {
-            String provider = lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER)
-                    ? android.location.LocationManager.GPS_PROVIDER : android.location.LocationManager.NETWORK_PROVIDER;
-            Toast.makeText(this, "लोकेशन खोज रहे हैं... GPS चालू रखें", Toast.LENGTH_LONG).show();
-            lm.requestSingleUpdate(provider, new android.location.LocationListener() {
-                @Override public void onLocationChanged(android.location.Location l) {
-                    applyLocation(l.getLatitude(), l.getLongitude());
-                }
-                @Override public void onStatusChanged(String p, int s, Bundle e) { }
-                @Override public void onProviderEnabled(String p) { }
-                @Override public void onProviderDisabled(String p) { }
-            }, Looper.getMainLooper());
-        } catch (Exception e) {
-            Toast.makeText(this, "लोकेशन नहीं मिली। GPS चालू करके दोबारा कोशिश कीजिए।", Toast.LENGTH_LONG).show();
-        }
-    }
-
-    // ---------- सीरियल खानों में डबल टैप = स्कैनर ----------
-    @SuppressLint("ClickableViewAccessibility")
-    /** सीरियल को देर तक दबाने पर: Copy / Paste / Edit */
-    private void showSerialMenu(final EditText field) {
-        final String cur = field.getText().toString().trim();
-        final ArrayList<String> items = new ArrayList<>();
-        if (!cur.isEmpty()) items.add("📋  Copy");
-        items.add("📥  Paste");
-        items.add("✏️  Edit / Type");
-        new AlertDialog.Builder(this)
-                .setTitle(cur.isEmpty() ? "Serial" : cur)
-                .setItems(items.toArray(new String[0]), (d, w) -> {
-                    String it = items.get(w);
-                    if (it.contains("Copy")) {
-                        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                        if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Serial", cur));
-                        Toast.makeText(this, "कॉपी हो गया: " + cur, Toast.LENGTH_SHORT).show();
-                    } else if (it.contains("Paste")) {
-                        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                        CharSequence clip = null;
-                        if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0) {
-                            clip = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
-                        }
-                        if (clip == null || clip.toString().trim().isEmpty()) {
-                            Toast.makeText(this, "कॉपी किया हुआ कुछ नहीं मिला", Toast.LENGTH_SHORT).show();
-                        } else {
-                            field.setText(clip.toString().trim().toUpperCase(Locale.ROOT).replaceAll("\\s+", ""));
-                            refreshDeviceRows();
-                        }
-                    } else {
-                        field.requestFocus();
-                        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-                        if (imm != null) imm.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT);
+            ArrayList<String> shared = readShared(zf);
+            for (String[] sh : readSheetList(zf)) {
+                final String sheetName = sh[0];
+                map[0] = null;
+                first[0] = true;
+                readSheet(zf, sh[1], shared, cells -> {
+                    if (first[0]) {
+                        first[0] = false;
+                        int[] m = headerMap(cells);
+                        if (m != null) { map[0] = m; if (m[8] >= 0 || m[9] >= 0) lastParsedOwn = true; return true; }
+                        map[0] = defaultMap(cells);
                     }
-                })
-                .show();
-    }
-
-    /** सेव किए ODU / IDU / STB खाने: टैप = एडिट, दबाकर रखो = Copy / Paste (सिस्टम मेन्यू) */
-    private void attachRowEdit(final EditText field) {
-        field.setFocusable(true);
-        field.setFocusableInTouchMode(true);
-        field.setOnFocusChangeListener((v, hasFocus) -> {
-            if (!hasFocus) {
-                String t = field.getText().toString().trim().toUpperCase(Locale.ROOT).replaceAll("\\s+", "");
-                if (!t.equals(field.getText().toString())) field.setText(t);
-                refreshDeviceRows();                        // खाली छोड़ा तो वह खाना छिप जाएगा
+                    Customer c = rowToCustomer(sheetName, cells, map[0], known);
+                    if (c != null) { out.add(c); known.add(c); }
+                    return out.size() < 50000;
+                });
             }
-        });
-        field.setOnEditorActionListener((v, actionId, ev) -> {
-            field.clearFocus();
-            hideKeyboard(field);
-            return true;
-        });
-    }
-
-    /** पट्टी में लिखा / पेस्ट किया RSN: ODU / IDU / STB अपने-आप पहचानकर सही खाने में भर देता है */
-    private void commitScanText(EditText et) {
-        String raw = et.getText().toString().trim();
-        if (raw.isEmpty()) return;
-        et.setText("");
-        String rsn = extractRsn(raw);
-        if (rsn.isEmpty()) rsn = raw.toUpperCase(Locale.ROOT).replaceAll("\\s+", "");
-        String type = detectDeviceType(raw, rsn);
-        if (type == null) askDeviceType(rsn);
-        else applyScan(type, rsn);
-    }
-
-    private void attachTapScan(final EditText field) {
-        final GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
-            @Override public boolean onDown(MotionEvent e) { return true; }
-            @Override public boolean onSingleTapUp(MotionEvent e) {
-                hideKeyboard(field);
-                scanDevice();
-                return true;
-            }
-            @Override public void onLongPress(MotionEvent e) {          // देर तक दबाओ = कॉपी / पेस्ट / बदलो
-                showSerialMenu(field);
-            }
-        });
-        field.setOnTouchListener((v, ev) -> gd.onTouchEvent(ev));
-    }
-
-    private void hideKeyboard(View v) {
-        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-        if (imm != null) imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
-    }
-
-    // ---------- कॉल ----------
-    private void callNumber(String mobile) {
-        String num = mobile == null ? "" : mobile.replaceAll("[^0-9+]", "");
-        if (num.isEmpty()) {
-            Toast.makeText(this, "मोबाइल नंबर नहीं है", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE)
-                != PackageManager.PERMISSION_GRANTED) {
-            pendingCall = num;
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.CALL_PHONE}, REQ_CALL);
-            return;
-        }
-        startCall(num, true);
-    }
-
-    private void startCall(String num, boolean direct) {
-        try {
-            startActivity(new Intent(direct ? Intent.ACTION_CALL : Intent.ACTION_DIAL,
-                    Uri.parse("tel:" + num)));
-        } catch (Exception e) {
-            Toast.makeText(this, "कॉल नहीं लग पाई", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
-        super.onRequestPermissionsResult(code, perms, results);
-        if (code == REQ_LOC) {
-            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) saveCurrentGpsLocation();
-            else Toast.makeText(this, "लोकेशन की अनुमति नहीं मिली, नक्शे पर ख़ुद जगह दबाइए", Toast.LENGTH_LONG).show();
-            return;
-        }
-        if (code == REQ_CALL && !pendingCall.isEmpty()) {
-            boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
-            startCall(pendingCall, ok);   // अनुमति न मिले तो सिर्फ़ डायल स्क्रीन खुलेगी
-            pendingCall = "";
-        }
-    }
-
-    // ---------- कस्टमर की फ़ोटो ----------
-    // अवतार पर टैप करने पर: कैमरा या गैलरी/फ़ोटो ऐप चुनने का विकल्प
-    private void showPhotoSourceDialog(final long customerId) {
-        PhotoSourceDialog.show(this, () -> openCameraForPhoto(customerId), () -> openGalleryForPhoto(customerId));
-    }
-
-    private void openGalleryForPhoto(long customerId) {
-        try {
-            pendingPhotoCustomerId = customerId;
-            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-            i.setType("image/*");
-            Intent photos = new Intent(Intent.ACTION_GET_CONTENT);
-            photos.setType("image/*");
-            photos.setPackage("com.google.android.apps.photos");
-            try {
-                startActivityForResult(photos, REQ_GALLERY_PICK);
-                return;
-            } catch (Exception ignored) { }
-            startActivityForResult(Intent.createChooser(i, "फ़ोटो चुनिए"), REQ_GALLERY_PICK);
-        } catch (Exception e) {
-            Toast.makeText(this, "गैलरी नहीं खुल पाई", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void openCameraForPhoto(long customerId) {
-        try {
-            File dir = new File(getCacheDir(), "photo_tmp");
-            if (!dir.exists()) dir.mkdirs();
-            File f = new File(dir, "capture_" + System.currentTimeMillis() + ".jpg");
-            pendingPhotoCustomerId = customerId;
-            pendingPhotoCaptureFile = f;
-            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", f);
-            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-            i.putExtra(MediaStore.EXTRA_OUTPUT, uri);
-            i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            startActivityForResult(i, REQ_PHOTO_CAPTURE);
-        } catch (Exception e) {
-            Toast.makeText(this, "कैमरा नहीं खुल पाया", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    // कैमरे से आई फ़ोटो को छोटे, चौरस आकार में (कुछ KB) कंप्रेस करके सेव करता है
-    private void savePhotoForCustomer(long customerId, File captureFile) {
-        processAndSavePhoto(customerId, captureFile);
-        //noinspection ResultOfMethodCallIgnored
-        captureFile.delete();
-    }
-
-    // गैलरी/फ़ोटो ऐप से चुनी फ़ोटो को पहले एक अस्थायी फ़ाइल में कॉपी करके वही प्रोसेस चलाता है
-    private void savePhotoFromGallery(long customerId, Uri uri) {
-        File tmp = null;
-        try {
-            File dir = new File(getCacheDir(), "photo_tmp");
-            if (!dir.exists()) dir.mkdirs();
-            tmp = new File(dir, "pick_" + System.currentTimeMillis() + ".jpg");
-            try (InputStream in = getContentResolver().openInputStream(uri);
-                 FileOutputStream out = new FileOutputStream(tmp)) {
-                if (in == null) throw new IOException("फ़ोटो नहीं खुल पाई");
-                byte[] buf = new byte[8192];
-                int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-            }
-            processAndSavePhoto(customerId, tmp);
-        } catch (Exception e) {
-            Toast.makeText(this, "फ़ोटो सेव नहीं हो पाई: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         } finally {
-            if (tmp != null) {
-                //noinspection ResultOfMethodCallIgnored
-                tmp.delete();
-            }
+            zf.close();
         }
+        return out;
     }
 
-    // कैमरा और गैलरी दोनों की फ़ोटो यहीं से होकर गुज़रती है: पहले क्रॉप वाली विंडो खुलती है,
-    // "सेव करें" दबाने पर 300x400 की छोटी फ़ोटो सेव होती है
-    private void processAndSavePhoto(long customerId, File srcFile) {
-        PhotoCropDialog.show(this, srcFile, bmp -> finishSavePhoto(customerId, bmp));
+    static String clean(String s) {
+        if (s == null) return "";
+        s = s.replace('\u00a0', ' ').replace("\u200b", "").replace("\u200e", "").replace("\u200f", "").replace("\ufeff", "").trim();
+        return s.equals("#N/A") ? "" : s;
     }
 
-    private void finishSavePhoto(long customerId, Bitmap bmp) {
-        try {
-            File outDir = new File(getFilesDir(), "photos");
-            if (!outDir.exists()) outDir.mkdirs();
-            File outFile = new File(outDir, customerId < 0
-                    ? "pending_new.jpg" : "customer_" + customerId + ".jpg");
-            try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                bmp.compress(Bitmap.CompressFormat.JPEG, 75, fos);
-            }
-            bmp.recycle();
-            if (customerId < 0) {
-                pendingNewPhoto = outFile;   // कस्टमर सेव होने पर जुड़ेगी
-                showPhotoPreview(outFile.getAbsolutePath());
-                Toast.makeText(this, "फ़ोटो सेव हो गई", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            dbHelper.setPhotoPath(customerId, outFile.getAbsolutePath());
-            if (customerId == editingCustomerId) showPhotoPreview(outFile.getAbsolutePath());
-            Toast.makeText(this, "फ़ोटो सेव हो गई", Toast.LENGTH_SHORT).show();
-            if (refreshList != null) refreshList.run();
-        } catch (Exception e) {
-            Toast.makeText(this, "फ़ोटो सेव नहीं हो पाई: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-        }
+    static String get(ArrayList<String> cells, int i) {
+        return (i < 0 || i >= cells.size()) ? "" : clean(cells.get(i));
     }
 
-    // सेव की हुई फ़ोटो को ज़रूरत भर के आकार में खोलता है (पूरी फ़ोटो, बिना काटे)
-    private Bitmap loadSampled(String path, int reqW, int reqH) {
-        if (path == null || path.isEmpty()) return null;
-        File f = new File(path);
-        if (!f.exists()) return null;
-        try {
-            BitmapFactory.Options o = new BitmapFactory.Options();
-            o.inJustDecodeBounds = true;
-            BitmapFactory.decodeFile(path, o);
-            int sm = 1;
-            while (o.outWidth / (sm * 2) >= reqW && o.outHeight / (sm * 2) >= reqH) sm *= 2;
-            BitmapFactory.Options o2 = new BitmapFactory.Options();
-            o2.inSampleSize = sm;
-            return BitmapFactory.decodeFile(path, o2);
-        } catch (Throwable t) {
-            return null;
+    int[] headerMap(ArrayList<String> cells) {
+        int[] m = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+        for (int i = 0; i < cells.size(); i++) {
+            String h = clean(cells.get(i)).toLowerCase(Locale.ROOT);
+            if (h.isEmpty()) continue;
+            int k = -1;
+            if (h.contains("wa sent")) k = 10;
+            else if (h.startsWith("counting") || h.startsWith("device no")) k = 12;
+            else if (h.startsWith("calls conn")) k = 14;
+            else if (h.equals("calls")) k = 13;
+            else if (h.startsWith("messages sent")) k = 15;
+            else if (h.startsWith("odu") || h.startsWith("c6") || h.startsWith("audio") || h.startsWith("ऑडियो")) k = 11;
+            else if (h.matches("idu([^a-z].*)?")) k = 4;
+            else if (h.contains("father")) k = 8;
+            else if (h.contains("near")) k = 9;
+            else if (h.contains("order id") || h.contains("work order") || h.equals("wo") || h.equals("order")) k = 0;
+            else if (h.equals("name") || h.contains("customer")) k = 1;
+            else if (h.contains("address") || h.contains("village") || h.contains("location")) k = 2;
+            else if (h.contains("mobile") || h.contains("phone") || h.contains("contact")) k = 3;
+            else if (h.contains("stb")) k = 7;
+            else if (h.contains("serial") || h.equals("rsn")) k = 4;
+            else if (h.equals("type")) k = 5;
+            else if (h.contains("remark") || h.contains("status")) k = 6;
+            if (k >= 0 && m[k] < 0) m[k] = i;
         }
+        return (m[1] >= 0 && m[3] >= 0) ? m : null;
     }
 
-    // पहचान वाले गोले में दिखाने के लिए सेव की हुई फ़ोटो को चौरस-छोटे आकार में लाता है
-    private Bitmap loadSquareThumb(String path, int sizePx) {
-        if (path == null || path.isEmpty()) return null;
-        File f = new File(path);
-        if (!f.exists()) return null;
-        try {
-            Bitmap bmp = BitmapFactory.decodeFile(path);
-            if (bmp == null) return null;
-            int side = Math.min(bmp.getWidth(), bmp.getHeight());
-            int x = (bmp.getWidth() - side) / 2, y = (bmp.getHeight() - side) / 2;
-            Bitmap cropped = Bitmap.createBitmap(bmp, x, y, side, side);
-            if (cropped != bmp) bmp.recycle();
-            Bitmap scaled = Bitmap.createScaledBitmap(cropped, sizePx, sizePx, true);
-            if (scaled != cropped) cropped.recycle();
-            return scaled;
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    // ---------- कार्ड को लेफ़्ट/राइट स्लाइड करके डिलीट ----------
-    // आधा स्लाइड = साइड में लाल "Delete" बटन दिखेगा (बटन दबाओ = डिलीट, कार्ड दबाओ = बंद)
-    // पूरा स्लाइड = सीधे डिलीट पूछने वाला डायलॉग खुलेगा
-    private SwipeRow openRow;   // जो कार्ड अभी आधा खुला है
-
-    private class SwipeRow extends FrameLayout {
-        private final View card;
-        private final FrameLayout bg;
-        private final Runnable onDelete;
-        private final int slop = ViewConfiguration.get(JioActivity.this).getScaledTouchSlop();
-        private final int openPx = dp(96);
-        private float downX, startTx;
-        private boolean dragging, open;
-
-        SwipeRow(View cardView, Runnable onDelete) {
-            super(JioActivity.this);
-            this.card = cardView;
-            this.onDelete = onDelete;
-            bg = new FrameLayout(JioActivity.this);
-            bg.setBackground(rounded(0xFFD63031, 0, 16));
-            bg.setVisibility(View.INVISIBLE);
-            bg.addView(makeDeleteButton(Gravity.START));
-            bg.addView(makeDeleteButton(Gravity.END));
-            addView(bg, new FrameLayout.LayoutParams(-1, -1));
-            addView(card, new FrameLayout.LayoutParams(-1, -2));
-        }
-
-        private TextView makeDeleteButton(int gravity) {
-            TextView t = new TextView(JioActivity.this);
-            t.setText("🗑\nDelete");
-            t.setTextColor(Color.WHITE);
-            t.setTextSize(13);
-            t.setTypeface(null, android.graphics.Typeface.BOLD);
-            t.setGravity(Gravity.CENTER);
-            t.setLayoutParams(new FrameLayout.LayoutParams(openPx, -1, gravity));
-            t.setOnClickListener(v -> {
-                close();
-                onDelete.run();
-            });
-            return t;
-        }
-
-        private void updateBg() {
-            float tx = card.getTranslationX();
-            bg.setVisibility(tx == 0 ? View.INVISIBLE : View.VISIBLE);
-            bg.getChildAt(0).setVisibility(tx > 0 ? View.VISIBLE : View.INVISIBLE);
-            bg.getChildAt(1).setVisibility(tx < 0 ? View.VISIBLE : View.INVISIBLE);
-        }
-
-        private void settle(float target) {
-            card.animate().translationX(target).setDuration(160)
-                    .setUpdateListener(a -> updateBg())
-                    .withEndAction(this::updateBg).start();
-        }
-
-        void close() {
-            open = false;
-            if (openRow == this) openRow = null;
-            settle(0);
-        }
-
-        private void openTo(float target) {
-            if (openRow != null && openRow != this) openRow.close();
-            openRow = this;
-            open = true;
-            settle(target);
-        }
-
-        private void finishDrag() {
-            dragging = false;
-            float tx = card.getTranslationX();
-            float abs = Math.abs(tx);
-            if (abs > getWidth() * 0.55f) {          // पूरा स्लाइड
-                close();
-                onDelete.run();
-            } else if (abs > openPx * 0.5f) {        // आधा स्लाइड
-                openTo(tx > 0 ? openPx : -openPx);
-            } else {
-                close();
-            }
-        }
-
-        private void startDrag() {
-            dragging = true;
-            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-        }
-
-        @Override
-        public boolean onInterceptTouchEvent(MotionEvent ev) {
-            switch (ev.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    downX = ev.getX();
-                    startTx = card.getTranslationX();
-                    dragging = false;
-                    // कार्ड खुला है और कार्ड पर ही टच हुआ: एडिट मत खोलो, बस बंद करो
-                    if (open) {
-                        float x = ev.getX();
-                        return x >= card.getTranslationX()
-                                && x <= card.getTranslationX() + card.getWidth();
-                    }
-                    return false;
-                case MotionEvent.ACTION_MOVE:
-                    if (!dragging) {
-                        float dx = ev.getX() - downX;
-                        // सिर्फ़ तब पकड़ो जब उँगली साइड में चल रही हो (ऊपर-नीचे स्क्रोल न बिगड़े)
-                        if (Math.abs(dx) > slop) {
-                            startDrag();
-                            return true;
-                        }
-                    }
-                    return false;
-                default:
-                    return false;
-            }
-        }
-
-        @Override
-        public boolean onTouchEvent(MotionEvent ev) {
-            switch (ev.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    return true;
-                case MotionEvent.ACTION_MOVE: {
-                    float dx = ev.getX() - downX;
-                    if (!dragging && Math.abs(dx) > slop) startDrag();
-                    if (dragging) {
-                        float tx = Math.max(-getWidth(), Math.min(getWidth(), startTx + dx));
-                        card.setTranslationX(tx);
-                        updateBg();
-                    }
-                    return true;
-                }
-                case MotionEvent.ACTION_UP:
-                    if (dragging) finishDrag();
-                    else if (open) close();
-                    return true;
-                case MotionEvent.ACTION_CANCEL:
-                    if (dragging) finishDrag();
-                    return true;
-                default:
-                    return true;
-            }
-        }
-    }
-
-    // ---------- मोबाइल नंबर से WhatsApp ----------
-    // 4 महीने पूरे और मैसेज बाक़ी हो तो वही रिन्यूअल मैसेज; वरना सीधे खाली चैट खुलेगी
-    private void sendWhatsAppFromList(CustomerItem c) {
-        if (Reminder.waNumber(c.mobile) == null) {
-            Toast.makeText(this, "सही मोबाइल नंबर नहीं है", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        String stage = Reminder.stageDue(c.startDate, c.reminded, c.stages);
-        if (stage != null) {
-            askAndSendWhatsApp(c, stage);
-            return;
-        }
-        // मैसेज पहले जा चुका है: दोबारा भेजने का रास्ता (वही रिन्यूअल मैसेज फिर से)
-        final String last = lastSentStage(c);
-        if (last == null) {
-            openWhatsAppPlain(Reminder.waNumber(c.mobile));
-            return;
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("मैसेज पहले भेजा जा चुका है")
-                .setMessage(c.name + " को " + Reminder.stageShort(last) + " वाला मैसेज पहले भेजा गया है।\n\nवही मैसेज फिर से भेजना है?")
-                .setPositiveButton("फिर से भेजें", (d, w) -> askAndSendWhatsApp(c, last))
-                .setNeutralButton("खाली चैट खोलें", (d, w) -> openWhatsAppPlain(Reminder.waNumber(c.mobile)))
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    // सबसे ताज़ा भेजा हुआ स्टेज ("4", "3", "2", "1") या null अगर कभी कुछ नहीं भेजा / नंबर WhatsApp पर नहीं
-    private String lastSentStage(CustomerItem c) {
-        String rem = c.reminded == null ? "" : c.reminded.trim();
-        if (rem.equals("NO-WA")) return null;
-        if (!rem.isEmpty()) return "4";
-        for (int k = 3; k >= 1; k--) {
-            if (Reminder.hasStage(c.stages, String.valueOf(k))) return String.valueOf(k);
-        }
+    int[] defaultMap(ArrayList<String> cells) {
+        if (cells.size() >= 5 && get(cells, 0).replaceAll("\\D", "").matches("\\d{9,10}"))
+            return new int[]{0, 1, 2, 3, 4, 5, 6, -1, -1, -1};
         return null;
     }
 
-    private void openWhatsAppPlain(String num) {
-        Uri u = Uri.parse("https://wa.me/" + num);
-        for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
-            try {
-                Intent i = new Intent(Intent.ACTION_VIEW, u);
-                i.setPackage(pkg);
-                startActivity(i);
-                return;
-            } catch (Exception ignored) { }
+    Customer rowToCustomer(String sheet, ArrayList<String> cells, int[] m, List<Customer> known) {
+        Customer c;
+        if (m == null) {
+            StringBuilder sb = new StringBuilder();
+            for (String s : cells) sb.append(clean(s)).append('\t');
+            c = smartParse(sb.toString(), known);
+            if (c == null) return null;
+        } else {
+            c = new Customer();
+            boolean own = m.length > 9 && (m[8] >= 0 || m[9] >= 0);   // इसी ऐप की Export की हुई फ़ाइल
+            if (own) {
+                // बिना कुछ बदले, जैसा सेव था वैसा ही वापस
+                c.id = get(cells, m[0]);
+                c.name = get(cells, m[1]);
+                c.village = get(cells, m[2]);
+                c.mobile = get(cells, m[3]);
+                c.rsn = get(cells, m[4]);
+                c.type = get(cells, m[5]);
+                c.status = get(cells, m[6]);
+                c.stb = get(cells, m[7]);
+            } else {
+                c.id = get(cells, m[0]).replaceAll("\\D", "");
+                c.name = title(get(cells, m[1]).replaceFirst("(?i)^(mr|mrs|ms|shri|smt)\\.?\\s+", "").trim());
+                String v = get(cells, m[2]);
+                if (!v.isEmpty()) {
+                    String cv = canonVillage(v, known);
+                    c.village = cv != null ? cv : title(v);
+                }
+                String mob = get(cells, m[3]).replaceAll("\\D", "");
+                c.mobile = mob.length() > 10 ? mob.substring(mob.length() - 10) : mob;
+                c.rsn = get(cells, m[4]).replace(" ", "").toUpperCase(Locale.ROOT);
+                c.type = get(cells, m[5]).toUpperCase(Locale.ROOT);
+                c.stb = get(cells, m[7]).replace(" ", "").toUpperCase(Locale.ROOT);
+                String st = get(cells, m[6]);
+                String sl = st.toLowerCase(Locale.ROOT);
+                c.status = (sl.equals("yes") || sl.equals("y")) ? "Yes"
+                        : (sl.equals("not") || sl.equals("no")) ? "Not Returning"
+                        : sl.equals("done") ? "Done" : st;
+            }
+            c.father = get(cells, m.length > 8 ? m[8] : -1);
+            c.near = get(cells, m.length > 9 ? m[9] : -1);
+            c.waSent = get(cells, m.length > 10 ? m[10] : -1);
+            c.odu = get(cells, m.length > 11 ? m[11] : -1);
+            c.nos = get(cells, m.length > 12 ? m[12] : -1);
+            c.calls = toInt(get(cells, m.length > 13 ? m[13] : -1));
+            c.callOk = toInt(get(cells, m.length > 14 ? m[14] : -1));
+            c.waCount = toInt(get(cells, m.length > 15 ? m[15] : -1));
         }
-        Toast.makeText(this, "WhatsApp नहीं मिला", Toast.LENGTH_SHORT).show();
+        String dk = kindOf(c.rsn);
+        if (!dk.isEmpty()) c.type = dk;                      // RSN से पहचान: C6 / ODU / IDU / STB
+        if (c.type.isEmpty()) {
+            String sn = sheet.toLowerCase(Locale.ROOT);
+            if (sn.contains("idu")) c.type = "IDU";
+            else if (sn.contains("odu")) c.type = "ODU";
+        }
+        if (c.name.equalsIgnoreCase("name")) return null;
+        if (m != null && !(m.length > 9 && (m[8] >= 0 || m[9] >= 0))) {   // कंपनी की फ़ाइल: बिना नाम/मोबाइल या बिना डिवाइस वाली खाली पंक्ति छोड़ दो
+            if (c.name.isEmpty() || c.mobile.isEmpty()) return null;
+            if (c.rsn.isEmpty() && c.stb.isEmpty() && c.odu.isEmpty()) return null;
+        }
+        if (c.name.isEmpty() && c.mobile.isEmpty() && c.rsn.isEmpty() && c.stb.isEmpty()) return null;
+        return c;
     }
 
-    // ---------- WhatsApp मैसेज (4 महीने पूरे होने पर रिन्यूअल) ----------
-    private void askAndSendWhatsApp(CustomerItem c, String stage) {
-        String num = Reminder.waNumber(c.mobile);
-        if (num == null) {
-            Toast.makeText(this, "सही मोबाइल नंबर नहीं है", Toast.LENGTH_SHORT).show();
-            return;
+    // ---------- xlsx reader (no library) ----------
+    static int colIndex(String ref) {
+        int idx = 0;
+        for (int i = 0; i < ref.length(); i++) {
+            char ch = ref.charAt(i);
+            if (!Character.isLetter(ch)) break;
+            idx = idx * 26 + (Character.toUpperCase(ch) - 'A' + 1);
         }
-        if (WhatsAppSendService.isEnabled(this)) {
-            openWhatsApp(c, num, true, stage);
-            return;
+        return idx - 1;
+    }
+
+    static String normNum(String v) {
+        v = v.trim();
+        if (v.matches("-?\\d+(\\.\\d+)?[eE][+-]?\\d+")) {
+            try { return new BigDecimal(v).toPlainString(); } catch (Exception e) { }
         }
-        new AlertDialog.Builder(this)
-                .setTitle("ऑटो-सेंड चालू नहीं है")
-                .setMessage("WhatsApp में \"भेजें\" बटन अपने-आप दबाने के लिए फ़ोन की ऐक्सेसिबिलिटी "
-                        + "सेटिंग में \"Jio AirFiber\" चालू करें।\n\nचाहें तो अभी बिना ऑटो-सेंड के भी "
-                        + "भेज सकते हैं (भेजें बटन खुद दबाना होगा)।")
-                .setPositiveButton("सेटिंग खोलें",
-                        (d, w) -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
-                .setNeutralButton("खुद भेजूँगा", (d, w) -> openWhatsApp(c, num, false, stage))
+        if (v.matches("\\d+\\.0+")) return v.substring(0, v.indexOf('.'));
+        return v;
+    }
+
+    ArrayList<String> readShared(ZipFile zf) throws Exception {
+        ArrayList<String> out = new ArrayList<>();
+        ZipEntry ze = zf.getEntry("xl/sharedStrings.xml");
+        if (ze == null) return out;
+        XmlPullParser p = Xml.newPullParser();
+        p.setInput(zf.getInputStream(ze), null);
+        StringBuilder sb = null;
+        boolean inRph = false;
+        int ev = p.getEventType();
+        while (ev != XmlPullParser.END_DOCUMENT) {
+            if (ev == XmlPullParser.START_TAG) {
+                String n = p.getName();
+                if (n.equals("si")) sb = new StringBuilder();
+                else if (n.equals("rPh")) inRph = true;
+                else if (n.equals("t") && sb != null && !inRph) sb.append(p.nextText());
+            } else if (ev == XmlPullParser.END_TAG) {
+                String n = p.getName();
+                if (n.equals("rPh")) inRph = false;
+                else if (n.equals("si")) { out.add(sb == null ? "" : sb.toString()); sb = null; }
+            }
+            ev = p.next();
+        }
+        return out;
+    }
+
+    ArrayList<String[]> readSheetList(ZipFile zf) throws Exception {
+        java.util.HashMap<String, String> rel = new java.util.HashMap<>();
+        XmlPullParser p = Xml.newPullParser();
+        p.setInput(zf.getInputStream(zf.getEntry("xl/_rels/workbook.xml.rels")), null);
+        for (int ev = p.getEventType(); ev != XmlPullParser.END_DOCUMENT; ev = p.next()) {
+            if (ev == XmlPullParser.START_TAG && p.getName().equals("Relationship"))
+                rel.put(p.getAttributeValue(null, "Id"), p.getAttributeValue(null, "Target"));
+        }
+        ArrayList<String[]> out = new ArrayList<>();
+        XmlPullParser q = Xml.newPullParser();
+        q.setInput(zf.getInputStream(zf.getEntry("xl/workbook.xml")), null);
+        for (int ev = q.getEventType(); ev != XmlPullParser.END_DOCUMENT; ev = q.next()) {
+            if (ev == XmlPullParser.START_TAG && q.getName().equals("sheet")) {
+                String name = q.getAttributeValue(null, "name");
+                String rid = null;
+                for (int i = 0; i < q.getAttributeCount(); i++) {
+                    String an = q.getAttributeName(i);
+                    if (an.equals("r:id") || an.equals("id")) rid = q.getAttributeValue(i);
+                }
+                String target = rid == null ? null : rel.get(rid);
+                if (target == null) continue;
+                out.add(new String[]{name == null ? "" : name, target.startsWith("/") ? target.substring(1) : "xl/" + target});
+            }
+        }
+        return out;
+    }
+
+    static String readInline(XmlPullParser p) throws Exception {
+        StringBuilder sb = new StringBuilder();
+        int ev = p.next();
+        while (!(ev == XmlPullParser.END_TAG && p.getName().equals("is"))) {
+            if (ev == XmlPullParser.START_TAG && p.getName().equals("t")) sb.append(p.nextText());
+            ev = p.next();
+        }
+        return sb.toString();
+    }
+
+    void readSheet(ZipFile zf, String path, ArrayList<String> shared, RowSink sink) throws Exception {
+        ZipEntry ze = zf.getEntry(path);
+        if (ze == null) return;
+        XmlPullParser p = Xml.newPullParser();
+        p.setInput(zf.getInputStream(ze), null);
+        ArrayList<String> row = new ArrayList<>();
+        int col = -1, blankStreak = 0;
+        String t = null, val = "";
+        int ev = p.getEventType();
+        while (ev != XmlPullParser.END_DOCUMENT) {
+            if (ev == XmlPullParser.START_TAG) {
+                String n = p.getName();
+                if (n.equals("row")) { row = new ArrayList<>(); col = -1; }
+                else if (n.equals("c")) {
+                    String ref = p.getAttributeValue(null, "r");
+                    col = ref != null ? colIndex(ref) : col + 1;
+                    t = p.getAttributeValue(null, "t");
+                    val = "";
+                } else if (n.equals("v")) val = p.nextText();
+                else if (n.equals("is")) val = readInline(p);
+            } else if (ev == XmlPullParser.END_TAG) {
+                String n = p.getName();
+                if (n.equals("c")) {
+                    String v = val;
+                    if ("s".equals(t)) {
+                        try {
+                            int i = Integer.parseInt(v.trim());
+                            v = i < shared.size() ? shared.get(i) : "";
+                        } catch (Exception e) { v = ""; }
+                    } else if (t == null || "n".equals(t)) v = normNum(v);
+                    while (row.size() <= col) row.add("");
+                    if (col >= 0) row.set(col, v);
+                } else if (n.equals("row")) {
+                    boolean blank = true;
+                    for (String s : row) if (!s.trim().isEmpty()) { blank = false; break; }
+                    if (blank) { if (++blankStreak >= 200) return; }
+                    else { blankStreak = 0; if (!sink.row(row)) return; }
+                }
+            }
+            ev = p.next();
+        }
+    }
+
+    // ---------- View / Edit: बिना टाइटल, बिना बटन; बैक दबाते ही अपने-आप सेव ----------
+    private Runnable editCommit = null;
+
+    private int dpx(float v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private static GradientDrawable roundBg(int color, float radiusPx) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(radiusPx);
+        return g;
+    }
+
+    // RSN के 4-5वें अक्षर से डिवाइस पहचानो: HG = IDU, OD = ODU (C6 भी ODU), SB = STB
+    static String kindOf(String rsn) {
+        String s = rsn == null ? "" : rsn.trim().toUpperCase(Locale.ROOT);
+        if (s.length() >= 5) {
+            String k = s.substring(3, 5);
+            if (k.equals("HG")) return "IDU";
+            if (k.equals("OD")) return s.length() > 5 && s.charAt(5) == '3' ? "C6" : "ODU";
+            if (k.equals("SB")) return "STB";
+        }
+        return "";
+    }
+
+    // ODU वाले खाने का नाम: नंबर से पहचान (C6 या ODU), न हो सके तो टाइप से
+    static String oduLabel(String num, String type) {
+        String k = kindOf(num);
+        if (k.equals("C6") || k.equals("ODU")) return k;
+        return "C6".equalsIgnoreCase(type) ? "C6" : "ODU";
+    }
+
+    // सभी कस्टमर का टाइप RSN से ठीक करो (पहले C6 को भी ODU लिखा रहता था)
+    void fixTypes() {
+        boolean ch = false;
+        for (Customer c : all) {
+            String k = kindOf(c.rsn);
+            if (!k.isEmpty() && !k.equals(c.type)) { c.type = k; ch = true; }
+        }
+        if (ch) saveData();
+    }
+
+    static String kindOfType(String t) {
+        String s = t == null ? "" : t.trim().toUpperCase(Locale.ROOT);
+        if (s.equals("C6") || s.equals("ODU")) return "ODU";
+        if (s.equals("IDU") || s.equals("STB")) return s;
+        return "";
+    }
+
+    private EditText editField(LinearLayout parent, String label, String value, int inputType) {
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextColor(0xFF9AA0B8);
+        t.setTextSize(12);
+        t.setPadding(dpx(4), dpx(12), 0, dpx(4));
+        parent.addView(t);
+        EditText e = new EditText(this);
+        e.setInputType(inputType);
+        e.setText(value);
+        e.setTextColor(Color.WHITE);
+        e.setTextSize(17);
+        e.setSingleLine(true);
+        e.setBackground(roundBg(0xFF2A2C3A, dpx(12)));
+        e.setPadding(dpx(14), dpx(12), dpx(14), dpx(12));
+        parent.addView(e, new LinearLayout.LayoutParams(-1, -2));
+        return e;
+    }
+
+    // "IDU  Returned / Done" वाला चेकबॉक्स
+    private CheckBox doneBox(LinearLayout parent, String label, int color, boolean on) {
+        CheckBox cb = new CheckBox(this);
+        cb.setText(label + "  Returned / Done");
+        cb.setTextColor(color);
+        cb.setTextSize(15);
+        cb.setTypeface(null, android.graphics.Typeface.BOLD);
+        cb.setChecked(on);
+        cb.setButtonTintList(android.content.res.ColorStateList.valueOf(color));
+        cb.setBackground(roundBg(0xFF242636, dpx(12)));
+        cb.setPadding(dpx(10), dpx(8), dpx(10), dpx(8));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dpx(8);
+        parent.addView(cb, lp);
+        return cb;
+    }
+
+    // डिवाइस की लाइन: रंगीन नाम (ODU / IDU / STB) और उसका नंबर
+    private EditText deviceRow(LinearLayout parent, String label, int color, String value) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackground(roundBg(0xFF2A2C3A, dpx(12)));
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextColor(color);
+        t.setTextSize(14);
+        t.setTypeface(null, android.graphics.Typeface.BOLD);
+        t.setGravity(Gravity.CENTER);
+        row.addView(t, new LinearLayout.LayoutParams(dpx(58), -2));
+        EditText e = new EditText(this);
+        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        e.setText(value);
+        e.setTextColor(Color.WHITE);
+        e.setTextSize(17);
+        e.setSingleLine(true);
+        e.setBackground(null);
+        e.setPadding(0, dpx(12), dpx(14), dpx(12));
+        row.addView(e, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dpx(8);
+        parent.addView(row, lp);
+        return e;
+    }
+
+    private static String up(EditText e) {
+        return e.getText().toString().trim().replace(" ", "").toUpperCase(Locale.ROOT);
+    }
+
+    void showEdit(final Customer c, final boolean isNew) {
+        editingUid = isNew ? null : c.uid;
+        final Dialog dlg = new Dialog(this);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        final Runnable[] onPull = {null};
+        final float[] pd = new float[3];
+        final ScrollView sv = new ScrollView(this) {
+            // कार्ड खुला है और ऊपर तक है: नीचे swipe = नया कस्टमर जोड़ने का फ़ॉर्म
+            @Override
+            public boolean dispatchTouchEvent(MotionEvent ev) {
+                if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) { pd[0] = ev.getRawX(); pd[1] = ev.getRawY(); pd[2] = 0; }
+                else if (ev.getActionMasked() == MotionEvent.ACTION_MOVE && pd[2] == 0 && !canScrollVertically(-1)) {
+                    float dy = ev.getRawY() - pd[1], dx = ev.getRawX() - pd[0];
+                    if (dy > dpx(110) && dy > Math.abs(dx) * 2f && onPull[0] != null) { pd[2] = 1; onPull[0].run(); return true; }
+                }
+                return super.dispatchTouchEvent(ev);
+            }
+        };
+        sv.setBackground(roundBg(0xFF1C1D27, dpx(26)));
+        sv.setClipToOutline(true);
+        sv.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        final LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dpx(20), dpx(10), dpx(20), dpx(24));
+        sv.addView(root);
+
+        final EditText eWo = editField(root, "Work Order No.", c.id, InputType.TYPE_CLASS_TEXT);
+        final EditText eName = editField(root, "Customer Name", c.name, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        final EditText eFather = editField(root, "Father Name", c.father, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        final EditText eLoc = editField(root, "Village / Location", c.village, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        final EditText eNear = editField(root, "Near By / Full address", c.near, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        final EditText eMob = editField(root, "Mobile Number", c.mobile, InputType.TYPE_CLASS_PHONE);
+        final EditText eNotes = editField(root, "Notes (ग्राहक ने जो बताया)", c.notes, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+
+        // डिवाइस: जो हैं सिर्फ़ वही दिखते हैं (ODU अकेला, या IDU + STB, या तीनों)
+        TextView dh = new TextView(this);
+        dh.setText("Devices");
+        dh.setTextColor(0xFF9AA0B8);
+        dh.setTextSize(12);
+        dh.setPadding(dpx(4), dpx(16), 0, 0);
+        root.addView(dh);
+        if (!c.devBy.isEmpty()) {                     // इंजीनियर ने स्कैन किया: डिवाइस उसी के पास है
+            TextView wb = new TextView(this);
+            wb.setText("📦 " + c.devBy);
+            wb.setTextColor(0xFFFF8CC6);
+            wb.setTextSize(14);
+            wb.setTypeface(null, android.graphics.Typeface.BOLD);
+            wb.setPadding(dpx(4), dpx(6), 0, dpx(2));
+            root.addView(wb);
+        }
+        if (!c.nos.isEmpty()) {                       // डिवाइस पर लगे काउंटिंग नंबर (All Devices वाला Sr. No.)
+            TextView cn = new TextView(this);
+            cn.setText("Counting No.:  " + c.nos);
+            cn.setTextColor(0xFF2ECC71);
+            cn.setTextSize(14);
+            cn.setTypeface(null, android.graphics.Typeface.BOLD);
+            cn.setPadding(dpx(4), dpx(6), 0, dpx(2));
+            root.addView(cn);
+        }
+        {
+            String have = haveText(c);
+            TextView hv = new TextView(this);
+            hv.setText((have.isEmpty() ? "" : "✔ In All Devices now:  " + have.substring(6) + "\n")
+                    + "Calls: " + c.calls + " (connected " + c.callOk + ")     Messages sent: " + c.waCount);
+            hv.setTextColor(have.isEmpty() ? 0xFFA0A3B8 : 0xFF2ECC71);
+            hv.setTextSize(13);
+            hv.setPadding(dpx(4), dpx(4), 0, dpx(4));
+            root.addView(hv);
+        }
+
+        String vOdu = c.odu, vIdu = "", vStb = c.stb, vOther = "";
+        String kind = kindOf(c.rsn);
+        if (kind.isEmpty()) kind = kindOfType(c.type);
+        if (!c.rsn.isEmpty()) {
+            if (kind.equals("ODU") || kind.equals("C6")) { if (vOdu.isEmpty()) vOdu = c.rsn; else vOther = c.rsn; }
+            else if (kind.equals("IDU")) vIdu = c.rsn;
+            else if (kind.equals("STB")) { if (vStb.isEmpty()) vStb = c.rsn; else vOther = c.rsn; }
+            else vOther = c.rsn;
+        }
+        final boolean wasC6 = c.type.equalsIgnoreCase("C6");
+        final String origRsn = c.rsn;
+        final String oduName = oduLabel(vOdu, c.type);
+        final EditText eOdu = vOdu.isEmpty() ? null
+                : deviceRow(root, oduName, oduName.equals("C6") ? 0xFFF58AB5 : 0xFF45C4D6, vOdu);
+        final EditText eIdu = vIdu.isEmpty() ? null : deviceRow(root, "IDU", 0xFF8B7CFF, vIdu);
+        final EditText eStb = vStb.isEmpty() ? null : deviceRow(root, "STB", 0xFFF59E5B, vStb);
+        final ArrayList<EditText> eOthers = new ArrayList<>();
+        if (!vOther.isEmpty()) eOthers.add(deviceRow(root, "RSN", 0xFF9AA0B8, vOther));
+        if (eOdu == null && eIdu == null && eStb == null && eOthers.isEmpty()) {
+            eOthers.add(deviceRow(root, "RSN", 0xFF9AA0B8, ""));      // कुछ नहीं है: एक खाली खाना, टाइप करने पर अपने-आप पहचान
+        }
+        final TextView addDev = new TextView(this);
+        addDev.setText("+ Add another RSN");
+        addDev.setTextColor(0xFF8B7CFF);
+        addDev.setTextSize(14);
+        addDev.setPadding(dpx(4), dpx(12), dpx(4), dpx(4));
+        addDev.setOnClickListener(x -> {
+            EditText ne = deviceRow(root, "RSN", 0xFF9AA0B8, "");
+            eOthers.add(ne);
+            root.removeView(addDev);                    // लाइन के नीचे ही रहे
+            root.addView(addDev);
+            ne.requestFocus();
+        });
+        root.addView(addDev);
+
+        // स्टेटस: Select से Done / Yes / Call Not Picked / Not Returning
+        TextView sh = new TextView(this);
+        sh.setText("Status");
+        sh.setTextColor(0xFF9AA0B8);
+        sh.setTextSize(12);
+        sh.setPadding(dpx(4), dpx(12), 0, dpx(4));
+        root.addView(sh);
+        LinearLayout srow = new LinearLayout(this);
+        srow.setOrientation(LinearLayout.HORIZONTAL);
+        srow.setGravity(Gravity.CENTER_VERTICAL);
+        final EditText eSt = new EditText(this);
+        eSt.setText(c.status);
+        eSt.setTextColor(Color.WHITE);
+        eSt.setTextSize(17);
+        eSt.setSingleLine(true);
+        eSt.setFocusable(false);
+        eSt.setBackground(roundBg(0xFF2A2C3A, dpx(12)));
+        eSt.setPadding(dpx(14), dpx(12), dpx(14), dpx(12));
+        srow.addView(eSt, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView pick = new TextView(this);
+        pick.setText("▼ Select");
+        pick.setTextColor(Color.WHITE);
+        pick.setTextSize(15);
+        pick.setGravity(Gravity.CENTER);
+        pick.setBackground(roundBg(0xFF6B5CE7, dpx(12)));
+        pick.setPadding(dpx(16), dpx(12), dpx(16), dpx(12));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
+        plp.leftMargin = dpx(8);
+        srow.addView(pick, plp);
+        root.addView(srow, new LinearLayout.LayoutParams(-1, -2));
+        View.OnClickListener choose = x -> showPresets(eSt);
+        eSt.setOnClickListener(choose);
+        pick.setOnClickListener(choose);
+
+        // ---- IDU / STB / ODU: हर डिवाइस का अलग Returned / Done चेकबॉक्स (जो डिवाइस हैं सिर्फ़ वही) ----
+        final CheckBox cIdu = eIdu == null ? null : doneBox(root, "IDU", 0xFF8B7CFF, c.retIdu());
+        final CheckBox cStb = eStb == null ? null : doneBox(root, "STB", 0xFFF59E5B, c.retStb());
+        final CheckBox cOdu = eOdu == null ? null : doneBox(root, oduName, oduName.equals("C6") ? 0xFFF58AB5 : 0xFF45C4D6, c.retOdu());
+        final ArrayList<CheckBox> boxes = new ArrayList<>();
+        if (cIdu != null) boxes.add(cIdu);
+        if (cStb != null) boxes.add(cStb);
+        if (cOdu != null) boxes.add(cOdu);
+        final boolean[] busy = {false};
+        // चेकबॉक्स बदलने पर स्टेटस अपने-आप: सब Done = Done, कुछ Done = Pending
+        CompoundButton.OnCheckedChangeListener onBox = (bv, on) -> {
+            if (busy[0]) return;
+            busy[0] = true;
+            int k = 0;
+            for (CheckBox b : boxes) if (b.isChecked()) k++;
+            String cur = eSt.getText().toString().trim().toLowerCase(Locale.ROOT);
+            if (k == boxes.size()) eSt.setText("Done");
+            else if (k > 0 || cur.startsWith("done") || cur.startsWith("pending")) eSt.setText("Pending");
+            busy[0] = false;
+        };
+        for (CheckBox b : boxes) b.setOnCheckedChangeListener(onBox);
+        // स्टेटस हाथ से चुनने पर: Done = सारे चेकबॉक्स टिक; कोई और स्टेटस और सब टिक थे = टिक हटाओ
+        eSt.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence a, int b0, int c0, int d0) {}
+            public void onTextChanged(CharSequence a, int b0, int c0, int d0) {}
+            public void afterTextChanged(Editable e) {
+                if (busy[0] || boxes.isEmpty()) return;
+                busy[0] = true;
+                String t = e.toString().trim().toLowerCase(Locale.ROOT);
+                if (t.startsWith("done")) {
+                    for (CheckBox b : boxes) b.setChecked(true);
+                } else {
+                    boolean allOn = true;
+                    for (CheckBox b : boxes) if (!b.isChecked()) allOn = false;
+                    if (allOn) for (CheckBox b : boxes) b.setChecked(false);
+                }
+                busy[0] = false;
+            }
+        });
+
+        // ---- सेव: बैक दबाने, बाहर दबाने या ऐप से निकलने पर ----
+        final boolean[] added = {false};
+        final Runnable commit = () -> {
+            String vo = eOdu == null ? "" : up(eOdu);
+            String vi = eIdu == null ? "" : up(eIdu);
+            String vs = eStb == null ? "" : up(eStb);
+            String unk = "";
+            for (EditText e : eOthers) {
+                String v = up(e);
+                if (v.isEmpty()) continue;
+                String k = kindOf(v);
+                if ((k.equals("ODU") || k.equals("C6")) && vo.isEmpty()) vo = v;
+                else if (k.equals("IDU") && vi.isEmpty()) vi = v;
+                else if (k.equals("STB") && vs.isEmpty()) vs = v;
+                else unk = unk.isEmpty() ? v : unk + " " + v;
+            }
+            String newRsn = "", newType = "", newStb = "", newOdu = "";
+            if (!vo.isEmpty() && vi.isEmpty() && vs.isEmpty() && unk.isEmpty()) {
+                newRsn = vo;                                         // ODU / C6 अकेला
+                newType = oduLabel(vo, (wasC6 && vo.equals(origRsn)) ? "C6" : "ODU");
+            } else {
+                newOdu = vo;
+                if (!vi.isEmpty()) { newRsn = vi; newType = "IDU"; newStb = vs; }
+                else if (!vs.isEmpty()) { newRsn = vs; newType = "STB"; }
+                if (!unk.isEmpty()) {
+                    if (newRsn.isEmpty()) newRsn = unk;
+                    else if (newStb.isEmpty()) newStb = unk;
+                    else newRsn = newRsn + " " + unk;
+                }
+            }
+            String wo = eWo.getText().toString().trim();
+            String name = eName.getText().toString().trim();
+            String mob = eMob.getText().toString().trim();
+            String father = eFather.getText().toString().trim();
+            String loc = eLoc.getText().toString().trim();
+            String near = eNear.getText().toString().trim();
+            String notes = eNotes.getText().toString().trim();
+            boolean empty = wo.isEmpty() && name.isEmpty() && mob.isEmpty() && father.isEmpty() && loc.isEmpty()
+                    && near.isEmpty() && notes.isEmpty() && newRsn.isEmpty() && newStb.isEmpty() && newOdu.isEmpty();
+            if (isNew && !added[0] && empty) return;                  // नया और खाली: कुछ नहीं जोड़ना
+            c.id = wo; c.name = name; c.mobile = mob; c.father = father; c.village = loc; c.near = near; c.notes = notes;
+            c.rsn = newRsn; c.type = newType; c.stb = newStb; c.odu = newOdu;
+            // जो डिवाइस अब हैं: उनके Done निशान सेव करो; सब Done = status Done, कुछ बाक़ी = Pending
+            boolean hI = !vi.isEmpty(), hS = !vs.isEmpty(), hO = !vo.isEmpty();
+            c.dIdu = hI && cIdu != null && cIdu.isChecked();
+            c.dStb = hS && cStb != null && cStb.isChecked();
+            c.dOdu = hO && cOdu != null && cOdu.isChecked();
+            int nDev = (hI ? 1 : 0) + (hS ? 1 : 0) + (hO ? 1 : 0);
+            int nDone = (c.dIdu ? 1 : 0) + (c.dStb ? 1 : 0) + (c.dOdu ? 1 : 0);
+            String st = eSt.getText().toString().trim();
+            if (nDev > 0) {
+                if (nDone == nDev) st = "Done";
+                else if (st.toLowerCase(Locale.ROOT).startsWith("done")) st = "Pending";   // नया डिवाइस जुड़ा, वो अभी बाक़ी
+            }
+            c.status = st;
+            if (isNew && !added[0]) { all.add(0, c); added[0] = true; }
+            saveData();
+            applyFilter();
+            moveDoneDevices(c);
+        };
+        editCommit = commit;
+        dlg.setOnDismissListener(x -> {
+            commit.run();
+            editCommit = null;
+            editingUid = null;
+            if (editOnlyMode) finish();               // Hub से आए थे: सेव होते ही वापस
+        });
+
+        onPull[0] = () -> {
+            editOnlyMode = false;                      // Hub से आए हों तब भी स्क्रीन बंद न हो
+            dlg.dismiss();                             // dismiss पर इस कस्टमर का डेटा सेव हो जाता है
+            showEdit(new Customer(), true);            // फिर नया कस्टमर; Back = उसका डेटा सेव
+        };
+        dlg.setContentView(sv);
+        Window w = dlg.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92f), ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    | (isNew ? WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE : WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN));
+        }
+        dlg.show();
+        if (isNew) eWo.requestFocus();
+    }
+
+    static final String[] PRESETS = {"Done", "Pending", "Yes", "Call Not Picked", "Not Returning"};
+    static final String[] TYPES = {"ODU", "IDU", "STB", "C6"};
+
+    void showTypes(final EditText target) {
+        new AlertDialog.Builder(this).setTitle("Select type")
+                .setItems(TYPES, (d, w) -> target.setText(TYPES[w]))
+                .setNeutralButton("Clear", (d, w) -> target.setText(""))
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    private void markStageDone(long id, String stage) {
-        if ("4".equals(stage)) dbHelper.markReminded(id);
-        else dbHelper.markStageSent(id, stage);
+    void showPresets(final EditText target) {
+        new AlertDialog.Builder(this).setTitle("Select status")
+                .setItems(PRESETS, (d, w) -> target.setText(PRESETS[w]))
+                .setNeutralButton("Clear", (d, w) -> target.setText(""))
+                .show();
     }
 
-    private void openWhatsApp(CustomerItem c, String num, boolean auto, String stage) {
-        Uri u = Uri.parse("https://wa.me/" + num + "?text="
-                + Uri.encode(Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate)));
-        if (auto) WhatsAppSendService.arm(c.id, stage, num);
-        for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+    // ---------- Export ----------
+    static final int REQ_SAVE = 303;
+    byte[] pendingExport = null;
+
+    void showExportDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Export as")
+                .setItems(new String[]{"📊 Excel file (.xlsx)", "🌐 HTML page (search + call + edit)"},
+                        (d, w) -> startExport(w == 0))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    void startExport(boolean excel) {
+        try {
+            String stamp = new SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(new Date());
+            String mime, name;
+            if (excel) {
+                pendingExport = buildXlsx();
+                mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                name = "customer_list_" + stamp + ".xlsx";
+            } else {
+                pendingExport = buildHtml().getBytes("UTF-8");
+                mime = "text/html";
+                name = "customer_list_" + stamp + ".html";
+            }
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType(mime);
+            i.putExtra(Intent.EXTRA_TITLE, name);
+            startActivityForResult(i, REQ_SAVE);
+        } catch (Exception e) {
+            Toast.makeText(this, "Export failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    String buildHtml() throws Exception {
+        String json = toJson().toString().replace("<", "\\u003c");
+        return HtmlTemplate.HTML.replace("__DATA__", json)
+                .replace("__STAMP__", String.valueOf(System.currentTimeMillis()));
+    }
+
+    static String x(String s) {
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    static void put(ZipOutputStream z, String name, String content) throws Exception {
+        z.putNextEntry(new ZipEntry(name));
+        z.write(content.getBytes("UTF-8"));
+        z.closeEntry();
+    }
+
+    byte[] buildXlsx() throws Exception {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        ZipOutputStream z = new ZipOutputStream(bos);
+        String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>";
+        put(z, "[Content_Types].xml", xml
+            + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+            + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+            + "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+            + "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>"
+            + "<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>"
+            + "</Types>");
+        put(z, "_rels/.rels", xml
+            + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+            + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/>"
+            + "</Relationships>");
+        put(z, "xl/workbook.xml", xml
+            + "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" "
+            + "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
+            + "<sheets><sheet name=\"Customers\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>");
+        put(z, "xl/_rels/workbook.xml.rels", xml
+            + "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+            + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/>"
+            + "</Relationships>");
+
+        StringBuilder sb = new StringBuilder(xml);
+        sb.append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>");
+        String[] head = {"No.", "Work Order", "Name", "Village / Location", "Mobile", "RSN", "Type", "Status", "STB", "Father Name", "Near By", "WA Sent", "ODU", "Counting No.", "Calls", "Calls Connected", "Messages Sent"};
+        addRow(sb, 1, head);
+        int r = 2;
+        for (Customer c : all) {
+            addRow(sb, r, new String[]{String.valueOf(r - 1), c.id, c.name, c.village, c.mobile, c.rsn, c.type, c.status, c.stb, c.father, c.near, c.waSent, c.odu, c.nos, String.valueOf(c.calls), String.valueOf(c.callOk), String.valueOf(c.waCount)});
+            r++;
+        }
+        sb.append("</sheetData></worksheet>");
+        put(z, "xl/worksheets/sheet1.xml", sb.toString());
+        z.close();
+        return bos.toByteArray();
+    }
+
+    void addRow(StringBuilder sb, int row, String[] cells) {
+        sb.append("<row r=\"").append(row).append("\">");
+        for (int i = 0; i < cells.length; i++) {
+            sb.append("<c r=\"").append((char) ('A' + i)).append(row).append("\" t=\"inlineStr\"><is><t>")
+              .append(x(cells[i])).append("</t></is></c>");
+        }
+        sb.append("</row>");
+    }
+
+    // ---------- Search ----------
+    boolean editOnlyMode = false;
+
+    // एक Back: लिखने का मोड बंद; दूसरा Back: स्क्रीन बंद
+    @Override
+    public void onBackPressed() {
+        if (searchGestures != null && searchGestures.exitIfTyping()) return;
+        super.onBackPressed();
+    }
+
+    // स्टेटस "Done" होते ही: इस कस्टमर के डिवाइस All Devices की लिस्ट से हट जाते हैं
+    // और उनके काउंटिंग नंबर (Sr. No.) इसी कस्टमर के साथ सेव हो जाते हैं (ताकि डिवाइस ढूँढना आसान रहे)
+    void moveDoneDevices(Customer c) {
+        if (!c.status.trim().equalsIgnoreCase("done")) return;
+        DeviceStore ds = new DeviceStore(this);
+        boolean changed = false;
+        for (String raw : new String[]{c.rsn, c.stb, c.odu}) {
+            if (raw == null) continue;
+            for (String part : raw.trim().split("[\\s,;]+")) {
+                String sn = UnifiedSearch.norm(part);
+                if (sn.length() < 5) continue;
+                for (kotlin.Pair<String, Integer> p : ds.find(sn)) {
+                    c.nos = UnifiedSearch.mergeNo(c.nos, p.getFirst(), p.getSecond());
+                    ds.remove(p.getFirst(), sn);
+                    changed = true;
+                }
+            }
+        }
+        if (changed) {
+            saveData();
+            applyFilter();
+            Toast.makeText(this, "Counting No. saved (" + c.nos + ") and removed from All Devices",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    // ---------- गाँव: एक बटन दबाओ -> सारे गाँव एक साथ पूरी स्क्रीन पर (नाम बाईं तरफ़, कस्टमर की गिनती दाईं तरफ़) ----------
+    String villageFilter = "";
+    ArrayList<Customer> deletedBackup = null;
+    private TextView villageBtn;
+    private LinearLayout villageActions;
+    private int villageSort = 0;                         // 0 = ज़्यादा कस्टमर पहले, 1 = कम कस्टमर पहले, 2 = A-Z
+
+    static String vKey(String v) {
+        return v == null ? "" : v.trim().replaceAll("[,;.\\s]+$", "").toLowerCase(Locale.ROOT);
+    }
+
+    void buildVillageBar() {
+        villageBtn = new TextView(this);
+        villageBtn.setTextSize(15);
+        villageBtn.setTypeface(null, android.graphics.Typeface.BOLD);
+        villageBtn.setTextColor(0xFFFFFFFF);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF7C3AED, 0xFF2563EB});
+        g.setCornerRadius(dpx(14));
+        g.setStroke(dpx(1), 0xB3FFFFFF);
+        villageBtn.setBackground(g);
+        villageBtn.setPadding(dpx(16), dpx(11), dpx(16), dpx(11));
+        villageBtn.setOnClickListener(v -> showVillageList());
+        View anchor = findViewById(R.id.searchBox);          // पूरा सर्च बार (🔍 + लिखने की जगह)
+        ViewGroup parent = (ViewGroup) anchor.getParent();
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dpx(8);
+        parent.addView(villageBtn, parent.indexOfChild(anchor) + 1, lp);
+        villageActions = new LinearLayout(this);          // हटाने के बाद UNDO की पट्टी
+        villageActions.setOrientation(LinearLayout.HORIZONTAL);
+        villageActions.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        villageActions.setVisibility(View.GONE);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2);
+        ap.topMargin = dpx(6);
+        parent.addView(villageActions, parent.indexOfChild(anchor) + 2, ap);
+    }
+
+    // {key, नाम, कस्टमर की गिनती} - चुने हुए क्रम में
+    ArrayList<String[]> villageList() {
+        java.util.HashMap<String, Integer> counts = new java.util.HashMap<>();
+        java.util.HashMap<String, String> names = new java.util.HashMap<>();
+        for (Customer c : all) {
+            String k = vKey(c.village);
+            if (k.isEmpty()) continue;
+            Integer old = counts.get(k);
+            counts.put(k, old == null ? 1 : old + 1);
+            if (!names.containsKey(k)) names.put(k, c.village.trim().replaceAll("[,;.\\s]+$", ""));
+        }
+        ArrayList<String[]> rows = new ArrayList<>();
+        for (java.util.Map.Entry<String, Integer> e : counts.entrySet())
+            rows.add(new String[]{e.getKey(), names.get(e.getKey()), String.valueOf(e.getValue())});
+        final int mode = villageSort;
+        java.util.Collections.sort(rows, (x, y) -> {
+            int cx = Integer.parseInt(x[2]), cy = Integer.parseInt(y[2]);
+            if (mode == 2) return x[1].compareToIgnoreCase(y[1]);
+            if (cx != cy) return mode == 0 ? cy - cx : cx - cy;
+            return x[1].compareToIgnoreCase(y[1]);
+        });
+        return rows;
+    }
+
+    void refreshVillageBar() {
+        if (villageBtn == null) return;
+        ArrayList<String[]> rows = villageList();
+        String label = "📍 All Village (" + rows.size() + ")   ▾";
+        if (!villageFilter.isEmpty()) {
+            label = null;
+            for (String[] r : rows) if (r[0].equals(villageFilter)) label = "📍 " + r[1] + " (" + r[2] + ")   ▾";
+            if (label == null) { villageFilter = ""; label = "📍 All Village (" + rows.size() + ")   ▾"; }
+        }
+        villageBtn.setText(label);
+        villageBtn.setTextColor(0xFFFFFFFF);
+        updateVillageActions();
+    }
+
+    void updateVillageActions() {
+        if (villageActions == null) return;
+        villageActions.removeAllViews();
+        if (deletedBackup == null) { villageActions.setVisibility(View.GONE); return; }
+        TextView msg = new TextView(this);
+        msg.setText("Villages deleted.");
+        msg.setTextColor(0xFFB9BCD0);
+        msg.setTextSize(14);
+        villageActions.addView(msg);
+        TextView undo = new TextView(this);
+        undo.setText("↩ UNDO");
+        undo.setTextColor(0xFF8B7FFF);
+        undo.setTextSize(14);
+        undo.setTypeface(null, android.graphics.Typeface.BOLD);
+        undo.setPadding(dpx(18), dpx(8), dpx(8), dpx(8));
+        undo.setOnClickListener(v -> {
+            all.clear();
+            all.addAll(deletedBackup);
+            deletedBackup = null;
+            saveData();
+            applyFilter();
+            Toast.makeText(this, "Restored", Toast.LENGTH_SHORT).show();
+        });
+        villageActions.addView(undo);
+        villageActions.setVisibility(View.VISIBLE);
+    }
+
+    // पूरी स्क्रीन की रंगीन गाँव-सूची (Phone Book जैसी): एक टैप = उस गाँव के कस्टमर; डबल टैप = गाँव का नाम सुधारो;
+    // दबाए रखो = गाँव डिलीट (ऊपर UNDO की पट्टी आती है)
+    void showVillageList() {
+        final android.app.Dialog dlg = new android.app.Dialog(this, android.R.style.Theme_Material_NoActionBar);
+
+        final LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackground(VillageUi.panelBg(this, 0));
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        head.setPadding(dpx(16), dpx(18), dpx(10), dpx(10));
+        final TextView title = new TextView(this);
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(19);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        head.addView(title, new LinearLayout.LayoutParams(-2, -2));
+        head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));      // बीच की ख़ाली जगह
+        final TextView sortBtn = new TextView(this);
+        sortBtn.setTextColor(0xFFE9D5FF);
+        sortBtn.setTextSize(13);
+        sortBtn.setPadding(dpx(10), dpx(8), dpx(10), dpx(8));
+        head.addView(sortBtn);
+        final TextView close = new TextView(this);
+        close.setText("✕");
+        close.setTextColor(0xFFFFFFFF);
+        close.setTextSize(24);
+        close.setPadding(dpx(12), dpx(2), dpx(12), dpx(2));
+        head.addView(close);
+        root.addView(head);
+
+        final ScrollView sv = new ScrollView(this);
+        final LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(dpx(14), dpx(6), dpx(14), dpx(16));
+        sv.addView(list);
+        root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        final Runnable[] render = new Runnable[1];
+        render[0] = () -> {
+            list.removeAllViews();
+            ArrayList<String[]> rows = villageList();
+            title.setText("Villages (" + rows.size() + ")");
+            sortBtn.setText(villageSort == 0 ? "Most customers ▾" : villageSort == 1 ? "Fewest customers ▾" : "A - Z ▾");
+
+            // पहली पंक्ति: सारे गाँव
+            LinearLayout allRow = VillageUi.card(this, 0, "All Village", String.valueOf(all.size()));
+            VillageUi.attach(allRow, this, () -> { villageFilter = ""; applyFilter(); dlg.dismiss(); }, null, null);
+            list.addView(allRow, VillageUi.cardLp(this));
+
+            int idx = 0;
+            for (final String[] r : rows) {
+                idx++;
+                final int colorIdx = idx;
+                final String key = r[0], vname = r[1];
+                final int cnt = Integer.parseInt(r[2]);
+                LinearLayout row = VillageUi.card(this, idx, vname, r[2]);
+                VillageUi.attach(row, this,
+                        () -> {                                           // एक टैप = इस गाँव के कस्टमर
+                            villageFilter = key;
+                            applyFilter();
+                            dlg.dismiss();
+                        },
+                        () -> VillageUi.editName(this, vname, cnt, colorIdx, nv -> {      // डबल टैप = नाम सुधारो
+                            for (Customer c : all) if (vKey(c.village).equals(key)) c.village = nv;
+                            if (key.equals(villageFilter)) villageFilter = vKey(nv);
+                            saveData();
+                            applyFilter();
+                            Toast.makeText(this, "Village updated", Toast.LENGTH_SHORT).show();
+                        }, () -> render[0].run()),
+                        () -> VillageUi.confirmDelete(this, vname, cnt, colorIdx, () -> {   // दबाए रखो = डिलीट
+                            deletedBackup = new ArrayList<>(all);
+                            java.util.Iterator<Customer> it = all.iterator();
+                            while (it.hasNext()) if (vKey(it.next().village).equals(key)) it.remove();
+                            if (key.equals(villageFilter)) villageFilter = "";
+                            saveData();
+                            applyFilter();
+                            Toast.makeText(this, cnt + " customers deleted", Toast.LENGTH_SHORT).show();
+                        }, () -> render[0].run()));
+                list.addView(row, VillageUi.cardLp(this));
+            }
+        };
+
+        sortBtn.setOnClickListener(v -> {
+            villageSort = (villageSort + 1) % 3;
+            // चुना हुआ क्रम याद रखो (अगली बार वही मिलेगा); क्रम बदला तो सूची ऊपर से
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt("village_sort", villageSort).putInt("village_scroll", 0).apply();
+            render[0].run();
+            sv.scrollTo(0, 0);
+        });
+        close.setOnClickListener(v -> dlg.dismiss());
+
+        render[0].run();
+        dlg.setContentView(root);
+        // जहाँ छोड़ा था वहीं से खुले: बंद होते समय सूची की जगह याद रखो, खुलते समय वहीं पहुँचाओ
+        final int savedScroll = getSharedPreferences(PREFS, MODE_PRIVATE).getInt("village_scroll", 0);
+        dlg.setOnDismissListener(x -> getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putInt("village_scroll", sv.getScrollY()).apply());
+        dlg.show();
+        sv.post(() -> sv.scrollTo(0, savedScroll));
+        android.view.Window w = dlg.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF022C22));
+            w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
+        }
+    }
+
+    void applyFilter() {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("village_filter", villageFilter).apply();
+        refreshVillageBar();
+        String q = search.getText().toString().trim().toLowerCase(Locale.ROOT);
+        String[] words = q.isEmpty() ? new String[0] : q.split("\\s+");
+        shown.clear();
+        for (Customer c : all) {
+            if (!villageFilter.isEmpty() && !vKey(c.village).equals(villageFilter)) continue;
+            String hay = c.all();
+            boolean ok = true;
+            for (String w : words) { if (!hay.contains(w)) { ok = false; break; } }
+            if (ok) shown.add(c);
+        }
+        java.util.Collections.sort(shown, (x, y) -> x.name.compareToIgnoreCase(y.name));
+        count.setText(shown.size() + " / " + all.size());
+        sendAll.setText("📨 Send all (" + eligible().size() + ")");
+        adapter.notifyDataSetChanged();
+    }
+
+    void deleteCustomer(Customer c) {
+        all.remove(c);
+        saveData();
+        list.resetOpen();
+        applyFilter();
+        Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show();
+    }
+
+    // ---------- WhatsApp ----------
+    // Message sent to customers (editable from the "Message" link on the main screen).
+    // {NAME} {WO} {RSN} {MOBILE} {VILLAGE} are filled in for each customer.
+    static final String DEFAULT_MSG =
+        "नमस्ते {NAME} जी,\n\n" +
+        "आपके पास जो Jio AirFiber डिवाइस है, कंपनी उसके कोई पैसे नहीं लेती। यह आपको इस्तेमाल के लिए बिल्कुल फ्री दिया जाता है।\n\n" +
+        "आपकी जानकारी:\n" +
+        "नाम: {NAME}\n" +
+        "पिता का नाम: {FATHER}\n" +
+        "गाँव : {VILLAGE}\n" +
+        "पता: {NEAR}\n" +
+        "मोबाइल: {MOBILE}\n" +
+        "वर्क ऑर्डर: {WO}\n" +
+        "{DEVICES}\n\n" +
+        "जब कोई ग्राहक सर्विस इस्तेमाल करना बंद कर देता है, तो कंपनी डिवाइस वापस लेने के लिए वर्क ऑर्डर निकालती है। उस वर्क ऑर्डर को हमें पूरा करना होता है और डिवाइस कंपनी में जमा करवाना होता है।\n\n" +
+        "⚠️ ज़रूरी चेतावनी: अगर तरसेम जी (मन्नत कम्युनिकेशन) के अलावा किसी और का फ़ोन आए और वह डिवाइस मांगे, तो उसे डिवाइस न दें। डिवाइस सिर्फ़ तभी जमा करवाएँ जब वह व्यक्ति वर्क ऑर्डर के साथ आए और उसी समय आपसे OTP लेकर डिवाइस जमा करे। वर्क ऑर्डर और OTP के बिना किसी को भी डिवाइस जमा न करवाएँ। कई लोग WiFi डिवाइस उतारकर ले जा रहे हैं और वह ग्राहक के नाम से जमा नहीं हो रहा, जिससे बाद में परेशानी हो सकती है।\n\n" +
+        "अगर आप सर्विस चलाना चाहते हैं, तो अभी ऑफर चल रहा है: सिर्फ ₹2200 में 5 महीने के लिए नया कनेक्शन ले सकते हैं।\n\n" +
+        "आप अपना mobile number और पता confirm करा दें, ताकि हम आकर आपका device ले जाएँ। अगर आप खुद आना चाहते हैं, तो हमारा address है: पुराने bus stand के सामने water box वाली गली, मुनक।\n\n" +
+        "किसी भी जानकारी के लिए तरसेम जी को 9988863580 पर कॉल कर सकते हैं।\n\n" +
+        "धन्यवाद,\n" +
+        "मन्नत कम्युनिकेशन";
+
+    ArrayList<Customer> waQueue = new ArrayList<>();
+    int waIndex = 0;
+    boolean waActive = false, waOpened = false;
+
+    String template() {
+        return getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("wa_msg3", DEFAULT_MSG);
+    }
+
+    // fills the template; a line whose placeholder value is empty (e.g. no father name) is left out
+    /** वेबसाइट का लिंक (मैसेज एडिटर में भरा हुआ) हर मैसेज के आख़िर में जुड़कर जाता है */
+    String websiteLink() {
+        return getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("wa_link", "").trim();
+    }
+
+    String fillTemplate(String tpl, Customer c) {
+        String body = fillTemplateBody(tpl, c);
+        String link = websiteLink();
+        if (link.isEmpty() || body.contains(link)) return body;
+        return body.trim() + "\n\n🔗 " + link;
+    }
+
+    String fillTemplateBody(String tpl, Customer c) {
+        java.util.LinkedHashMap<String, String> v = new java.util.LinkedHashMap<>();
+        boolean onlyStbLeft = c.hasIdu() && c.retIdu() && c.hasStb() && !c.retStb() && !(c.hasOdu() && !c.retOdu());
+        StringBuilder devs = new StringBuilder();
+        String idu = "", stbv = "", oduv = "", c6v = "";
+        ArrayList<String[]> allDevs = devicesOf(c);
+        ArrayList<String[]> activeDevs = new ArrayList<>();
+        for (String[] d : allDevs) {
+            boolean returned = (d[0].equals("IDU") && c.retIdu())
+                    || (d[0].equals("STB") && c.retStb())
+                    || ((d[0].equals("ODU") || d[0].equals("C6")) && c.retOdu());
+            if (!returned) activeDevs.add(d);
+        }
+        if (activeDevs.isEmpty()) activeDevs = allDevs;
+        for (String[] d : activeDevs) {
+            if (devs.length() > 0) devs.append('\n');
+            devs.append(d[0]).append(" RSN: ").append(d[1]);
+            if (d[0].equals("IDU")) idu = d[1];
+            else if (d[0].equals("STB")) stbv = d[1];
+            else if (d[0].equals("C6")) c6v = d[1];
+            else if (d[0].equals("ODU")) oduv = d[1];
+        }
+        if (onlyStbLeft) {
+            if (tpl.contains("आपके पास जो Jio AirFiber डिवाइस है")) {
+                tpl = tpl.replace("आपके पास जो Jio AirFiber डिवाइस है",
+                        "आपका Jio AirFiber राउटर (IDU) जमा हो चुका है, अब सिर्फ़ आपका Jio सेट-टॉप बॉक्स (STB) बाकी है। यह डिवाइस भी आपको फ्री दिया गया था,");
+            } else {
+                tpl = "नोट: आपका IDU जमा हो चुका है, अब सिर्फ़ आपका सेट-टॉप बॉक्स (STB) जमा करवाना बाकी है।\n\n" + tpl;
+            }
+        }
+        v.put("{NAME}", c.name); v.put("{FATHER}", c.father); v.put("{VILLAGE}", c.village);
+        v.put("{NEAR}", c.near); v.put("{MOBILE}", c.mobile); v.put("{WO}", c.id);
+        v.put("{RSN}", c.rsn); v.put("{DEVICES}", devs.toString());
+        v.put("{IDU}", idu); v.put("{STB}", stbv); v.put("{ODU}", oduv); v.put("{C6}", c6v);
+        StringBuilder sb = new StringBuilder();
+        for (String line : tpl.split("\n", -1)) {
+            boolean skip = false;
+            for (java.util.Map.Entry<String, String> e : v.entrySet()) {
+                if (line.contains(e.getKey()) && e.getValue().trim().isEmpty()) { skip = true; break; }
+            }
+            if (skip) continue;
+            for (java.util.Map.Entry<String, String> e : v.entrySet()) line = line.replace(e.getKey(), e.getValue());
+            sb.append(line).append('\n');
+        }
+        return sb.toString().replaceAll("\n{3,}", "\n\n").trim();
+    }
+
+    // 10-digit Indian mobile -> 91XXXXXXXXXX, or null if the number is not valid
+    static String waNumber(String raw) {
+        String d = raw.replaceAll("\\D", "");
+        if (d.length() > 10) d = d.substring(d.length() - 10);
+        return d.length() == 10 ? "91" + d : null;
+    }
+
+    boolean openWhatsApp(Customer c) {
+        String num = waNumber(c.mobile);
+        if (num == null) {
+            Toast.makeText(this, "Invalid mobile number", Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        String msgText = fillTemplate(template(), c);
+        File photo = OfferPhoto.file(this);
+        if (photo != null && photo.exists()) {
             try {
-                Intent i = new Intent(Intent.ACTION_VIEW, u);
-                i.setPackage(pkg);
-                startActivity(i);
-                if (!auto) markStageDone(c.id, stage);
-                return;
+                Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", photo);
+                String[] pkgs = {"com.whatsapp", "com.whatsapp.w4b"};
+                for (String pkg : pkgs) {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_SEND);
+                        i.setType(OfferPhoto.mime(photo));
+                        i.putExtra(Intent.EXTRA_STREAM, uri);
+                        if (!msgText.trim().isEmpty()) {
+                            i.putExtra(Intent.EXTRA_TEXT, msgText.trim());
+                        }
+                        i.putExtra("jid", num + "@s.whatsapp.net");
+                        i.setPackage(pkg);
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(i);
+                        return true;
+                    } catch (Exception ignored) { }
+                }
             } catch (Exception ignored) { }
         }
-        WhatsAppSendService.disarm();
-        Toast.makeText(this, "WhatsApp नहीं मिला", Toast.LENGTH_SHORT).show();
-    }
-
-    // ---------- रोज़ सुबह 9 बजे 4 महीने वाले कस्टमर की जाँच ----------
-    private void scheduleReminder() {
         try {
-            Calendar now = Calendar.getInstance();
-            Calendar next = Calendar.getInstance();
-            next.set(Calendar.HOUR_OF_DAY, 9);
-            next.set(Calendar.MINUTE, 0);
-            next.set(Calendar.SECOND, 0);
-            if (!next.after(now)) next.add(Calendar.DAY_OF_YEAR, 1);
-            long delay = next.getTimeInMillis() - now.getTimeInMillis();
-
-            PeriodicWorkRequest daily = new PeriodicWorkRequest.Builder(
-                    ReminderWorker.class, 24, TimeUnit.HOURS)
-                    .setInitialDelay(delay, TimeUnit.MILLISECONDS).build();
-            WorkManager wm = WorkManager.getInstance(this);
-            wm.enqueueUniquePeriodicWork("due_reminder", ExistingPeriodicWorkPolicy.KEEP, daily);
-            // ऐप खोलते ही एक बार भी जाँच
-            wm.enqueue(new OneTimeWorkRequest.Builder(ReminderWorker.class).build());
-        } catch (Exception ignored) { }
-    }
-
-    // नोटिफ़िकेशन दबाने पर सीधे "4 MONTH" वाली लिस्ट खुलती है
-    private void handleIntent(Intent intent) {
-        if (intent != null && Intent.ACTION_SEND.equals(intent.getAction()) && intent.getType() != null
-                && intent.getType().startsWith("text/")) {          // Google Maps से Share की हुई जगह
-            String shared = intent.getStringExtra(Intent.EXTRA_TEXT);
-            intent.setAction(Intent.ACTION_MAIN);
-            intent.removeExtra(Intent.EXTRA_TEXT);
-            if (shared != null) onLocationShared(shared);
-            return;
-        }
-        if (intent != null && intent.getBooleanExtra("auto_send", false)) {
-            boolean yes = intent.getBooleanExtra("auto_yes", false);   // नोटिफ़िकेशन के "हाँ" बटन से आया
-            intent.removeExtra("auto_send");
-            intent.removeExtra("auto_yes");
-            androidx.core.app.NotificationManagerCompat.from(this).cancel(AutoSendReceiver.NOTIF_ID);
-            showCustomers("DUE");
-            startAutoSend(true, yes);
-            return;
-        }
-        if (intent != null && intent.getBooleanExtra("open_due", false)) {
-            intent.removeExtra("open_due");
-            showCustomers("DUE");
+            Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(msgText));
+            startActivity(new Intent(Intent.ACTION_VIEW, u));
+            return true;
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not open WhatsApp", Toast.LENGTH_LONG).show();
+            return false;
         }
     }
 
-    @Override
-    protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        setIntent(intent);
-        if (intent != null && intent.getBooleanExtra("open_share", false)) {
-            intent.removeExtra("open_share");
-            getWindow().getDecorView().post(() -> showShareImportSheet());
+    // customers in the current list who need a reminder and have a valid number
+    ArrayList<Customer> eligible() {
+        ArrayList<Customer> out = new ArrayList<>();
+        for (Customer c : shown)
+            if (c.needsWhatsApp() && waNumber(c.mobile) != null && c.waSent.isEmpty()) out.add(c);   // जिन्हें भेज चुके, वे छूटेंगे
+        return out;
+    }
+
+    // इस लिस्ट के वे कस्टमर जिन्हें मैसेज जा चुका है
+    ArrayList<Customer> sentOnes() {
+        ArrayList<Customer> out = new ArrayList<>();
+        for (Customer c : shown)
+            if (c.needsWhatsApp() && waNumber(c.mobile) != null && !c.waSent.isEmpty()) out.add(c);
+        return out;
+    }
+
+    void markSent(Customer c) {
+        c.waSent = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.US).format(new Date());
+        c.waCount++;                                  // कितनी बार मैसेज जा चुका
+        saveData();
+        applyFilter();
+    }
+
+    boolean waAuto = false;
+    final Handler uiHandler = new Handler(Looper.getMainLooper());
+
+    int waDelay() {
+        int d = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("wa_delay2", 3);
+        return Math.max(1, Math.min(600, d));
+    }
+
+    long waEndMs = 0;                             // 0 = जब तक सब न हो जाएँ; वरना इस समय पर रुक जाओ
+
+    static int num(EditText e, int def) {
+        try { return Integer.parseInt(e.getText().toString().trim()); } catch (Exception x) { return def; }
+    }
+
+    static String fmt(long s) {
+        long h = s / 3600, m = (s % 3600) / 60, sc = s % 60;
+        return h > 0 ? String.format(Locale.US, "%d:%02d:%02d", h, m, sc) : String.format(Locale.US, "%d:%02d", m, sc);
+    }
+
+    TextView label(String s) {
+        TextView t = new TextView(this);
+        t.setTextSize(13);
+        t.setText(s);
+        t.setPadding(0, 18, 0, 0);
+        return t;
+    }
+
+    void startQueue() {
+        final ArrayList<Customer> q = eligible();
+        final ArrayList<Customer> sent = sentOnes();
+        if (q.isEmpty()) {
+            if (sent.isEmpty()) {
+                Toast.makeText(this, "No Call Not Picked customers in this list", Toast.LENGTH_LONG).show();
+                return;
+            }
+            new AlertDialog.Builder(this)
+                    .setTitle("Everyone is already done")
+                    .setMessage(sent.size() + " customers in this list were already handled (message sent, or number not on WhatsApp).\n\n"
+                            + "Start a new round? This clears those marks so the message can go to all of them again (for example 2-4 days later).")
+                    .setPositiveButton("New round", (d, w) -> {
+                        for (Customer c : sent) c.waSent = "";
+                        saveData();
+                        applyFilter();
+                        startQueue();
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+            return;
         }
-        if (intent != null && intent.getLongExtra("edit_id", -1) != -1) {
-            final long eid = intent.getLongExtra("edit_id", -1);
-            intent.removeExtra("edit_id");
-            editOnlyMode = true;
-            getWindow().getDecorView().post(() -> loadCustomer(eid));
+        final boolean auto = WhatsAppSendService.isEnabled();
+        final SharedPreferences sp = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(50, 20, 50, 0);
+        TextView info = new TextView(this);
+        info.setTextSize(14);
+        final EditText sec = new EditText(this);
+        sec.setInputType(InputType.TYPE_CLASS_NUMBER);
+        sec.setText(String.valueOf(waDelay()));
+        final EditText mins = new EditText(this);
+        mins.setInputType(InputType.TYPE_CLASS_NUMBER);
+        mins.setText(String.valueOf(sp.getInt("wa_minutes", 30)));
+        String skipNote = sent.isEmpty() ? "" : sent.size() + " customers were already handled earlier and are skipped.\n\n";
+        if (auto) {
+            info.setText(skipNote + "Auto mode: the app opens WhatsApp for each customer, taps Send, comes back and waits before the next one. "
+                    + "Numbers that are not on WhatsApp are skipped automatically. Keep the screen on and don't use the phone meanwhile.\n\n"
+                    + "WhatsApp's rules discourage automated bulk messages and your number can get restricted. "
+                    + "Start with a few customers.");
+            box.addView(info);
+            box.addView(label("Seconds between messages (1 - 600, default 3):"));
+            box.addView(sec);
+            box.addView(label("Stop after how many minutes (0 = until all are done):"));
+            box.addView(mins);
+        } else {
+            info.setText(skipNote + "Manual mode: WhatsApp opens for each customer with the message ready. Tap Send, then come back here for the next one.\n\n"
+                    + "For automatic sending, turn on \"Red Data - WhatsApp Auto Send\" in Accessibility settings.");
+            box.addView(info);
         }
-        handleIntent(intent);
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+                .setTitle("Send WhatsApp to " + q.size() + " customers?")
+                .setView(sv)
+                .setPositiveButton("Start", (d, w) -> {
+                    waEndMs = 0;
+                    if (auto) {
+                        int v = Math.max(1, Math.min(600, num(sec, 3)));
+                        int m = Math.max(0, Math.min(600, num(mins, 30)));
+                        sp.edit().putInt("wa_delay2", v).putInt("wa_minutes", m).apply();
+                        if (m > 0) waEndMs = System.currentTimeMillis() + m * 60000L;
+                    }
+                    waQueue = q;
+                    waIndex = 0;
+                    waActive = true;
+                    waAuto = auto;
+                    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    openQueued();
+                })
+                .setNegativeButton("Cancel", null);
+        if (!auto) {
+            b.setNeutralButton("Enable auto", (d, w) -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        }
+        b.show();
+    }
+
+    void finishQueue() {
+        waActive = false;
+        waAuto = false;
+        waOpened = false;
+        waEndMs = 0;
+        uiHandler.removeCallbacksAndMessages(null);
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    void openQueued() {
+        Customer c = waQueue.get(waIndex);
+        waIndex++;
+        waOpened = true;
+        if (waAuto) WhatsAppSendService.begin(waNumber(c.mobile));
+        if (!openWhatsApp(c)) {                 // WhatsApp खुला ही नहीं: onResume कभी नहीं आएगा, इसलिए यहीं रोको
+            if (waAuto) WhatsAppSendService.cancel();
+            finishQueue();
+            Toast.makeText(this, "WhatsApp could not be opened - sending stopped", Toast.LENGTH_LONG).show();
+        }
     }
 
     // होम (Hub) के Backup/Import बटन से आने पर सीधे Share & Import शीट खुले
@@ -1080,1254 +1999,125 @@ public class JioActivity extends Activity {
         final String exAct = getIntent() == null ? null : getIntent().getStringExtra("excel_action");
         if (exAct != null) {
             getIntent().removeExtra("excel_action");
-            getWindow().getDecorView().post(() -> { if (exAct.equals("share")) shareExcelFile(); else requestRestore(); });
+            getWindow().getDecorView().post(() -> { if (exAct.equals("share")) shareFile(true); else pickExcel(); });
         }
         if (getIntent() != null && getIntent().getBooleanExtra("open_share", false)) {
             getIntent().removeExtra("open_share");
-            getWindow().getDecorView().post(() -> showShareImportSheet());
-        } else if (getIntent() != null && getIntent().getLongExtra("edit_id", -1) != -1) {
-            final long eid = getIntent().getLongExtra("edit_id", -1);
-            getIntent().removeExtra("edit_id");
-            editOnlyMode = true;                      // सिर्फ़ यह कस्टमर: सेव होते ही Hub पर लौट जाओ
-            getWindow().getDecorView().post(() -> loadCustomer(eid));
+            getWindow().getDecorView().post(() -> showShareSheet());
+        } else if (getIntent() != null && (getIntent().getStringExtra("edit_serial") != null
+                || getIntent().getIntExtra("edit_index", -1) >= 0)) {
+            final String sn = UnifiedSearch.norm(getIntent().getStringExtra("edit_serial"));
+            final int ei = getIntent().getIntExtra("edit_index", -1);
+            getIntent().removeExtra("edit_serial");
+            getIntent().removeExtra("edit_index");
+            editOnlyMode = true;                      // सूची नहीं दिखानी: सिर्फ़ इस कस्टमर का Edit वाला पन्ना
+            findViewById(android.R.id.content).setVisibility(View.INVISIBLE);
+            getWindow().getDecorView().post(() -> {
+                Customer found = (ei >= 0 && ei < all.size()) ? all.get(ei) : null;
+                if (found == null) for (Customer x : all) {
+                    if (UnifiedSearch.norm(x.rsn).equals(sn) || UnifiedSearch.norm(x.stb).equals(sn)
+                            || UnifiedSearch.norm(x.odu).equals(sn)) { found = x; break; }
+                }
+                if (found == null) {
+                    Toast.makeText(this, "Customer not found", Toast.LENGTH_SHORT).show();
+                    finish();
+                } else {
+                    showEdit(found, false);
+                }
+            });
         }
     }
-
-    private boolean editOnlyMode = false;
 
     @Override
     protected void onResume() {
         super.onResume();
         WhatsAppSendService.appVisible = true;
-        WhatsAppSendService.returnTo = JioActivity.class;
+        WhatsAppSendService.returnTo = RedDataActivity.class;
+        rebuildDevIndex();
         if (searchGestures != null) searchGestures.reset();
-        updateAccessBanner();
-        // WhatsApp / कॉल से लौटने पर लिस्ट के निशान अपडेट हो जाएँ
-        if (refreshList != null) refreshList.run();
-        if (waActive && waOpened) {                  // WhatsApp से लौटे: नतीजा देखकर अगला कस्टमर
+        if (adapter != null) adapter.notifyDataSetChanged();
+        finishPendingCall();
+        if (waActive && waOpened) {
             waOpened = false;
-            waAfterSend();
+            if (waAuto) autoNext();
+            else { markSent(waQueue.get(waIndex - 1)); showNext(); }
         }
     }
 
     @Override
     protected void onPause() {
+        if (editCommit != null) editCommit.run();     // एडिट खुला हो तो अभी तक का सब सेव
         WhatsAppSendService.appVisible = false;
-        silentSave();                                 // फ़ॉर्म खुला हो तो साथ के साथ सेव
+        if (linkDirty) { saveHandler.removeCallbacks(linkWriter); linkWriter.run(); }
         super.onPause();
     }
 
-    private String normalizedDate() {
-        java.util.Date d = Reminder.parseDate(text(etStartDate));
-        return d == null ? "" : Reminder.format(d);
-    }
-
-    // Counts quick taps on a view and, once the person stops tapping (or reaches
-    // maxTaps), reports how many there were.
-    private void setupMultiTap(View view, int maxTaps, TapHandler handler) {
-        final int[] count = {0};
-        final Runnable fire = () -> {
-            int taps = count[0];
-            count[0] = 0;
-            if (taps > 0) handler.onTaps(taps);
-        };
-        view.setOnClickListener(v -> {
-            count[0]++;
-            uiHandler.removeCallbacks(fire);
-            if (count[0] >= maxTaps) {
-                fire.run();
-            } else {
-                uiHandler.postDelayed(fire, TAP_WINDOW_MS);
-            }
-        });
-    }
-
-    private boolean formHasData() {
-        return !(text(etFatherName).isEmpty() && text(etMobileNumber).isEmpty() && text(etLocation).isEmpty()
-                && text(etAddress).isEmpty() && text(etOduSerial).isEmpty() && text(etIduSerial).isEmpty()
-                && text(etStbSerial).isEmpty() && formLat.isEmpty());
-    }
-
-    // बैक दबाते ही अपने-आप सेव (अलग Save बटन नहीं)
-    private void saveAndLeave() {
-        final String name = text(etCustomerName);
-        if (name.isEmpty()) {
-            if (editingCustomerId == -1 && formHasData()) {
-                Toast.makeText(this, "नाम नहीं लिखा, इसलिए सेव नहीं हुआ", Toast.LENGTH_SHORT).show();
-            }
-            leaveEditMode();
-            return;
-        }
-        final String father = text(etFatherName);
-        final String mobile = text(etMobileNumber);
-        final String location = text(etLocation);
-        final String address = text(etAddress);
-        final String odu = text(etOduSerial);
-        final String idu = text(etIduSerial);
-        final String stb = text(etStbSerial);
-        String duplicates = dbHelper.findDuplicates(editingCustomerId, mobile, odu, idu, stb);
-        if (duplicates != null) {
-            showDuplicateCard(duplicates,
-                    () -> persistCustomer(name, father, mobile, location, address, odu, idu, stb, true),
-                    this::leaveEditMode);
-            return;
-        }
-        persistCustomer(name, father, mobile, location, address, odu, idu, stb, true);
-    }
-
-    // ऐप से बाहर जाते समय (कैमरा, स्कैनर, नक्शा, होम बटन) फ़ॉर्म चुपचाप सेव हो जाता है
-    private void silentSave() {
-        if (formScroll == null || formScroll.getVisibility() != View.VISIBLE) return;
-        String name = text(etCustomerName);
-        if (name.isEmpty()) return;
-        persistCustomer(name, text(etFatherName), text(etMobileNumber), text(etLocation), text(etAddress),
-                text(etOduSerial), text(etIduSerial), text(etStbSerial), false);
-    }
-
-    // नए कस्टमर के सेव होते ही उसकी (पहले खींची) फ़ोटो उससे जोड़ देता है
-    private void attachPendingPhoto(long id) {
-        if (pendingNewPhoto == null) return;
-        try {
-            File dest = new File(pendingNewPhoto.getParentFile(), "customer_" + id + ".jpg");
-            if (dest.exists()) //noinspection ResultOfMethodCallIgnored
-                dest.delete();
-            if (pendingNewPhoto.renameTo(dest)) {
-                dbHelper.setPhotoPath(id, dest.getAbsolutePath());
-            }
-        } catch (Exception ignored) { }
-        pendingNewPhoto = null;
-    }
-
-    private void persistCustomer(String name, String father, String mobile, String location,
-                                 String address, String odu, String idu, String stb, boolean leave) {
-        long id = editingCustomerId;
-        if (id == -1) {
-            id = dbHelper.addCustomer(name, father, mobile, location, address, odu, idu, stb);
-            if (id == -1) {
-                if (leave) Toast.makeText(this, "Could not save customer", Toast.LENGTH_LONG).show();
-                return;
-            }
-            editingCustomerId = id;                    // आगे के बदलाव इसी रिकॉर्ड में जाएँ, नया न बने
-            String d0 = normalizedDate();
-            dbHelper.setStartDate(id, d0.isEmpty() ? Reminder.today() : d0);   // खाली हो तो सेव वाला दिन
-            attachPendingPhoto(id);
-            if (leave) Toast.makeText(this, "Customer saved", Toast.LENGTH_SHORT).show();
-        } else {
-            int rows = dbHelper.updateCustomer(id, name, father, mobile, location, address, odu, idu, stb);
-            if (rows == 0) {
-                if (leave) Toast.makeText(this, "Customer could not be updated", Toast.LENGTH_LONG).show();
-                return;
-            }
-            String d1 = normalizedDate();
-            if (!d1.isEmpty()) dbHelper.setStartDate(id, d1);   // खाली/ग़लत हो तो पुरानी तारीख बनी रहे
-            if (leave) Toast.makeText(this, "Customer saved", Toast.LENGTH_SHORT).show();
-        }
-        dbHelper.setLatLng(id, formLat, formLng);
-        if (leave) leaveEditMode();
-    }
-
-    private void loadCustomers(ArrayList<CustomerItem> out) {
-        out.clear();
-        try (Cursor cursor = dbHelper.getAllCustomers()) {
-            while (cursor.moveToNext()) {
-                out.add(new CustomerItem(cursor.getLong(0), cursor.getString(1),
-                        cursor.getString(2), cursor.getString(3), cursor.getString(4),
-                        cursor.getString(5), cursor.getString(6), cursor.getString(7),
-                        cursor.getString(8), cursor.getString(9), cursor.getString(10),
-                        cursor.getString(11), cursor.getString(12),
-                        cursor.getString(13), cursor.getString(14)));
-            }
-        }
-    }
-
-    // ---------- होम स्क्रीन: सर्च + फ़िल्टर + सारे कस्टमर ----------
-    private TextView[] homeChipViews;
-    private final String[] chipKeys = {"ALL", "ODU", "IDU", "STB", "DUE"};
-
-    private void setupHomeList() {
-        listFilter = "ALL";
-
-        etSearch.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                renderHome();
-            }
-            @Override public void afterTextChanged(Editable s) { }
-        });
-
-        refreshList = () -> {
-            loadCustomers(homeCustomers);
-            renderHome();
-        };
-        refreshList.run();
-    }
-
-    // ---------- गाँव चुनो = उस गाँव के सारे कस्टमर ----------
-    private int cardColorIdx = 0;
-    private String villageFilter = "";
-    private TextView villageBtn;
-
-    private static String vKey(String v) {
-        return v == null ? "" : v.trim().replaceAll("[,;.\\s]+$", "").toLowerCase(Locale.ROOT);
-    }
-
-    private void buildVillageButton() {
-        villageBtn = new TextView(this);
-        villageBtn.setTextSize(15);
-        villageBtn.setTypeface(null, android.graphics.Typeface.BOLD);
-        villageBtn.setTextColor(Color.WHITE);
-        villageBtn.setGravity(Gravity.CENTER);
-        villageBtn.setPadding(dp(14), dp(11), dp(14), dp(11));
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF7C3AED, 0xFF2563EB});
-        g.setCornerRadius(dp(16));
-        g.setStroke(dp(1), 0xB3FFFFFF);
-        villageBtn.setBackground(g);
-        villageBtn.setOnClickListener(v -> showVillagePicker());
-        android.view.ViewGroup parent = (android.view.ViewGroup) homeRows.getParent();
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(10);
-        parent.addView(villageBtn, Math.max(0, parent.indexOfChild(homeRows) - 1), lp);   // गिनती वाली पट्टी से ठीक ऊपर
-    }
-
-    private ArrayList<String[]> villageRows() {            // {key, नाम, गिनती}, A-Z
-        java.util.LinkedHashMap<String, String[]> map = new java.util.LinkedHashMap<>();
-        for (CustomerItem c : homeCustomers) {
-            String k = vKey(c.location);
-            if (k.isEmpty()) continue;
-            String[] r = map.get(k);
-            if (r == null) { r = new String[]{k, c.location.trim(), "0"}; map.put(k, r); }
-            r[2] = String.valueOf(Integer.parseInt(r[2]) + 1);
-        }
-        ArrayList<String[]> rows = new ArrayList<>(map.values());
-        Collections.sort(rows, (a, b) -> a[1].compareToIgnoreCase(b[1]));
-        return rows;
-    }
-
-    private void refreshVillageButton() {
-        if (villageBtn == null) return;
-        ArrayList<String[]> rows = villageRows();
-        String label = "📍 All Village (" + rows.size() + ")   ▾";
-        if (!villageFilter.isEmpty()) {
-            label = null;
-            for (String[] r : rows) if (r[0].equals(villageFilter)) label = "📍 " + r[1] + " (" + r[2] + ")   ▾";
-            if (label == null) { villageFilter = ""; label = "📍 All Village (" + rows.size() + ")   ▾"; }
-        }
-        villageBtn.setText(label);
-    }
-
-    private void showVillagePicker() {
-        final Dialog dlg = new Dialog(this, android.R.style.Theme_Material_NoActionBar);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(VillageUi.panelBg(this, 0));
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(dp(16), dp(18), dp(10), dp(10));
-        ArrayList<String[]> rows = villageRows();
-        TextView title = new TextView(this);
-        title.setText("Villages (" + rows.size() + ")");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(19);
-        title.setTypeface(null, android.graphics.Typeface.BOLD);
-        head.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView close = new TextView(this);
-        close.setText("✕");
-        close.setTextColor(Color.WHITE);
-        close.setTextSize(24);
-        close.setPadding(dp(12), dp(2), dp(12), dp(2));
-        close.setOnClickListener(v -> dlg.dismiss());
-        head.addView(close);
-        root.addView(head);
-        ScrollView sv = new ScrollView(this);
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(dp(14), dp(6), dp(14), dp(16));
-        sv.addView(list);
-        root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
-
-        LinearLayout allRow = VillageUi.card(this, 0, "All Village", String.valueOf(homeCustomers.size()));
-        VillageUi.attach(allRow, this, () -> { villageFilter = ""; renderHome(); dlg.dismiss(); }, null, null);
-        list.addView(allRow, VillageUi.cardLp(this));
-        int idx = 0;
-        for (final String[] r : rows) {
-            idx++;
-            LinearLayout row = VillageUi.card(this, idx, r[1], r[2]);
-            final String key = r[0];
-            VillageUi.attach(row, this, () -> { villageFilter = key; renderHome(); dlg.dismiss(); }, null, null);
-            list.addView(row, VillageUi.cardLp(this));
-        }
-        dlg.setContentView(root);
-        dlg.show();
-        if (dlg.getWindow() != null) {
-            dlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF022C22));
-            dlg.getWindow().setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT);
-        }
-    }
-
-    private void renderHome() {
-        refreshVillageButton();
-        renderCustomerCards(homeCustomers, etSearch.getText().toString(), homeRows, null);
-    }
-
-    private void showHome() {
-        hideKeyboard(formScroll);
-        formScroll.setVisibility(View.GONE);
-        homeScroll.setVisibility(View.VISIBLE);
-        if (refreshList != null) refreshList.run();
-    }
-
-    private void showForm(String title) {
-        tvFormTitle.setText(title);
-        homeScroll.setVisibility(View.GONE);
-        formScroll.setVisibility(View.VISIBLE);
-        formScroll.scrollTo(0, 0);
-    }
-
-    private void showCustomers() {
-        showCustomers("ALL");
-    }
-
-    // नोटिफ़िकेशन से आने पर "4 MONTH" फ़िल्टर के साथ होम लिस्ट
-    private void showCustomers(String initialFilter) {
-        listFilter = initialFilter;
-        if (homeChipViews != null) styleChips(homeChipViews, chipKeys);
-        showHome();
-    }
-
-    // ---------- होम लिस्ट को नीचे खींचो (pull down) = स्कैनर ----------
-    private float pdX, pdY;
-    private boolean pdArmed = false, pdFired = false;
-
-    @Override
-    public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
-        switch (ev.getActionMasked()) {
-            case android.view.MotionEvent.ACTION_DOWN:
-                pdX = ev.getRawX();
-                pdY = ev.getRawY();
-                pdFired = false;
-                pdArmed = true;
-                break;
-            case android.view.MotionEvent.ACTION_MOVE:
-                if (pdArmed && !pdFired && formScroll != null && formScroll.getVisibility() == View.VISIBLE) {
-                    // कस्टमर का कार्ड खुला है: नीचे swipe = जो है वो सेव, और नया कस्टमर जोड़ने का फ़ॉर्म खुलता है
-                    float dy = ev.getRawY() - pdY, dx = ev.getRawX() - pdX;
-                    if (!formScroll.canScrollVertically(-1) && dy > dp(110) && dy > Math.abs(dx) * 2f) {
-                        pdFired = true;
-                        saveAndLeave();
-                        if (formScroll.getVisibility() != View.VISIBLE) startNewCustomer();
-                    }
-                } else if (pdArmed && !pdFired && homeScroll != null && homeScroll.getVisibility() == View.VISIBLE) {
-                    float dy = ev.getRawY() - pdY, dx = ev.getRawX() - pdX;
-                    if (!homeScroll.canScrollVertically(-1) && dy > dp(110) && dy > Math.abs(dx) * 2f) {
-                        pdFired = true;
-                        hideKeyboard(homeScroll);
-                        scanForLookup();
-                    }
-                }
-                break;
-            case android.view.MotionEvent.ACTION_UP:
-            case android.view.MotionEvent.ACTION_CANCEL:
-                pdArmed = false;
-                break;
-        }
-        return super.dispatchTouchEvent(ev);
-    }
-
-    private void startNewCustomer() {
-        clearForm();
-        showForm("New Customer");
-        etCustomerName.requestFocus();
-    }
-
-    private void showPhotoPreview(String path) {
-        Bitmap thumb = loadSampled(path, dp(120), dp(160));
-        if (thumb != null) {
-            imgCustomerPhoto.setImageBitmap(thumb);
-            tvPhotoHint.setVisibility(View.GONE);
-        } else {
-            imgCustomerPhoto.setImageDrawable(null);
-            tvPhotoHint.setVisibility(View.VISIBLE);
-        }
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (searchGestures != null && searchGestures.exitIfTyping()) return;
-        if (formScroll != null && formScroll.getVisibility() == View.VISIBLE) {
-            saveAndLeave();
-        } else {
-            super.onBackPressed();
-        }
-    }
-
-    private void styleChips(TextView[] chips, String[] keys) {
-        for (int i = 0; i < chips.length; i++) {
-            boolean selected = keys[i].equals(listFilter);
-            chips[i].setTextColor(selected ? Color.WHITE : 0xFFB9B1FF);
-            chips[i].setBackground(selected
-                    ? rounded(0xFF6658F5, 0, 12)
-                    : rounded(0xFF242630, 0xFF414454, 12));
-        }
-    }
-
-    private static String serialOf(CustomerItem customer, String type) {
-        switch (type) {
-            case "ODU": return customer.oduSerial.trim();
-            case "IDU": return customer.iduSerial.trim();
-            case "STB": return customer.stbSerial.trim();
-            default: return "";
-        }
-    }
-
-    private void renderCustomerCards(ArrayList<CustomerItem> customers, String query,
-                                     LinearLayout rows, Dialog dialog) {
-        rows.removeAllViews();
-        openRow = null;
-        String needle = query.trim().toLowerCase(Locale.ROOT);
-        int shown = 0;
-        ArrayList<CustomerItem> visible = new ArrayList<>(customers);
-        if (listFilter.equals("DUE")) {
-            visible.clear();
-            for (CustomerItem c : customers) {
-                if (Reminder.stageDue(c.startDate, c.reminded, c.stages) != null) visible.add(c);
-            }
-            Collections.sort(visible, (a, b) -> {
-                java.util.Date da = Reminder.parseDate(a.startDate);
-                java.util.Date db2 = Reminder.parseDate(b.startDate);
-                if (da == null || db2 == null) return 0;
-                return da.compareTo(db2);
-            });
-        } else if (!listFilter.equals("ALL")) {
-            visible.clear();
-            for (CustomerItem c : customers) {
-                if (!serialOf(c, listFilter).isEmpty()) visible.add(c);
-            }
-            final String type = listFilter;
-            Collections.sort(visible, (a, b) ->
-                    serialOf(a, type).compareToIgnoreCase(serialOf(b, type)));
-        }
-        cardColorIdx = 0;
-        for (CustomerItem customer : visible) {
-            if (!villageFilter.isEmpty() && !vKey(customer.location).equals(villageFilter)) continue;
-            String searchable = (customer.name + " " + customer.fatherName + " " + customer.mobile + " "
-                    + customer.location + " " + customer.address + " "
-                    + customer.oduSerial + " " + customer.iduSerial + " "
-                    + customer.stbSerial).toLowerCase(Locale.ROOT);
-            if (!needle.isEmpty() && !searchable.contains(needle)) continue;
-            rows.addView(makeCustomerCard(customer, dialog, () -> {
-                customers.remove(customer);
-                updateCustomerCount(customers.size());
-                renderCustomerCards(customers, query, rows, dialog);
-            }));
-            shown++;
-        }
-        if (shown == 0) {
-            TextView empty = new TextView(this);
-            empty.setText(!needle.isEmpty()
-                    ? "No matching customers found."
-                    : listFilter.equals("ALL")
-                    ? "No customers saved yet.\nPull down on the list to add a new customer."
-                    : listFilter.equals("DUE")
-                    ? "4 महीने पूरे हुए कोई कस्टमर नहीं है\n(या सबको मैसेज भेजा जा चुका है)।"
-                    : "No " + listFilter + " saved yet.\nScan a device and save the customer.");
-            empty.setGravity(Gravity.CENTER);
-            empty.setTextColor(0xFFB8B9C5);
-            empty.setTextSize(15);
-            empty.setPadding(dp(20), dp(40), dp(20), dp(40));
-            rows.addView(empty, new LinearLayout.LayoutParams(-1, -2));
-        }
-        updateCustomerCount(shown);
-    }
-
-    private View makeCustomerCard(CustomerItem customer, Dialog dialog, Runnable onDeleted) {
-        LinearLayout card = new LinearLayout(this);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(8), dp(8), dp(8), dp(8));
-        card.setMinimumHeight(dp(130));
-        android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                new int[]{VillageUi.PALETTE[cardColorIdx % VillageUi.PALETTE.length][0],
-                          VillageUi.PALETTE[cardColorIdx % VillageUi.PALETTE.length][1]});
-        cardColorIdx++;                                   // हर कार्ड का अलग रंग, Phone Book जैसा
-        cardBg.setCornerRadius(dp(22));
-        cardBg.setStroke(dp(2), 0xCCFFFFFF);
-        card.setBackground(cardBg);
-
-        int avatarSize = dp(92);
-        FrameLayout avatarBox = new FrameLayout(this);
-        avatarBox.setBackground(rounded(0xFF6658F5, 0, 14));
-        // चारों कोने गोल: बैकग्राउंड का गोल आकार ही फ़ोटो को काटता है
-        avatarBox.setBackground(rounded(0xFF6658F5, 0, 16));
-        avatarBox.setClipToOutline(true);
-
-        String name = customer.name == null ? "" : customer.name.trim();
-        String badge = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(Locale.ROOT);
-        TextView initials = new TextView(this);
-        initials.setText(badge);
-        initials.setTextColor(Color.WHITE);
-        initials.setTextSize(24);
-        initials.setTypeface(null, android.graphics.Typeface.BOLD);
-        initials.setGravity(Gravity.CENTER);
-        avatarBox.addView(initials, new FrameLayout.LayoutParams(-1, -1));
-
-        Bitmap thumb = loadSampled(customer.photoPath, avatarSize, dp(140));
-        if (thumb != null) {
-            ImageView photoView = new ImageView(this);
-            photoView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            photoView.setImageBitmap(thumb);
-            avatarBox.addView(photoView, new FrameLayout.LayoutParams(-1, -1));
-        }
-        // फ़ोटो पर: 1 टैप = प्रोफ़ाइल/एडिट, देर तक दबाओ = कॉल (फ़ोटो बदलना प्रोफ़ाइल के अंदर से)
-        avatarBox.setOnClickListener(v -> {
-            if (dialog != null) dialog.dismiss();
-            loadCustomer(customer.id);
-        });
-        avatarBox.setOnLongClickListener(v -> {
-            callNumber(customer.mobile);
-            return true;
-        });
-        avatarBox.setContentDescription("Open " + name);
-        card.addView(avatarBox, new LinearLayout.LayoutParams(avatarSize, -1));
-
-        LinearLayout details = new LinearLayout(this);
-        details.setOrientation(LinearLayout.VERTICAL);
-        details.setPadding(0, dp(3), 0, dp(3));
-        LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(0, -2, 1);
-        detailsParams.leftMargin = dp(12);
-
-        TextView customerName = new TextView(this);
-        customerName.setText(name.isEmpty() ? "Unnamed customer" : name);
-        customerName.setTextColor(Color.WHITE);
-        customerName.setTextSize(23);
-        customerName.setTypeface(null, android.graphics.Typeface.BOLD);
-        customerName.setMaxLines(1);
-        customerName.setEllipsize(android.text.TextUtils.TruncateAt.END);
-
-        TextView father = null;
-        if (!customer.fatherName.trim().isEmpty()) {
-            father = new TextView(this);
-            father.setText("Father: " + customer.fatherName.trim());
-            father.setTextColor(0xE6FFFFFF);
-            father.setTextSize(13);
-            father.setMaxLines(1);
-            father.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        }
-
-        TextView mobile = new TextView(this);
-        mobile.setText(customer.mobile == null || customer.mobile.trim().isEmpty()
-                ? "Mobile not added" : customer.mobile);
-        mobile.setTextColor(Color.WHITE);
-        mobile.setTextSize(16);
-        mobile.setTypeface(null, android.graphics.Typeface.BOLD);
-        mobile.setMaxLines(1);
-        mobile.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams mobileParams = new LinearLayout.LayoutParams(-2, -2);
-        mobileParams.topMargin = dp(6);
-        if (customer.mobile != null && !customer.mobile.trim().isEmpty()) {
-            // नंबर पर: 1 टैप = प्रोफ़ाइल/एडिट, 2 टैप = WhatsApp, देर तक दबाओ = कॉल
-            setupMultiTap(mobile, 2, taps -> {
-                if (taps == 1) {
-                    if (dialog != null) dialog.dismiss();
-                    loadCustomer(customer.id);
-                } else {
-                    sendWhatsAppFromList(customer);
-                }
-            });
-            mobile.setOnLongClickListener(v -> {
-                callNumber(customer.mobile);
-                return true;
-            });
-        }
-
-        TextView location = new TextView(this);
-        location.setText(customer.location == null || customer.location.trim().isEmpty()
-                ? "Location not added" : customer.location);
-        location.setTextColor(0xCCFFFFFF);
-        location.setTextSize(12);
-        location.setMaxLines(1);
-        location.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams locationParams = new LinearLayout.LayoutParams(-1, -2);
-        locationParams.topMargin = dp(3);
-
-        details.addView(customerName);
-        if (!listFilter.equals("ALL") && !listFilter.equals("DUE")) {
-            TextView deviceLine = new TextView(this);
-            deviceLine.setText(listFilter + ": " + serialOf(customer, listFilter));
-            deviceLine.setTextColor(0xFF4FD1AD);
-            deviceLine.setTextSize(15);
-            deviceLine.setTypeface(null, android.graphics.Typeface.BOLD);
-            deviceLine.setMaxLines(1);
-            LinearLayout.LayoutParams deviceParams = new LinearLayout.LayoutParams(-1, -2);
-            deviceParams.topMargin = dp(3);
-            details.addView(deviceLine, deviceParams);
-        }
-        if (father != null) {
-            LinearLayout.LayoutParams fatherParams = new LinearLayout.LayoutParams(-1, -2);
-            fatherParams.topMargin = dp(3);
-            details.addView(father, fatherParams);
-        }
-        details.addView(mobile, mobileParams);
-        details.addView(location, locationParams);
-        String monthLine = Reminder.statusText(customer.startDate, customer.reminded, customer.stages);
-        if (!monthLine.isEmpty()) {
-            TextView monthView = new TextView(this);
-            monthView.setText(monthLine);
-            boolean dueNow = Reminder.stageDue(customer.startDate, customer.reminded, customer.stages) != null;
-            monthView.setTextColor(dueNow ? 0xFFFDE68A : 0xFFA7F3D0);
-            monthView.setBackground(rounded(0x59000000, 0, 10));
-            monthView.setPadding(dp(8), dp(4), dp(8), dp(4));
-            monthView.setTextSize(11);
-            monthView.setMaxLines(1);
-            monthView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            monthView.setTypeface(null, android.graphics.Typeface.BOLD);
-            LinearLayout.LayoutParams monthParams = new LinearLayout.LayoutParams(-2, -2);
-            monthParams.topMargin = dp(6);
-            details.addView(monthView, monthParams);
-        }
-        card.addView(details, detailsParams);
-
-        // साइड में ऊपर से नीचे तक लंबा रंगीन कॉल बटन
-        if (customer.mobile != null && !customer.mobile.trim().isEmpty()) {
-            TextView callBtn = new TextView(this);
-            callBtn.setText("📞");
-            callBtn.setTextSize(26);
-            callBtn.setGravity(Gravity.CENTER);
-            GradientDrawable callBg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{0xFF22C55E, 0xFF047857});
-            callBg.setCornerRadius(dp(18));
-            callBg.setStroke(dp(1), 0xB3FFFFFF);
-            callBtn.setBackground(callBg);
-            callBtn.setContentDescription("Call " + customer.name);
-            callBtn.setOnClickListener(v -> callNumber(customer.mobile));
-            LinearLayout.LayoutParams callLp = new LinearLayout.LayoutParams(dp(54), -1);
-            callLp.leftMargin = dp(8);
-            card.addView(callBtn, callLp);
-        }
-
-        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
-        cardParams.bottomMargin = dp(10);
-        // कार्ड पर टैप (नंबर और अवतार के अलावा कहीं भी) = एडिट
-        card.setOnClickListener(v -> {
-            if (dialog != null) dialog.dismiss();
-            loadCustomer(customer.id);
-        });
-        card.setClickable(true);
-        card.setFocusable(true);
-        card.setContentDescription("Edit " + customer.name);
-        card.setElevation(dp(2));
-        LinearLayout wrapper = new LinearLayout(this);
-        wrapper.setOrientation(LinearLayout.VERTICAL);
-        // लेफ़्ट/राइट स्लाइड: आधा = Delete बटन, पूरा = डिलीट पूछेगा
-        SwipeRow row = new SwipeRow(card, () -> confirmDelete(customer, onDeleted));
-        wrapper.addView(row, cardParams);
-        return wrapper;
-    }
-
-    private GradientDrawable rounded(int color, int strokeColor, int radiusDp) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(color);
-        drawable.setCornerRadius(dp(radiusDp));
-        if (strokeColor != 0) drawable.setStroke(dp(1), strokeColor);
-        return drawable;
-    }
-
-    private int dp(float value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
-    }
-
-    private static class CustomerItem {
-        final long id;
-        final String name;
-        final String mobile;
-        final String location;
-        final String address;
-        final String oduSerial;
-        final String iduSerial;
-        final String stbSerial;
-        final String fatherName;
-        final String startDate;
-        final String reminded;
-        final String photoPath;
-        final String stages;
-        final String lat;
-        final String lng;
-
-        CustomerItem(long id, String name, String mobile, String location, String address,
-                     String oduSerial, String iduSerial, String stbSerial, String fatherName,
-                     String startDate, String reminded, String photoPath, String stages,
-                     String lat, String lng) {
-            this.id = id;
-            this.name = name == null ? "" : name;
-            this.mobile = mobile == null ? "" : mobile;
-            this.location = location == null ? "" : location;
-            this.address = address == null ? "" : address;
-            this.oduSerial = oduSerial == null ? "" : oduSerial;
-            this.iduSerial = iduSerial == null ? "" : iduSerial;
-            this.stbSerial = stbSerial == null ? "" : stbSerial;
-            this.fatherName = fatherName == null ? "" : fatherName;
-            this.startDate = startDate == null ? "" : startDate;
-            this.reminded = reminded == null ? "" : reminded;
-            this.photoPath = photoPath == null ? "" : photoPath;
-            this.stages = stages == null ? "" : stages;
-            this.lat = lat == null ? "" : lat;
-            this.lng = lng == null ? "" : lng;
-        }
-    }
-
-    private void updateCustomerCount(int count) {
-        if (customerCountView != null) {
-            String unit = listFilter.equals("ALL") || listFilter.equals("DUE") ? "customer" : listFilter + " serial";
-            String label = listFilter.equals("ALL") ? "" : listFilter.equals("DUE") ? "  •  ⏰ Messages (tap = all)" : "  •  " + listFilter + " list (tap = all)";
-            customerCountView.setText(count + " " + unit + (count == 1 ? "" : "s") + label);
-        }
-        if (tvSendAll != null) {
-            int n = 0;
-            for (CustomerItem c : homeCustomers) {
-                if (Reminder.stageDue(c.startDate, c.reminded, c.stages) != null && Reminder.waNumber(c.mobile) != null) n++;
-            }
-            tvSendAll.setText("📨 Send all (" + n + ")");
-        }
-    }
-
-    // ================= ऑटो-सेंड: 4 महीने वाले सब कस्टमर को एक-एक करके =================
-    private final Handler waHandler = new Handler(Looper.getMainLooper());
-    private ArrayList<CustomerItem> waQueue = new ArrayList<>();
-    private ArrayList<String> waStageList = new ArrayList<>();
-    private int waIndex = 0;
-    private boolean waActive = false;   // कतार चल रही है
-    private boolean waOpened = false;   // WhatsApp खोला जा चुका, लौटने का इंतज़ार
-    private long waEndMs = 0;           // 0 = जब तक सब न हो जाएँ
-    private int waGapSec = 10;
-    private AlertDialog waDialog;
-
-    private TextView waLabel(String s) {
-        TextView t = new TextView(this);
-        t.setTextSize(13);
-        t.setText(s);
-        t.setPadding(0, 18, 0, 0);
-        return t;
-    }
-
-    private static String waFmt(long s) {
-        long h = s / 3600, m = (s % 3600) / 60, sc = s % 60;
-        return h > 0 ? String.format(Locale.US, "%d:%02d:%02d", h, m, sc) : String.format(Locale.US, "%d:%02d", m, sc);
-    }
-
-    // ================= 💬 मैसेज एडिट: हर स्टेज का मैसेज अपने हिसाब से बदलो =================
-    private static final String[] MSG_STAGES = {"1", "2", "3", "4"};
-
-    private void showMessageList() {
-        editMessage();
-    }
-
-    // ✏ Message: मैसेज खुलता है (नया लिखो या पुराना एडिट करो), Back दबाते ही अपने-आप सेव।
-    // नीचे वे सारे काम हैं जो पहले होम की चिप / बटन पर थे (लिस्ट फ़िल्टर, ऑटो-सेंड)।
-    private void editMessage() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(50, 20, 50, 0);
-        TextView hint = new TextView(this);
-        hint.setTextSize(12);
-        hint.setText("Back दबाते ही मैसेज अपने-आप सेव हो जाता है। मैसेज-एजेंट हर कस्टमर के लिए यही मैसेज बनाता है और नीचे वाली जगहें अपने-आप भर देता है:\n"
-                + "{name} नाम  •  {mobile} मोबाइल  •  {village} जगह  •  {father} पिता का नाम  •  {start} शुरू की तारीख़\n"
-                + "{today} आज की तारीख़ और वार  •  {month} पहला/दूसरा/तीसरा/चौथा महीना\n"
-                + "{status} महीना कब पूरा होगा/हो चुका  •  {recharge} (चौथे महीने में रिचार्ज की सूचना)");
-        box.addView(hint);
-        final EditText et = new EditText(this);
-        et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        et.setMinLines(9);
-        et.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
-        final String original = Reminder.template(this);
-        et.setText(original);
-        box.addView(et);
-        TextView preview = new TextView(this);
-        preview.setText("👁 नमूना देखें");
-        preview.setTextSize(15);
-        preview.setPadding(0, 24, 0, 12);
-        preview.setOnClickListener(v -> showMessageSample(et.getText().toString()));
-        box.addView(preview);
-        box.addView(new OfferPhotoRow(this));          // सब मैसेज के साथ जाने वाली एक ऑफ़र फ़ोटो
-
-        // ---- वे काम जो पहले चिप पर थे ----
-        TextView fl = new TextView(this);
-        fl.setText("लिस्ट में दिखाएँ:");
-        fl.setTextSize(13);
-        fl.setPadding(0, dp(8), 0, dp(6));
-        box.addView(fl);
-        final String[] keys = {"ALL", "ODU", "IDU", "STB", "DUE"};
-        final String[] labels = {"ALL", "ODU LIST", "IDU LIST", "STB LIST", "⏰ MESSAGES"};
-        LinearLayout chips = new LinearLayout(this);
-        chips.setOrientation(LinearLayout.HORIZONTAL);
-        final AlertDialog[] dlgRef = new AlertDialog[1];
-        final boolean[] skipSave = {false};
-        final Runnable[] after = {null};
-        for (int i = 0; i < keys.length; i++) {
-            final String key = keys[i];
-            TextView chip = new TextView(this);
-            chip.setText(labels[i]);
-            chip.setGravity(Gravity.CENTER);
-            chip.setTextSize(12);
-            chip.setTypeface(null, android.graphics.Typeface.BOLD);
-            boolean sel = key.equals(listFilter);
-            chip.setTextColor(sel ? Color.WHITE : 0xFFB9B1FF);
-            chip.setBackground(sel ? rounded(0xFF6658F5, 0, 12) : rounded(0xFF242630, 0xFF414454, 12));
-            chip.setPadding(dp(12), 0, dp(12), 0);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(38));
-            if (i > 0) lp.leftMargin = dp(6);
-            chips.addView(chip, lp);
-            chip.setOnClickListener(v -> {
-                after[0] = () -> { listFilter = key; renderHome(); };
-                dlgRef[0].dismiss();
-            });
-        }
-        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
-        hs.setHorizontalScrollBarEnabled(false);
-        hs.addView(chips);
-        box.addView(hs);
-
-        TextView auto = new TextView(this);
-        auto.setText("⏰ ऑटो-सेंड (अभी भेजें, रोज़ का समय, अंतर)");
-        auto.setTextSize(15);
-        auto.setTextColor(0xFF8B7FFF);
-        auto.setPadding(0, dp(18), 0, dp(10));
-        auto.setOnClickListener(v -> {
-            after[0] = this::showAutoMenu;
-            dlgRef[0].dismiss();
-        });
-        box.addView(auto);
-
-        ScrollView sv = new ScrollView(this);
-        sv.addView(box);
-        AlertDialog dlg = new AlertDialog.Builder(this)
-                .setTitle("✏ Message")
-                .setView(sv)
-                .create();
-        dlgRef[0] = dlg;
-        dlg.setOnDismissListener(d -> {
-            if (!skipSave[0]) {
-                String t = et.getText().toString().trim();
-                if (!t.isEmpty() && !t.equals(original.trim())) {   // खाली मैसेज कभी सेव नहीं होता
-                    Reminder.saveTemplate(this, t);
-                    Toast.makeText(this, "मैसेज सेव हो गया ✅", Toast.LENGTH_SHORT).show();
-                }
-            }
-            if (after[0] != null) after[0].run();
-        });
-        dlg.show();
-    }
-
-    // लिखे हुए (बिना सेव किए) मैसेज का नमूना: असली कस्टमर पर, नहीं तो काल्पनिक पर
-    private void showMessageSample(String template) {
-        String stage = "1", name = "राजेश कुमार", mobile = "98765 43210", village = "मूनक", father = "", start;
-        java.util.Calendar c = java.util.Calendar.getInstance();
-        c.add(java.util.Calendar.MONTH, -1);
-        c.add(java.util.Calendar.DAY_OF_YEAR, 3);
-        start = Reminder.format(c.getTime());
-        for (CustomerItem it : homeCustomers) {
-            if (Reminder.parseDate(it.startDate) == null) continue;
-            String s = Reminder.stageDue(it.startDate, it.reminded, it.stages);
-            if (s != null) {
-                stage = s; name = it.name; mobile = it.mobile; village = it.location;
-                father = it.fatherName; start = it.startDate;
-                break;
-            }
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("नमूना")
-                .setMessage(Reminder.fill(template, stage, name, mobile, village, father, start))
-                .setPositiveButton("ठीक है", null)
-                .show();
-    }
-
-    // ⏰ MESSAGES चिप को देर तक दबाने पर
-    private void showAutoMenu() {
-        boolean on = AutoSendScheduler.isEnabled(this);
-        String time = String.format(Locale.US, "%d:%02d", AutoSendScheduler.hour(this), AutoSendScheduler.minute(this));
-        String[] items = {
-                "📨 अभी सभी को भेजें",
-                on ? "⏰ रोज़ " + time + " का ऑटो-सेंड: चालू (बंद करें)" : "⏰ रोज़ " + time + " का ऑटो-सेंड: बंद (चालू करें)",
-                "🕗 समय बदलें (" + time + ")",
-                "⚙ अंतर और अवधि (" + AutoSendScheduler.gapSeconds(this) + " सेकंड, "
-                        + AutoSendScheduler.limitMinutes(this) + " मिनट)",
-                "🔔 टेस्ट: 1 मिनट बाद अलार्म"};
-        new AlertDialog.Builder(this)
-                .setTitle("ऑटो-सेंड")
-                .setItems(items, (d, w) -> {
-                    if (w == 0) startAutoSend(false, false);
-                    else if (w == 1) toggleAutoSchedule();
-                    else if (w == 2) pickAutoTime();
-                    else if (w == 3) showAutoSettings();
-                    else testAutoAlarm();
-                })
-                .setNegativeButton("बंद करें", null)
-                .show();
-    }
-
-    private void toggleAutoSchedule() {
-        final boolean on = !AutoSendScheduler.isEnabled(this);
-        AutoSendScheduler.prefs(this).edit().putBoolean("enabled", on).apply();
-        AutoSendScheduler.schedule(this);
-        if (!on) {
-            Toast.makeText(this, "रोज़ का ऑटो-सेंड बंद", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        String time = String.format(Locale.US, "%d:%02d", AutoSendScheduler.hour(this), AutoSendScheduler.minute(this));
-        AlertDialog.Builder b = new AlertDialog.Builder(this)
-                .setTitle("रोज़ " + time + " का ऑटो-सेंड चालू")
-                .setMessage("तय समय पर अलार्म बजेगा और ऐप खुलकर पूछेगा \"मैसेज भेजें?\"। "
-                        + "\"हाँ\" दबाते ही मैसेज अपने-आप भेजना शुरू हो जाएगा, \"नहीं\" दबाने पर कुछ नहीं जाएगा "
-                        + "(नोटिफ़िकेशन में भी हाँ / नहीं के बटन होंगे)।\n\n"
-                        + "ज़रूरी बातें:\n"
-                        + "• फ़ोन में PIN / पैटर्न लॉक हो तो WhatsApp खुलते समय अनलॉक माँगेगा। बेहतर है कि उस समय फ़ोन अनलॉक या बिना लॉक का हो।\n"
-                        + "• ऐक्सेसिबिलिटी में \"Jio AirFiber\" चालू रहे और नोटिफ़िकेशन की अनुमति दी हो।\n"
-                        + "• फ़ोन बंद न हो और बैटरी सेवर ऐप को न रोके।");
-        if (Build.VERSION.SDK_INT >= 34) {
-            b.setNeutralButton("फ़ुल-स्क्रीन अनुमति", (d, w) -> {
-                try {
-                    startActivity(new Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT",
-                            Uri.parse("package:" + getPackageName())));
-                } catch (Exception e) {
-                    Toast.makeText(this, "सेटिंग नहीं खुल पाई", Toast.LENGTH_SHORT).show();
-                }
-            });
-        }
-        b.setPositiveButton("ठीक है", null).show();
-        if (!WhatsAppSendService.isEnabled(this)) showAccessibilityOffDialog();
-    }
-
-    private void pickAutoTime() {
-        new android.app.TimePickerDialog(this, (view, h, m) -> {
-            // समय चुनते ही ऑटो-सेंड अपने-आप चालू (पहले सिर्फ़ समय बदलता था, चालू नहीं होता था)
-            AutoSendScheduler.prefs(this).edit().putInt("hour", h).putInt("minute", m).putBoolean("enabled", true).apply();
-            AutoSendScheduler.schedule(this);
-            java.util.Calendar now = java.util.Calendar.getInstance();
-            java.util.Calendar at = java.util.Calendar.getInstance();
-            at.set(java.util.Calendar.HOUR_OF_DAY, h);
-            at.set(java.util.Calendar.MINUTE, m);
-            at.set(java.util.Calendar.SECOND, 0);
-            boolean today = at.after(now);
-            Toast.makeText(this, "रोज़ का ऑटो-सेंड चालू। अगला अलार्म: " + (today ? "आज " : "कल ")
-                    + String.format(Locale.US, "%d:%02d", h, m), Toast.LENGTH_LONG).show();
-        }, AutoSendScheduler.hour(this), AutoSendScheduler.minute(this), true).show();
-    }
-
-    // 1 मिनट बाद टेस्ट अलार्म: देखने के लिए कि सूचना आती है या नहीं
-    private void testAutoAlarm() {
-        if (!androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()) {
-            new AlertDialog.Builder(this)
-                    .setTitle("नोटिफ़िकेशन बंद हैं")
-                    .setMessage("इस ऐप के नोटिफ़िकेशन बंद हैं, इसलिए अलार्म की सूचना नहीं दिखेगी। उन्हें चालू करें।")
-                    .setPositiveButton("सेटिंग खोलें", (d, w) -> {
-                        Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
-                        i.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
-                        startActivity(i);
-                    })
-                    .setNegativeButton("Cancel", null)
-                    .show();
-            return;
-        }
-        AutoSendScheduler.testIn(this, 60);
-        Toast.makeText(this, "1 मिनट बाद अलार्म की सूचना आएगी। ऐप बंद करके और स्क्रीन बंद करके देखिए।", Toast.LENGTH_LONG).show();
-    }
-
-    private void showAutoSettings() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(50, 20, 50, 0);
-        final EditText gap = new EditText(this), mins = new EditText(this);
-        gap.setInputType(InputType.TYPE_CLASS_NUMBER);
-        mins.setInputType(InputType.TYPE_CLASS_NUMBER);
-        gap.setText(String.valueOf(AutoSendScheduler.gapSeconds(this)));
-        mins.setText(String.valueOf(AutoSendScheduler.limitMinutes(this)));
-        box.addView(waLabel("दो मैसेज के बीच कितने सेकंड (10 - 600):"));
-        box.addView(gap);
-        box.addView(waLabel("कितने मिनट तक भेजना है (0 = जब तक सब पूरे न हों):"));
-        box.addView(mins);
-        new AlertDialog.Builder(this)
-                .setTitle("अंतर और अवधि")
-                .setView(box)
-                .setPositiveButton("सेव", (d, w) -> {
-                    int g = 10, m = 30;
-                    try { g = Integer.parseInt(gap.getText().toString().trim()); } catch (Exception ignored) { }
-                    try { m = Integer.parseInt(mins.getText().toString().trim()); } catch (Exception ignored) { }
-                    g = Math.max(10, Math.min(600, g));
-                    m = Math.max(0, Math.min(600, m));
-                    AutoSendScheduler.prefs(this).edit().putInt("gap", g).putInt("minutes", m).apply();
-                    Toast.makeText(this, "सेव: " + g + " सेकंड, " + m + " मिनट", Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    // fromAlarm = true: तय समय पर अलार्म/नोटिफ़िकेशन से खुला (20 सेकंड रुककर अपने-आप शुरू)
-    private void startAutoSend(final boolean fromAlarm, final boolean autoYes) {
-        if (waActive) {
-            Toast.makeText(this, "ऑटो-सेंड पहले से चल रहा है", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        loadCustomers(homeCustomers);
-        final ArrayList<CustomerItem> q = new ArrayList<>();
-        final ArrayList<String> st = new ArrayList<>();
-        final java.util.LinkedHashMap<String, Integer> perStage = new java.util.LinkedHashMap<>();
-        for (String s : MSG_STAGES) perStage.put(s, 0);
-        for (CustomerItem c : homeCustomers) {
-            String s = Reminder.stageDue(c.startDate, c.reminded, c.stages);
-            if (s != null && Reminder.waNumber(c.mobile) != null) {
-                q.add(c);
-                st.add(s);
-                perStage.put(s, perStage.get(s) + 1);
-            }
-        }
-        StringBuilder split = new StringBuilder();
-        for (java.util.Map.Entry<String, Integer> e : perStage.entrySet()) {
-            if (e.getValue() > 0) split.append("• ").append(Reminder.stageShort(e.getKey())).append(": ").append(e.getValue()).append("\n");
-        }
-        if (q.isEmpty()) {
-            if (!fromAlarm) Toast.makeText(this, "भेजने के लिए कोई कस्टमर बाक़ी नहीं है", Toast.LENGTH_LONG).show();
-            return;
-        }
-        if (!WhatsAppSendService.isEnabled(this)) {
-            showAccessibilityOffDialog();
-            return;
-        }
-        final int gap = AutoSendScheduler.gapSeconds(this);
-        final int mins = AutoSendScheduler.limitMinutes(this);
-        if (fromAlarm && autoYes) {
-            beginQueue(q, st, gap, mins, 0);
-            return;
-        }
-        if (fromAlarm) {                              // अलार्म बजा: पूछो, हाँ तो भेजो, नहीं तो कुछ नहीं
-            new AlertDialog.Builder(this)
-                    .setTitle("मैसेज भेजें?")
-                    .setMessage(q.size() + " कस्टमर को आज मैसेज जाना है:\n\n" + split)
-                    .setCancelable(false)
-                    .setPositiveButton("हाँ, भेजें", (d, w) -> beginQueue(q, st, gap, mins, 0))
-                    .setNegativeButton("नहीं", null)
-                    .show();
-            return;
-        }
-        showSendConfirmCard(q.size(), perStage, gap, mins, () -> beginQueue(q, st, gap, mins, 0));
-    }
-
-    // ---------- रंगीन कार्ड वाले दो डायलॉग ----------
-    private void showSendConfirmCard(int count, java.util.LinkedHashMap<String, Integer> perStage,
-                                     int gap, int mins, final Runnable onStart) {
-        LinearLayout[] sh = FancyUi.shell(this, true, 0xFF181A30, 28);
-        LinearLayout body = sh[1];
-        final Dialog[] ref = new Dialog[1];
-
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(FancyUi.iconRing(this, "💬", 62, false));
-        TextView title = FancyUi.text(this, count + " कस्टमर को मैसेज भेजें?", 21, Color.WHITE, true);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
-        tl.leftMargin = dp(14);
-        tl.rightMargin = dp(8);
-        head.addView(title, tl);
-        TextView gear = FancyUi.circleButton(this, "⚙", 46);
-        gear.setOnClickListener(v -> { if (ref[0] != null) ref[0].dismiss(); showAutoSettings(); });
-        head.addView(gear);
-        body.addView(head);
-
-        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
-        hs.setHorizontalScrollBarEnabled(false);
-        LinearLayout chips = new LinearLayout(this);
-        chips.setOrientation(LinearLayout.HORIZONTAL);
-        for (java.util.Map.Entry<String, Integer> e : perStage.entrySet()) {
-            if (e.getValue() <= 0) continue;
-            TextView c = FancyUi.chip(this, "● " + Reminder.stageShort(e.getKey()) + ": " + e.getValue(),
-                    FancyUi.CYAN_AMBER, 0xFF101117, 15);
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
-            cl.rightMargin = dp(8);
-            chips.addView(c, cl);
-        }
-        hs.addView(chips);
-        body.addView(hs, FancyUi.lp(this, 14));
-
-        body.addView(FancyUi.banner(this, "⏱", "हर मैसेज के बीच " + gap + " सेकंड, ज़्यादा से ज़्यादा "
-                + (mins == 0 ? "जब तक सब पूरे हों" : mins + " मिनट") + " (बदलने के लिए ⚙ अंतर और अवधि)।",
-                0x33B45309, 0xAAD97706), FancyUi.lp(this, 14));
-        body.addView(FancyUi.banner(this, "📱", "चलते समय स्क्रीन चालू रखें और फ़ोन न छुएँ।",
-                0x336D5BD0, 0xAA6D5BD0), FancyUi.lp(this, 10));
-        body.addView(FancyUi.banner(this, "ℹ️", "जिसका नंबर WhatsApp पर नहीं होगा, उसे छोड़ दिया जाएगा।",
-                0x333B82F6, 0xAA3B82F6), FancyUi.lp(this, 10));
-        body.addView(FancyUi.banner(this, "⚠️", "ध्यान: WhatsApp ऑटोमैटिक बल्क मैसेज पसंद नहीं करता, नंबर पर रोक लग सकती है।",
-                0x44B45309, 0xFFF59E0B), FancyUi.lp(this, 10));
-
-        LinearLayout btns = new LinearLayout(this);
-        btns.setOrientation(LinearLayout.HORIZONTAL);
-        TextView cancel = FancyUi.button(this, "⊗  CANCEL", 0xFF2A2F4D, 0xFF1F2340, 0xFFEF4444);
-        cancel.setTextColor(0xFFFF6B7A);
-        TextView start = FancyUi.button(this, "▷  शुरू करें", 0xFF22C55E, 0xFF16A34A, 0x66FFFFFF);
-        LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, -2, 1f);
-        LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(0, -2, 1f);
-        b2.leftMargin = dp(12);
-        btns.addView(cancel, b1);
-        btns.addView(start, b2);
-        body.addView(btns, FancyUi.lp(this, 20));
-
-        ref[0] = FancyUi.show(this, sh[0], true);
-        cancel.setOnClickListener(v -> ref[0].dismiss());
-        start.setOnClickListener(v -> { ref[0].dismiss(); onStart.run(); });
-    }
-
-    private void showDuplicateCard(String duplicates, final Runnable onSave, final Runnable onSkip) {
-        LinearLayout[] sh = FancyUi.shell(this, true, 0xFF181A30, 28);
-        LinearLayout body = sh[1];
-        final Dialog[] ref = new Dialog[1];
-
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView shield = new TextView(this);
-        shield.setText("🛡️");
-        shield.setTextSize(30);
-        head.addView(shield);
-        TextView title = FancyUi.text(this, "Duplicate found", 26, Color.WHITE, true);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
-        tl.leftMargin = dp(12);
-        head.addView(title, tl);
-        head.addView(FancyUi.circleButton(this, "!", 46));
-        body.addView(head);
-
-        for (String line : duplicates.split("\n")) {
-            String t = line.trim();
-            if (t.isEmpty()) continue;
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            TextView ic = new TextView(this);
-            ic.setText("⚠️");
-            ic.setTextSize(20);
-            row.addView(ic, new LinearLayout.LayoutParams(dp(34), -2));
-            TextView tv = FancyUi.text(this, t, 17, Color.WHITE, false);
-            row.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
-            body.addView(row, FancyUi.lp(this, 12));
-        }
-
-        LinearLayout q = new LinearLayout(this);
-        q.setOrientation(LinearLayout.HORIZONTAL);
-        q.setGravity(Gravity.CENTER_VERTICAL);
-        TextView qi = FancyUi.text(this, "❓", 18, Color.WHITE, false);
-        q.addView(qi);
-        TextView qt = FancyUi.text(this, "फिर भी सेव करें?", 22, 0xFFFBBF24, true);
-        LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams(-2, -2);
-        ql.leftMargin = dp(10);
-        q.addView(qt, ql);
-        body.addView(q, FancyUi.lp(this, 22));
-
-        LinearLayout btns = new LinearLayout(this);
-        btns.setOrientation(LinearLayout.HORIZONTAL);
-        TextView back = FancyUi.button(this, "↩ वापस जाएँ", 0xFF0EA5E9, 0xFF1D4ED8, 0x88FFFFFF);
-        TextView skip = FancyUi.button(this, "✕ छोड़ दें", 0xFFF59E0B, 0xFFC2410C, 0x88FFFFFF);
-        TextView yes = FancyUi.button(this, "✔ हाँ, सेव करें", 0xFF22C55E, 0xFF15803D, 0x88FFFFFF);
-        back.setTextSize(13.5f); skip.setTextSize(13.5f); yes.setTextSize(13.5f);
-        for (TextView b : new TextView[]{back, skip, yes}) b.setPadding(dp(4), dp(13), dp(4), dp(13));
-        LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, -2, 1f);
-        LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(0, -2, 1f);
-        LinearLayout.LayoutParams l3 = new LinearLayout.LayoutParams(0, -2, 1.1f);
-        l2.leftMargin = dp(8);
-        l3.leftMargin = dp(8);
-        btns.addView(back, l1);
-        btns.addView(skip, l2);
-        btns.addView(yes, l3);
-        body.addView(btns, FancyUi.lp(this, 18));
-
-        ref[0] = FancyUi.show(this, sh[0], true);
-        back.setOnClickListener(v -> ref[0].dismiss());
-        skip.setOnClickListener(v -> { ref[0].dismiss(); onSkip.run(); });
-        yes.setOnClickListener(v -> { ref[0].dismiss(); onSave.run(); });
-    }
-
-    private void beginQueue(ArrayList<CustomerItem> q, ArrayList<String> st, int gap, int mins, int preDelaySec) {
-        waQueue = q;
-        waStageList = st;
-        waIndex = 0;
-        waActive = true;
-        waOpened = false;
-        waGapSec = gap;
-        long now = System.currentTimeMillis();
-        waEndMs = mins > 0 ? now + preDelaySec * 1000L + mins * 60000L : 0;
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (preDelaySec > 0) {
-            waCountdownTo("ऑटो-सेंड शुरू होने वाला है", q.size() + " कस्टमर", now + preDelaySec * 1000L, this::waOpenNext);
-        } else {
-            waOpenNext();
-        }
-    }
-
-    private boolean waOpenWhatsApp(CustomerItem c, String stage) {
-        String num = Reminder.waNumber(c.mobile);
-        if (num == null) return false;
-        Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate)));
-        WhatsAppSendService.arm(c.id, stage, num);
-        for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
-            try {
-                Intent i = new Intent(Intent.ACTION_VIEW, u);
-                i.setPackage(pkg);
-                startActivity(i);
-                return true;
-            } catch (Exception ignored) { }
-        }
-        WhatsAppSendService.disarm();
-        return false;
-    }
-
-    private void waOpenNext() {
-        if (!waActive) return;
+    // manual mode: ask before opening the next chat
+    void showNext() {
         if (waIndex >= waQueue.size()) {
-            waFinish("सभी मैसेज पूरे ✅");
+            finishQueue();
+            Toast.makeText(this, "All messages done ✅", Toast.LENGTH_LONG).show();
             return;
         }
-        CustomerItem c = waQueue.get(waIndex++);
-        waOpened = true;                              // onResume में लौटने पर नतीजा देखेंगे
-        if (!waOpenWhatsApp(c, waStageList.get(waIndex - 1))) {                     // WhatsApp खुला ही नहीं: onResume नहीं आएगा, यहीं रोको
-            waOpened = false;
-            waFinish("WhatsApp नहीं खुला — भेजना रोक दिया");
-        }
+        Customer c = waQueue.get(waIndex);
+        new AlertDialog.Builder(this)
+                .setTitle("Next: " + (waIndex + 1) + " of " + waQueue.size())
+                .setMessage(c.name + "\n" + c.mobile)
+                .setCancelable(false)
+                .setPositiveButton("Open WhatsApp", (d, w) -> openQueued())
+                .setNeutralButton("Skip", (d, w) -> { waIndex++; showNext(); })
+                .setNegativeButton("Stop", (d, w) -> finishQueue())
+                .show();
     }
 
-    // WhatsApp से ऐप पर लौटने के बाद
-    private void waAfterSend() {
-        CustomerItem c = waQueue.get(waIndex - 1);
+    // auto mode: back in the app after a send attempt
+    void autoNext() {
+        Customer c = waQueue.get(waIndex - 1);
         int r = WhatsAppSendService.result;
-        if (r == 3) {
-            Toast.makeText(this, c.name + ": नंबर WhatsApp पर नहीं है, छोड़ दिया", Toast.LENGTH_SHORT).show();
-        } else if (r != 1) {
-            Toast.makeText(this, c.name + ": भेजें बटन नहीं मिला, छोड़ दिया", Toast.LENGTH_SHORT).show();
+        if (r == 1) {                                    // भेजें दब गया: याद रखो कि इसे भेज दिया
+            markSent(c);
+        } else if (r == 3) {                             // नंबर WhatsApp पर नहीं है: Cancel दब चुका, इसे याद रखो और आगे बढ़ो
+            c.waSent = "Not on WhatsApp";
+            saveData();
+            applyFilter();
+            Toast.makeText(this, c.name + ": not on WhatsApp, skipped", Toast.LENGTH_SHORT).show();
+        } else {                                         // Send नहीं मिला: रुके बिना अगला (इसे अगली बार फिर मौका मिलेगा)
+            Toast.makeText(this, c.name + ": Send not found, skipped", Toast.LENGTH_SHORT).show();
         }
-        if (refreshList != null) refreshList.run();
-        waNextCountdown();
+        showCountdown();
     }
 
-    private void waNextCountdown() {
+    void showCountdown() {
         if (waIndex >= waQueue.size()) {
-            waFinish("सभी मैसेज पूरे ✅");
+            finishQueue();
+            Toast.makeText(this, "All messages done ✅", Toast.LENGTH_LONG).show();
             return;
         }
+        final Customer next = waQueue.get(waIndex);
         long now = System.currentTimeMillis();
-        long gap = waGapSec * 1000L;
-        if (waEndMs > 0 && now + gap > waEndMs) {     // तय समय पूरा: बाक़ी अगली बार वहीं से
+        long gap = waDelay() * 1000L;
+        if (waEndMs > 0 && now + gap > waEndMs) {                // तय समय पूरा: बाक़ी अगली बार वहीं से
             int rest = waQueue.size() - waIndex;
-            waFinish("समय पूरा। " + rest + " कस्टमर बाक़ी हैं, अगली बार वहीं से शुरू होंगे");
+            finishQueue();
+            new AlertDialog.Builder(this)
+                    .setTitle("Time is up")
+                    .setMessage(rest + " customers are still pending. Press Send all again later - it continues from the next one.")
+                    .setPositiveButton("OK", null).show();
             return;
         }
-        waCountdownTo("पूरे " + waIndex + " / " + waQueue.size(), "अगला: " + waQueue.get(waIndex).name,
-                now + gap, this::waOpenNext);
+        countdown("Done " + waIndex + " of " + waQueue.size(), "Next: " + next.name, now + gap, this::openQueued);
     }
 
-    private void waCountdownTo(String title, final String what, final long targetMs, final Runnable then) {
-        if (waDialog != null && waDialog.isShowing()) waDialog.dismiss();
+    // target समय तक गिनती दिखाओ, फिर काम चलाओ (Stop दबाने पर कतार बंद)
+    void countdown(String title, final String what, final long targetMs, final Runnable then) {
         final AlertDialog d = new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setMessage(" ")
                 .setCancelable(false)
-                .setNegativeButton("रोकें", (x, w) -> waFinish("ऑटो-सेंड रोक दिया गया"))
+                .setNegativeButton("Stop", (x, w) -> finishQueue())
                 .create();
-        waDialog = d;
         d.show();
-        waHandler.post(new Runnable() {
+        uiHandler.post(new Runnable() {
             @Override public void run() {
                 long left = targetMs - System.currentTimeMillis();
                 if (left <= 0) {
@@ -2335,196 +2125,471 @@ public class JioActivity extends Activity {
                     then.run();
                     return;
                 }
-                d.setMessage(what + "\n" + waFmt((left + 999) / 1000) + " में\nस्क्रीन चालू रखें।");
-                waHandler.postDelayed(this, 1000);
+                d.setMessage(what + " in " + fmt((left + 999) / 1000) + "\nKeep the screen on.");
+                uiHandler.postDelayed(this, 1000);
             }
         });
     }
 
-    private void waFinish(String msg) {
-        waActive = false;
-        waOpened = false;
-        waEndMs = 0;
-        waHandler.removeCallbacksAndMessages(null);
-        if (waDialog != null && waDialog.isShowing()) waDialog.dismiss();
-        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        WhatsAppSendService.disarm();
-        Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
-        if (refreshList != null) refreshList.run();
-    }
+    void editMessage() {
+        final EditText et = new EditText(this);
+        et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        et.setMinLines(8);
+        et.setGravity(Gravity.TOP);
+        et.setText(template());
+        et.setSelection(et.getText().length());
 
-    private void confirmDelete(CustomerItem customer, Runnable onDeleted) {
-        String label = customer.name.isEmpty() ? "this customer" : customer.name;
-        new AlertDialog.Builder(this)
-                .setTitle("Delete customer?")
-                .setMessage("\"" + label + "\" will be permanently deleted. "
-                        + "This cannot be undone.")
-                .setPositiveButton("Delete", (d, w) -> {
-                    if (dbHelper.deleteCustomer(customer.id) > 0) {
-                        if (editingCustomerId == customer.id) {
-                            leaveEditMode();
-                        }
-                        Toast.makeText(this, "Customer deleted", Toast.LENGTH_SHORT).show();
-                        onDeleted.run();
-                    } else {
-                        Toast.makeText(this, "Could not delete customer",
-                                Toast.LENGTH_LONG).show();
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dpx(16), dpx(8), dpx(16), 0);
+        TextView hint = new TextView(this);
+        hint.setTextSize(13);
+        hint.setText("Write or change the message below - it saves automatically when you go Back. "
+                + "Tap a button to insert a field where the cursor is. A line whose field is empty for a customer is skipped.");
+        box.addView(hint);
 
-    private void loadCustomer(long id) {
-        try (Cursor cursor = dbHelper.getCustomer(id)) {
-            if (cursor == null || !cursor.moveToFirst()) {
-                Toast.makeText(this, "Customer not found", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            editingCustomerId = id;
-            etCustomerName.setText(cursor.getString(1));
-            etFatherName.setText(cursor.getString(8));
-            etMobileNumber.setText(cursor.getString(2));
-            etLocation.setText(cursor.getString(3));
-            etAddress.setText(cursor.getString(4));
-            etOduSerial.setText(cursor.getString(5));
-            etIduSerial.setText(cursor.getString(6));
-            etStbSerial.setText(cursor.getString(7));
-            etStartDate.setText(cursor.getString(9));
-            pendingNewPhoto = null;
-            showPhotoPreview(cursor.getString(11));
-            formLat = cursor.getString(13) == null ? "" : cursor.getString(13);
-            formLng = cursor.getString(14) == null ? "" : cursor.getString(14);
+        String[][] fields = {{"Name", "{NAME}"}, {"Father", "{FATHER}"}, {"Village", "{VILLAGE}"},
+                {"Address", "{NEAR}"}, {"Mobile", "{MOBILE}"}, {"Work Order", "{WO}"},
+                {"All devices", "{DEVICES}"}, {"IDU", "{IDU}"}, {"STB", "{STB}"}, {"ODU", "{ODU}"}, {"C6", "{C6}"}};
+        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
+        LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        for (final String[] f : fields) {
+            TextView t = new TextView(this);
+            t.setText("+ " + f[0]);
+            t.setTextSize(13);
+            t.setTextColor(Color.WHITE);
+            t.setBackground(roundBg(0xFF6B5CE7, dpx(14)));
+            t.setPadding(dpx(12), dpx(7), dpx(12), dpx(7));
+            t.setOnClickListener(v -> {
+                int p = Math.max(0, et.getSelectionStart());
+                et.getText().insert(p, f[1]);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = dpx(6);
+            chips.addView(t, lp);
         }
-        updateMapIcon();
-        refreshDeviceRows();
+        hs.addView(chips);
+        box.addView(hs, shLp(-1, -2, 0, dpx(10), 0, dpx(6)));
+        box.addView(et, new LinearLayout.LayoutParams(-1, -2));
 
-        showForm("Edit Customer");
-        etCustomerName.requestFocus();
+        TextView prev = new TextView(this);
+        prev.setText("👁 Preview with a real customer");
+        prev.setTextSize(14);
+        prev.setTextColor(0xFF6B5CE7);
+        prev.setPadding(0, dpx(12), 0, dpx(6));
+        prev.setOnClickListener(v -> {
+            Customer sample = null;
+            for (Customer c : all) if (!c.father.isEmpty() || !devicesOf(c).isEmpty()) { sample = c; break; }
+            if (sample == null) { sample = new Customer(); sample.name = "Sample Customer"; sample.mobile = "9999999999"; }
+            new AlertDialog.Builder(this).setTitle("Preview")
+                    .setMessage(fillTemplate(et.getText().toString(), sample))
+                    .setPositiveButton("OK", null).show();
+        });
+        box.addView(prev);
+        box.addView(new OfferPhotoRow(this));          // all messages: one offer photo goes after the text
+
+        // वेबसाइट का लिंक: हर मैसेज के साथ आख़िर में अपने-आप जुड़कर जाएगा
+        TextView linkTitle = new TextView(this);
+        linkTitle.setText("🔗  वेबसाइट का लिंक (हर मैसेज के साथ)");
+        linkTitle.setTextSize(15);
+        linkTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        linkTitle.setPadding(0, dpx(14), 0, dpx(4));
+        box.addView(linkTitle);
+        final EditText etLink = new EditText(this);
+        etLink.setHint("https://... (ख़ाली छोड़ें तो लिंक नहीं जाएगा)");
+        etLink.setSingleLine(true);
+        etLink.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        etLink.setText(websiteLink());
+        box.addView(etLink, new LinearLayout.LayoutParams(-1, -2));
+
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        AlertDialog dlg = new AlertDialog.Builder(this)
+                .setTitle("✏ Message")
+                .setView(sv)
+                .create();
+        // koi Save/Reset button nahi: Back dabane ya bahar tap karne par message apne-aap save ho jata hai
+        dlg.setOnDismissListener(d -> {
+            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("wa_link", etLink.getText().toString().trim()).apply();
+            String t = et.getText().toString();
+            if (t.trim().isEmpty()) return;          // khali message kabhi save nahi hota
+            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("wa_msg3", t).apply();
+        });
+        dlg.show();
     }
 
-    private void clearForm() {
-        editingCustomerId = -1;
-        pendingNewPhoto = null;
-        etCustomerName.setText("");
-        etFatherName.setText("");
-        etMobileNumber.setText("");
-        etLocation.setText("");
-        etAddress.setText("");
-        etOduSerial.setText("");
-        etIduSerial.setText("");
-        etStbSerial.setText("");
-        etStartDate.setText(Reminder.today());
-        etStartDate.setError(null);
-        etCustomerName.setError(null);
-        formLat = "";
-        formLng = "";
-        updateMapIcon();
-        refreshDeviceRows();
-        showPhotoPreview(null);
+    // ---------- Call ----------
+    Customer pendingCallCustomer = null;
+    long pendingCallTime = 0;
+    boolean callStarted = false;
+    final java.util.HashMap<String, String> devIdx = new java.util.HashMap<>();   // RSN -> "IDU 85" (All Devices में मौजूद)
+
+    static int toInt(String t) {
+        try { return Integer.parseInt(t.trim()); } catch (Exception e) { return 0; }
     }
 
-    private void leaveEditMode() {
-        clearForm();
-        if (editOnlyMode) {                           // Hub से सिर्फ़ कस्टमर देखने / बदलने आए थे
-            editOnlyMode = false;
-            finish();
+    void rebuildDevIndex() {
+        devIdx.clear();
+        try {
+            DeviceStore ds = new DeviceStore(this);
+            for (String t : new String[]{"IDU", "STB", "ODU"}) {
+                java.util.List<String> l = ds.list(t);
+                for (int i = 0; i < l.size(); i++) if (!l.get(i).isEmpty()) devIdx.put(l.get(i), t + " " + (i + 1));
+            }
+        } catch (Exception ignored) { }
+    }
+
+    // इस कस्टमर के कौन-से डिवाइस हमारे All Devices में मौजूद हैं (काउंटिंग नंबर के साथ)
+    String haveText(Customer c) {
+        StringBuilder sb = new StringBuilder();
+        for (String raw : new String[]{c.rsn, c.stb, c.odu}) {
+            if (raw == null) continue;
+            for (String part : raw.trim().split("[\\s,;]+")) {
+                String hit = devIdx.get(UnifiedSearch.norm(part));
+                if (hit != null) { if (sb.length() > 0) sb.append(" · "); sb.append(hit); }
+            }
+        }
+        return sb.length() == 0 ? "" : "Have: " + sb;
+    }
+
+    void callCustomer(Customer c) {
+        pendingCallCustomer = c;
+        pendingCallTime = System.currentTimeMillis();
+        callStarted = false;
+        callNumber(c.mobile);
+    }
+
+    // कॉल से लौटकर: कॉल-लॉग देखो। 0 सेकंड = घंटी बजी / मिस कॉल मारकर काट दी, उससे ज़्यादा = बात हुई
+    void finishPendingCall() {
+        if (pendingCallCustomer == null || !callStarted) return;
+        final Customer c = pendingCallCustomer;
+        final long since = pendingCallTime;
+        pendingCallCustomer = null;
+        callStarted = false;
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            int dur = -1;
+            if (checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED) {
+                String last10 = c.mobile.replaceAll("\\D", "");
+                if (last10.length() > 10) last10 = last10.substring(last10.length() - 10);
+                try (android.database.Cursor cur = getContentResolver().query(android.provider.CallLog.Calls.CONTENT_URI,
+                        new String[]{android.provider.CallLog.Calls.NUMBER, android.provider.CallLog.Calls.TYPE,
+                                android.provider.CallLog.Calls.DURATION},
+                        android.provider.CallLog.Calls.DATE + ">=?", new String[]{String.valueOf(since - 3000)},
+                        android.provider.CallLog.Calls.DATE + " DESC")) {
+                    while (cur != null && cur.moveToNext()) {
+                        String num = cur.getString(0) == null ? "" : cur.getString(0).replaceAll("\\D", "");
+                        if (cur.getInt(1) == android.provider.CallLog.Calls.OUTGOING_TYPE && num.endsWith(last10)) {
+                            dur = cur.getInt(2);
+                            break;
+                        }
+                    }
+                } catch (Exception ignored) { }
+            }
+            c.calls++;
+            if (dur > 0) c.callOk++;
+            saveData();
+            applyFilter();
+            Toast.makeText(this, dur > 0 ? "Call connected (" + dur + " sec) - call #" + c.calls
+                    : dur == 0 ? "Not connected (rang / missed call) - call #" + c.calls
+                    : "Call counted - call #" + c.calls, Toast.LENGTH_SHORT).show();
+        }, 900);
+    }
+
+    void callNumber(String raw) {
+        String digits = raw.replaceAll("\\D", "");
+        if (digits.length() > 10) digits = digits.substring(digits.length() - 10);
+        if (digits.length() != 10) {
+            Toast.makeText(this, "Invalid mobile number", Toast.LENGTH_SHORT).show();
             return;
         }
-        showHome();
+        pendingNumber = digits;
+        // पहली बार कॉल-लॉग पढ़ने की अनुमति भी माँगो (कॉल जुड़ी या नहीं, यह पहचानने के लिए)
+        boolean wantLog = checkSelfPermission(Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED
+                && !getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("asked_calllog", false);
+        if (wantLog) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("asked_calllog", true).apply();
+            requestPermissions(new String[]{Manifest.permission.CALL_PHONE, Manifest.permission.READ_CALL_LOG}, REQ_CALL);
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
+            callStarted = true;
+            startActivity(new Intent(Intent.ACTION_CALL, Uri.parse("tel:+91" + digits)));
+        } else {
+            requestPermissions(new String[]{Manifest.permission.CALL_PHONE}, REQ_CALL);
+        }
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_PHOTO_CAPTURE) {
-            if (resultCode == RESULT_OK && pendingPhotoCaptureFile != null && pendingPhotoCaptureFile.exists()) {
-                savePhotoForCustomer(pendingPhotoCustomerId, pendingPhotoCaptureFile);
-            } else if (pendingPhotoCaptureFile != null) {
-                pendingPhotoCaptureFile.delete();
-            }
-            pendingPhotoCaptureFile = null;
-            pendingPhotoCustomerId = -1;
-            return;
-        }
-        if (requestCode == REQ_GALLERY_PICK) {
-            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
-                savePhotoFromGallery(pendingPhotoCustomerId, data.getData());
-            }
-            pendingPhotoCustomerId = -1;
-            return;
-        }
-        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
-        if (requestCode == REQUEST_CREATE_BACKUP) {
-            writeBackup(data.getData());
-        } else if (requestCode == REQUEST_OPEN_BACKUP) {
-            readBackup(data.getData());
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (code == REQ_CALL && pendingNumber != null) {
+            boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
+            callStarted = true;
+            startActivity(new Intent(ok ? Intent.ACTION_CALL : Intent.ACTION_DIAL,
+                    Uri.parse("tel:+91" + pendingNumber)));
+            pendingNumber = null;
         }
     }
 
-    private void writeCsvTo(OutputStream output) throws IOException {
-        try (Cursor cursor = dbHelper.getAllCustomers();
-             OutputStreamWriter writer = new OutputStreamWriter(output, StandardCharsets.UTF_8)) {
-            writer.write("\uFEFF");
-            writer.write("ID,Customer Name,Father Name,Mobile Number,Location,Address,ODU Serial Number,IDU Serial Number,STB Serial Number,Connection Date,Message Sent Date\r\n");
-            while (cursor.moveToNext()) {
-                // cursor order: id, name, mobile, location, address, odu, idu, stb, father
-                int[] order = {0, 1, 8, 2, 3, 4, 5, 6, 7, 9, 10};
-                for (int k = 0; k < order.length; k++) {
-                    if (k > 0) {
-                        writer.write(",");
-                    }
-                    writer.write(csv(cursor.getString(order[k])));
+    // ---------- List adapter ----------
+    // बाएँ कॉलम में लिखने लायक़ चौड़ाई (स्क्रीन - किनारे - कार्ड की पैडिंग - पट्टी - दाएँ बटन)
+    float leftColumnPx() {
+        return getResources().getDisplayMetrics().widthPixels - dpx(20 + 24 + 14 + 78 + 8 + 8);
+    }
+
+    // टेक्स्ट को दी हुई चौड़ाई में एक लाइन में बैठाने के लिए अक्षर का साइज (max से min तक घटाकर) तय करता है
+    void fitText(TextView tv, CharSequence t, float availPx, float maxSp, float minSp) {
+        android.text.TextPaint p = new android.text.TextPaint(tv.getPaint());
+        float sd = getResources().getDisplayMetrics().scaledDensity;
+        float sp = maxSp;
+        while (sp > minSp) {
+            p.setTextSize(sp * sd);
+            if (p.measureText(t.toString()) <= availPx) break;
+            sp -= 0.5f;
+        }
+        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp);
+    }
+
+    // RSN डिब्बे की एक पंक्ति: बिंदु + "IDU RSN" बाईं तरफ़, पूरा नंबर दाईं तरफ़ (जगह कम हो तो अक्षर अपने-आप छोटे), Done हो तो ✔
+    void addRsnCell(LinearLayout box, String label, String value, int dot, boolean done) {
+        if (box.getChildCount() > 0) {
+            View line = new View(this);
+            line.setBackgroundColor(0xFF3A3D5C);
+            box.addView(line, new LinearLayout.LayoutParams(-1, dpx(1)));
+        }
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dpx(7), 0, dpx(7));
+
+        TextView h = new TextView(this);
+        h.setText("●  " + label);
+        h.setTextSize(10);
+        h.setTextColor(0xFFB4B6CC);
+        h.setSingleLine(true);
+        SpannableString sp = new SpannableString("●  " + label);
+        sp.setSpan(new ForegroundColorSpan(dot), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        h.setText(sp);
+        row.addView(h, new LinearLayout.LayoutParams(-2, -2));
+
+        TextView n = new TextView(this);
+        n.setText(value);
+        n.setTypeface(null, android.graphics.Typeface.BOLD);
+        n.setTextColor(Color.WHITE);
+        n.setSingleLine(true);
+        n.setGravity(android.view.Gravity.RIGHT | android.view.Gravity.CENTER_VERTICAL);
+        // पूरा नंबर दिखे: जगह के हिसाब से अक्षर का साइज नापकर छोटा करो
+        float labelPx = new android.text.TextPaint(h.getPaint()).measureText("●  " + label) * 1.0f;
+        float avail = leftColumnPx() - dpx(20) - labelPx - dpx(done ? 24 : 12) - dpx(8);
+        fitText(n, value, avail, 14, 8);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, -2, 1f);
+        np.leftMargin = dpx(8);
+        row.addView(n, np);
+
+        if (done) {
+            TextView ck = new TextView(this);
+            ck.setText("✔");
+            ck.setTextSize(13);
+            ck.setTextColor(0xFF2ECC71);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
+            cp.leftMargin = dpx(4);
+            row.addView(ck, cp);
+        }
+        box.addView(row, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    class Adapter extends BaseAdapter {
+        public int getCount() { return shown.size(); }
+        public Object getItem(int i) { return shown.get(i); }
+        public long getItemId(int i) { return i; }
+        public View getView(int i, View v, ViewGroup parent) {
+            if (v == null) v = LayoutInflater.from(RedDataActivity.this).inflate(R.layout.rd_item_customer, parent, false);
+            final Customer c = shown.get(i);
+            final boolean done = c.isDone(), pending = c.isPending();
+            int sc = c.statusColor();
+            int accent = sc != 0 ? sc : 0xFF3A3D5C;
+            int accent2 = pending ? 0xFF60A5FA : accent;           // Pending की पट्टी नीली (Blue)
+
+            // ---- कार्ड: गहरा नीला, किनारी स्टेटस के रंग की ----
+            GradientDrawable gd = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{0xFF1B1C30, 0xFF15162A});
+            gd.setCornerRadius(dpx(24));
+            gd.setStroke(dpx(2), (accent & 0x00FFFFFF) | 0x99000000);
+            v.findViewById(R.id.card).setBackground(gd);
+
+            // ---- बाईं रंगीन पट्टी ----
+            GradientDrawable sg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{accent, accent2});
+            sg.setCornerRadius(dpx(3));
+            v.findViewById(R.id.statusStrip).setBackground(sg);
+
+            // ---- WO: नंबर की गोली (स्टेटस के रंग की) ----
+            TextView wo = v.findViewById(R.id.tvSub2);
+            wo.setText("WO: " + c.id);
+            wo.setTextColor(accent);
+            wo.setBackground(roundBg((accent & 0x00FFFFFF) | 0x33000000, dpx(16)));
+            wo.setVisibility(c.id.isEmpty() ? View.GONE : View.VISIBLE);
+
+            // ---- ऊपर दाएँ: ✓ WO Done / ⏱ WO Pending (बाक़ी स्टेटस का अपना नाम) ----
+            TextView stt = v.findViewById(R.id.tvStatus);
+            String stText;
+            int stColor;
+            if (done) { stText = "WO Done"; stColor = 0xFF2ECC71; }
+            else if (pending) { stText = "WO Pending"; stColor = 0xFF3B82F6; }
+            else { stText = c.status.trim(); stColor = accent; }
+            stt.setText(stText.isEmpty() ? "" : "💬  " + stText);
+            stt.setTextColor(stColor);
+            GradientDrawable pg = roundBg((stColor & 0x00FFFFFF) | 0x1A000000, dpx(16));
+            pg.setStroke(dpx(2), stColor);
+            stt.setBackground(pg);
+            stt.setVisibility(stText.isEmpty() ? View.GONE : View.VISIBLE);
+
+            // ---- नाम, पिता, गाँव + मोबाइल ----
+            float leftPx = leftColumnPx();
+            TextView tnm = v.findViewById(R.id.tvName);
+            tnm.setText(c.name);
+            fitText(tnm, c.name, leftPx, 20, 12);                   // नाम एक ही लाइन में, लंबा हो तो अक्षर छोटे
+            TextView tf = v.findViewById(R.id.tvFather);
+            tf.setText("👤 " + c.father);
+            tf.setVisibility(c.father.isEmpty() ? View.GONE : View.VISIBLE);
+            TextView tloc = v.findViewById(R.id.tvSub1);
+            String locTxt = "📍 " + c.village + "   📱 " + c.mobile;
+            tloc.setText(locTxt);
+            fitText(tloc, locTxt, leftPx, 13, 9);
+
+            String tk = c.kind();
+
+            // ---- RSN का डिब्बा: IDU RSN | STB RSN | ODU RSN (जो हैं सिर्फ़ वही; Done हो तो ✓) ----
+            LinearLayout box = v.findViewById(R.id.rsnBox);
+            box.removeAllViews();
+            String vIdu = c.hasIdu() ? c.rsn : "";
+            String vStb = c.hasStb() ? (tk.equals("STB") ? c.rsn : c.stb) : "";
+            String vOdu = c.hasOdu() ? ((tk.equals("ODU") || tk.equals("C6")) ? c.rsn : c.odu) : "";
+            if (!vIdu.isEmpty()) addRsnCell(box, "IDU RSN", vIdu, 0xFFFFA726, c.retIdu());
+            if (!vStb.isEmpty()) addRsnCell(box, "STB RSN", vStb, 0xFFA78BFA, c.retStb());
+            if (!vOdu.isEmpty()) addRsnCell(box, (tk.equals("C6") ? "C6" : "ODU") + " RSN", vOdu, 0xFF45C4D6, c.retOdu());
+            GradientDrawable bg = roundBg(0xFF1F2038, dpx(16));
+            bg.setStroke(dpx(1), 0xFF3A3D5C);
+            box.setBackground(bg);
+            box.setVisibility(box.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+
+            // ---- All Devices में जो डिवाइस मिले उनका काउंटिंग नंबर ----
+            final String have = haveText(c);
+            TextView tn = v.findViewById(R.id.tvNear);
+            tn.setText(have.isEmpty() ? "" : "✔ " + have);
+            tn.setVisibility(have.isEmpty() ? View.GONE : View.VISIBLE);
+
+            // ---- Call और WhatsApp: बटन पर उनकी गिनती भी ----
+            View callBtn = v.findViewById(R.id.btnCall);
+            ((TextView) v.findViewById(R.id.tvCallCount)).setText(c.calls > 0 ? String.valueOf(c.calls) : "");
+            callBtn.setOnClickListener(x -> callCustomer(c));
+            View wa = v.findViewById(R.id.btnWa);
+            GradientDrawable wg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF1F4A45, 0xFF1A3340});
+            wg.setCornerRadius(dpx(14));
+            wg.setStroke(dpx(1), 0x882ECC71);
+            wa.setBackground(wg);
+            ((TextView) v.findViewById(R.id.tvWaCount)).setText(c.waCount > 0 ? String.valueOf(c.waCount) : "");
+            boolean hasWa = waNumber(c.mobile) != null;
+            wa.setVisibility(hasWa ? View.VISIBLE : View.GONE);
+            wa.setOnClickListener(x -> {
+                if (WhatsAppSendService.isEnabled()) WhatsAppSendService.begin(waNumber(c.mobile));
+                if (openWhatsApp(c)) {
+                    markSent(c);
                 }
-                writer.write("\r\n");
-            }
+            });
+
+            // swipe की हालत reset और रिसाइकल-बिन से delete जोड़ना
+            v.findViewById(R.id.card).setTranslationX(0f);
+            v.findViewById(R.id.binLayer).setVisibility(View.INVISIBLE);
+            View.OnClickListener del = x -> deleteCustomer(c);
+            v.findViewById(R.id.binLeft).setOnClickListener(del);
+            v.findViewById(R.id.binRight).setOnClickListener(del);
+            return v;
         }
     }
 
-    // Builds the CSV and opens the phone's share sheet (WhatsApp, Telegram, Gmail,
-    // file manager, Drive ... any app).
-    private void shareCsv() {
+    // गाँव की पंक्ति का कार्ड: All Devices के सीरियल नंबर वाली पंक्ति जैसा (ग्रेडिएंट + किनारी + गोल कोने)
+    private GradientDrawable villageCard(int top, int bottom, int stroke) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, bottom});
+        g.setCornerRadius(dpx(16));
+        g.setStroke(dpx(1), stroke);
+        return g;
+    }
+
+    private LinearLayout.LayoutParams villageLp() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(dpx(14), 0, dpx(14), dpx(8));
+        return lp;
+    }
+
+    // ---------- प्रोफ़ाइल फ़ोटो: दबाए रखो / डबल टैप = 4 विकल्प ----------
+    @SuppressLint("ClickableViewAccessibility")
+    void attachProfileMenu() {
+        View p = findViewById(R.id.imgProfile);
+        p.setOnLongClickListener(v -> { showProfileMenu(); return true; });
+        GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onDoubleTap(MotionEvent e) { showProfileMenu(); return true; }
+        });
+        p.setOnTouchListener((v, ev) -> { gd.onTouchEvent(ev); return false; });
+    }
+
+    void showProfileMenu() { showShareSheet(); }
+
+    void showShareChoice() {
+        shareFile(true);
+    }
+
+    void shareFile(boolean excel) {
         try {
-            String stamp = new java.text.SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US)
-                    .format(new java.util.Date());
-            File file = new File(freshShareDir(), "AirFiber_Customers_" + stamp + ".csv");
-            writeCsvTo(new FileOutputStream(file));
-            shareFile(file, "text/csv", "AirFiber customers " + stamp,
-                    "Customers CSV file", "Share CSV file");
-        } catch (Exception e) {
-            Toast.makeText(this, "CSV share failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private File freshShareDir() throws IOException {
-        File dir = new File(getCacheDir(), "backups");
-        if (!dir.exists() && !dir.mkdirs()) {
-            throw new IOException("Could not create share folder");
-        }
-        File[] old = dir.listFiles();
-        if (old != null) {
-            for (File f : old) {
-                f.delete();
+            String stamp = new SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(new Date());
+            byte[] data;
+            String mime, name;
+            if (excel) {
+                data = buildXlsx();
+                mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                name = "customer_list_" + stamp + ".xlsx";
+            } else {
+                data = buildHtml().getBytes("UTF-8");
+                mime = "text/html";
+                name = "customer_list_" + stamp + ".html";
             }
+            File dir = new File(getCacheDir(), "share");
+            dir.mkdirs();
+            File f = new File(dir, name);
+            FileOutputStream fo = new FileOutputStream(f);
+            fo.write(data);
+            fo.close();
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", f);
+            Intent s = new Intent(Intent.ACTION_SEND);
+            s.setType(mime);
+            s.putExtra(Intent.EXTRA_STREAM, uri);
+            s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(s, "Share via"));
+        } catch (Exception e) {
+            Toast.makeText(this, "Share failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
-        return dir;
     }
 
-    private void shareFile(File file, String mime, String subject, String text, String chooserTitle) {
-        Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", file);
-        Intent send = new Intent(Intent.ACTION_SEND);
-        send.setType(mime);
-        send.putExtra(Intent.EXTRA_SUBJECT, subject);
-        send.putExtra(Intent.EXTRA_TEXT, text);
-        send.putExtra(Intent.EXTRA_STREAM, uri);
-        send.setClipData(ClipData.newRawUri("share", uri));
-        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        startActivity(Intent.createChooser(send, chooserTitle));
+    // ---------- सर्च बॉक्स में डबल टैप = स्कैनर (RSN / सीरियल नंबर) ----------
+    @SuppressLint("ClickableViewAccessibility")
+    void attachDoubleTapScan(EditText field) {
+        GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onDoubleTap(MotionEvent e) {
+                InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                if (imm != null) imm.hideSoftInputFromWindow(field.getWindowToken(), 0);
+                scanSerial();
+                return true;
+            }
+        });
+        // false लौटाने से एक टैप पर सामान्य टाइपिंग चलती रहती है
+        field.setOnTouchListener((v, ev) -> {
+            gd.onTouchEvent(ev);
+            return false;
+        });
     }
 
-    // One scan button for every device: scans the RSN (a value starting with R),
-    // works out whether it is an ODU, IDU or STB, and fills the matching field.
-    private void scanDevice() {
+    void scanSerial() {
         GmsBarcodeScannerOptions options = new GmsBarcodeScannerOptions.Builder()
                 .enableAutoZoom()
                 .build();
@@ -2532,496 +2597,304 @@ public class JioActivity extends Activity {
         scanner.startScan()
                 .addOnSuccessListener(barcode -> {
                     String raw = barcode.getRawValue();
-                    String rsn = extractRsn(raw);
-                    if (rsn.isEmpty()) {
-                        Toast.makeText(this, "R से शुरू होने वाला RSN नहीं मिला"
-                                + (raw == null ? "" : " (" + raw + ")")
-                                + " - दोबारा स्कैन करें", Toast.LENGTH_SHORT).show();
-                        scanDevice();
+                    String serial = extractSerial(raw);
+                    if (serial.isEmpty()) {
+                        Toast.makeText(this, "No serial number found - scan again",
+                                Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    String type = detectDeviceType(raw, rsn);
-                    if (type == null) {
-                        askDeviceType(rsn);
-                    } else {
-                        applyScan(type, rsn);
-                    }
+                    showDeviceCard(serial, true);
                 })
                 .addOnFailureListener(e -> {
                     if (ScanErrors.isCancel(e)) return;           // बैक दबाया: कोई संदेश नहीं
-                    Toast.makeText(this, "स्कैनर नहीं खुल सका: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Could not open scanner: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
     }
 
-    // Returns "ODU", "IDU" or "STB", or null when it cannot be told apart.
-    // 1) the label text itself says ODU / IDU / STB, 2) the same RSN or an RSN with
-    // the same starting letters is already saved under one device type.
-
-    private String detectDeviceType(String raw, String rsn) {
-        if (rsn != null && rsn.length() >= 5) {
-            String k = rsn.substring(3, 5).toUpperCase(Locale.ROOT);
-            if (k.equals("HG")) return "IDU";
-            if (k.equals("OD") || k.equals("C6")) return "ODU";
-            if (k.equals("SB")) return "STB";
+    // हर तरह का सीरियल: पहले R से शुरू होने वाला RSN (अंक के साथ); न मिले तो ODU/IDU/STB शब्द
+    // छोड़कर पहला ऐसा शब्द जिसमें अंक हों और 5+ अक्षर हों; वह भी न मिले तो पूरा स्कैन किया टेक्स्ट
+    static String extractSerial(String text) {
+        if (text == null) return "";
+        String[] parts = text.toUpperCase(Locale.ROOT).split("[^A-Z0-9]+");
+        for (String part : parts) {
+            if (part.startsWith("R") && part.matches(".*\\d.*")) return part;
         }
-        if (raw != null) {
-            Set<String> labels = new HashSet<>();
-            for (String token : raw.toUpperCase(Locale.ROOT).split("[^A-Z0-9]+")) {
-                if (token.equals("ODU") || token.equals("OUTDOOR")) labels.add("ODU");
-                else if (token.equals("IDU") || token.equals("INDOOR")) labels.add("IDU");
-                else if (token.equals("STB") || token.equals("SETTOP")) labels.add("STB");
+        for (String part : parts) {
+            if (part.length() >= 5 && part.matches(".*\\d.*")) return part;
+        }
+        return text.trim();
+    }
+
+    // =====================================================================
+    //  Share & Import sheet  +  scanned-device customer card (with barcode)
+    // =====================================================================
+    static final String[] C128 = {
+            "212222", "222122", "222221", "121223", "121322", "131222", "122213", "122312", "132212",
+            "221213", "221312", "231212", "112232", "122132", "122231", "113222", "123122", "123221",
+            "223211", "221132", "221231", "213212", "223112", "312131", "311222", "321122", "321221",
+            "312212", "322112", "322211", "212123", "212321", "232121", "111323", "131123", "131321",
+            "112313", "132113", "132311", "211313", "231113", "231311", "112133", "112331", "132131",
+            "113123", "113321", "133121", "313121", "211331", "231131", "213113", "213311", "213131",
+            "311123", "311321", "331121", "312113", "312311", "332111", "314111", "221411", "431111",
+            "111224", "111422", "121124", "121421", "141122", "141221", "112214", "112412", "122114",
+            "122411", "142112", "142211", "241211", "221114", "413111", "241112", "134111", "111242",
+            "121142", "121241", "114212", "124112", "124211", "411212", "421112", "421211", "212141",
+            "214121", "412121", "111143", "111341", "131141", "114113", "114311", "411113", "411311",
+            "113141", "114131", "311141", "411131", "211412", "211214", "211232", "2331112"
+    };
+
+    // Code 128-B: returns bar(true)/space(false) modules for the text
+    static boolean[] code128Modules(String text) {
+        ArrayList<Integer> vals = new ArrayList<>();
+        vals.add(104);
+        long sum = 104;
+        int pos = 1;
+        for (char ch : text.toCharArray()) {
+            int v = (ch >= 32 && ch <= 126) ? ch - 32 : 0;
+            vals.add(v);
+            sum += (long) v * pos++;
+        }
+        vals.add((int) (sum % 103));
+        vals.add(106);
+        ArrayList<Boolean> m = new ArrayList<>();
+        for (int v : vals) {
+            String p = C128[v];
+            boolean bar = true;
+            for (int i = 0; i < p.length(); i++) {
+                int w = p.charAt(i) - '0';
+                for (int k = 0; k < w; k++) m.add(bar);
+                bar = !bar;
             }
-            if (labels.size() == 1) return labels.iterator().next();
         }
+        boolean[] r = new boolean[m.size()];
+        for (int i = 0; i < r.length; i++) r[i] = m.get(i);
+        return r;
+    }
 
-        String[] columns = {"odu_serial", "idu_serial", "stb_serial"};
-        SharedPreferences prefs = getSharedPreferences("settings", MODE_PRIVATE);
-        List<List<String>> known = new ArrayList<>();
-        for (int i = 0; i < DEVICE_TYPES.length; i++) {
-            List<String> serials = dbHelper.getSerials(columns[i]);
-            serials.addAll(prefs.getStringSet("rsn_" + DEVICE_TYPES[i], new HashSet<String>()));
-            known.add(serials);
+    static class BarcodeView extends View {
+        final boolean[] mods;
+        final android.graphics.Paint paint = new android.graphics.Paint();
+        BarcodeView(Context c, boolean[] m) {
+            super(c);
+            mods = m;
+            paint.setColor(Color.BLACK);
+            paint.setAntiAlias(false);
         }
-
-        for (int i = 0; i < DEVICE_TYPES.length; i++) {
-            if (known.get(i).contains(rsn)) return DEVICE_TYPES[i];
+        @Override
+        protected void onDraw(android.graphics.Canvas cv) {
+            int quiet = 4;
+            float unit = (float) getWidth() / (mods.length + quiet * 2);
+            int i = 0;
+            while (i < mods.length) {
+                if (!mods[i]) { i++; continue; }
+                int j = i;
+                while (j < mods.length && mods[j]) j++;
+                cv.drawRect((quiet + i) * unit, 0, (quiet + j) * unit, getHeight(), paint);
+                i = j;
+            }
         }
+    }
 
-        for (int len = Math.min(rsn.length() - 1, 12); len >= 4; len--) {
-            String prefix = rsn.substring(0, len);
-            String found = null;
-            for (int i = 0; i < DEVICE_TYPES.length; i++) {
-                for (String serial : known.get(i)) {
-                    if (serial.startsWith(prefix)) {
-                        if (found != null && !found.equals(DEVICE_TYPES[i])) return null;
-                        found = DEVICE_TYPES[i];
-                        break;
+    static String norm(String x) {
+        return x == null ? "" : x.replaceAll("\\s+", "").toUpperCase(Locale.ROOT);
+    }
+
+    static class Hit { Customer c; String label = ""; }
+
+    Hit findByDevice(String serial) {
+        String s = norm(serial);
+        if (s.isEmpty()) return null;
+        for (Customer c : all) {
+            String[] nums = {c.rsn, c.stb, c.odu};
+            for (int k = 0; k < 3; k++) {
+                if (!nums[k].isEmpty() && norm(nums[k]).equals(s)) {
+                    Hit h = new Hit();
+                    h.c = c;
+                    String kind = kindOf(nums[k]);
+                    if (kind.isEmpty()) {
+                        if (k == 1) kind = "STB";
+                        else if (k == 2) kind = oduLabel(c.odu, c.type);
+                        else kind = c.type.isEmpty() ? "DEVICE" : c.type.toUpperCase(Locale.ROOT);
                     }
+                    h.label = kind;
+                    return h;
                 }
             }
-            if (found != null) return found;
         }
         return null;
     }
 
-    private void askDeviceType(String rsn) {
-        new AlertDialog.Builder(this)
-                .setTitle(rsn + " — यह कौन सा डिवाइस है?")
-                .setItems(DEVICE_TYPES, (d, which) -> applyScan(DEVICE_TYPES[which], rsn))
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private void applyScan(String type, String rsn) {
-        EditText target = type.equals("ODU") ? etOduSerial
-                : type.equals("IDU") ? etIduSerial : etStbSerial;
-        target.setText(rsn);
-        target.setSelection(target.getText().length());
-        refreshDeviceRows();                          // जिस डिवाइस का सीरियल मिला, सिर्फ़ वही खाना दिखे
-        target.setError(null);
-        rememberRsn(type, rsn);
-        Toast.makeText(this, type + " में जुड़ गया: " + rsn, Toast.LENGTH_SHORT).show();
-    }
-
-    // Remembers scanned RSNs per device type so the next scan of a similar RSN is
-    // recognised automatically.
-    private void rememberRsn(String type, String rsn) {
-        SharedPreferences prefs = getSharedPreferences("settings", MODE_PRIVATE);
-        String key = "rsn_" + type;
-        Set<String> set = new HashSet<>(prefs.getStringSet(key, new HashSet<String>()));
-        set.add(rsn);
-        prefs.edit().putStringSet(key, set).apply();
-    }
-
-    // First token (letters/digits) that starts with R and contains a digit.
-    private static String extractRsn(String text) {
-        if (text == null) return "";
-        String[] parts = text.toUpperCase(Locale.ROOT).split("[^A-Z0-9]+");
-        for (String part : parts) {
-            if (part.startsWith("R") && part.matches(".*\\d.*")) {
-                return part;
-            }
+    // all devices a customer has: {label, number}
+    ArrayList<String[]> devicesOf(Customer c) {
+        ArrayList<String[]> r = new ArrayList<>();
+        if (!c.rsn.isEmpty()) {
+            String k = kindOf(c.rsn);
+            if (k.isEmpty()) k = c.type.isEmpty() ? "RSN" : c.type.toUpperCase(Locale.ROOT);
+            r.add(new String[]{k, c.rsn});
         }
-        return "";
+        if (!c.stb.isEmpty() && !norm(c.stb).equals(norm(c.rsn))) r.add(new String[]{"STB", c.stb});
+        if (!c.odu.isEmpty() && !norm(c.odu).equals(norm(c.rsn))) r.add(new String[]{oduLabel(c.odu, c.type), c.odu});
+        return r;
     }
 
-    // ---------- Backup / Restore (JSON file) ----------
-
-    private void requestBackup() {
-        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("application/json");
-        String stamp = new java.text.SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US)
-                .format(new java.util.Date());
-        intent.putExtra(Intent.EXTRA_TITLE, "AirFiber_Backup_" + stamp + ".json");
-        try {
-            startActivityForResult(intent, REQUEST_CREATE_BACKUP);
-        } catch (Exception e) {
-            Toast.makeText(this, "Could not open the save dialog: " + e.getMessage(),
-                    Toast.LENGTH_LONG).show();
-        }
+    static int devColor(String label) {
+        if (label.equals("IDU")) return 0xFF8E7CFF;
+        if (label.equals("STB")) return 0xFFFFB74D;
+        if (label.equals("C6")) return 0xFFF58AB5;
+        return 0xFF45C4D6;
     }
 
-    private JSONObject buildBackupJson() throws Exception {
-        return FullBackup.jioJson(dbHelper);
+    private TextView shText(String t, float sp, int color, boolean bold) {
+        TextView v = new TextView(this);
+        v.setText(t);
+        v.setTextSize(sp);
+        v.setTextColor(color);
+        if (bold) v.setTypeface(null, android.graphics.Typeface.BOLD);
+        return v;
     }
 
-    private void writeBackup(Uri uri) {
-        try {
-            JSONObject root = buildBackupJson();
-            OutputStream output = getContentResolver().openOutputStream(uri, "wt");
-            if (output == null) {
-                throw new IOException("Could not open the selected file");
-            }
-            try (OutputStreamWriter writer = new OutputStreamWriter(output, StandardCharsets.UTF_8)) {
-                writer.write(root.toString(2));
-            }
-            Toast.makeText(this, "Backup saved (" + root.getInt("count") + " customers)",
-                    Toast.LENGTH_LONG).show();
-        } catch (Exception e) {
-            Toast.makeText(this, "Backup failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
+    private LinearLayout.LayoutParams shLp(int w, int h, int l, int t, int r, int b) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, h);
+        lp.setMargins(l, t, r, b);
+        return lp;
     }
 
-    // Builds the backup file and opens the phone's share sheet so it can be sent to
-    // any app (WhatsApp, Telegram, Gmail, file manager, Drive ...).
-    private void shareBackup() {
-        try {
-            JSONObject root = buildBackupJson();
-            String stamp = new java.text.SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US)
-                    .format(new java.util.Date());
-            File file = new File(freshShareDir(), "AirFiber_Backup_" + stamp + ".json");
-            try (OutputStreamWriter writer = new OutputStreamWriter(
-                    new FileOutputStream(file), StandardCharsets.UTF_8)) {
-                writer.write(root.toString(2));
-            }
-            shareFile(file, "application/json", "AirFiber customers backup " + stamp,
-                    "Customers in backup: " + root.getInt("count")
-                            + "\nTo restore, save this file on the phone, then tap the "
-                            + "profile photo > Import.", "Share backup file");
-        } catch (Exception e) {
-            Toast.makeText(this, "Backup share failed: " + e.getMessage(),
-                    Toast.LENGTH_LONG).show();
-        }
+    private TextView shButton(String t, int bg, int fg) {
+        TextView b = shText(t, 16, fg, true);
+        b.setGravity(Gravity.CENTER);
+        b.setLetterSpacing(0.08f);
+        b.setBackground(roundBg(bg, dpx(18)));
+        b.setPadding(dpx(12), dpx(16), dpx(12), dpx(16));
+        return b;
     }
 
-    private void confirmRestore() {
-        new AlertDialog.Builder(this)
-                .setTitle("Restore from backup?")
-                .setMessage("Customers already saved in this app will stay as they are. "
-                        + "Only the customers missing from the app will be added from the backup file.")
-                .setPositiveButton("Choose backup file", (d, w) -> requestRestore())
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private void requestRestore() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("*/*");
-        try {
-            startActivityForResult(intent, REQUEST_OPEN_BACKUP);
-        } catch (Exception e) {
-            Toast.makeText(this, "Could not open the file picker: " + e.getMessage(),
-                    Toast.LENGTH_LONG).show();
-        }
-    }
-
-    // JSON बैकअप (फ़ोटो समेत), Excel (.xlsx), HTML या CSV: फ़ाइल देखकर अपने-आप पहचानकर इंपोर्ट करता है
-    private void readBackup(Uri uri) {
-        try (InputStream input = getContentResolver().openInputStream(uri)) {
-            if (input == null) {
-                throw new IOException("Could not open the selected file");
-            }
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            byte[] chunk = new byte[8192];
-            int read;
-            while ((read = input.read(chunk)) != -1) {
-                buffer.write(chunk, 0, read);
-            }
-            List<String[]> rows = DataFiles.parseAny(buffer.toByteArray());
-            int[] result = dbHelper.importCustomers(rows);
-            Toast.makeText(this, "इंपोर्ट हुए: " + result[0] + " कस्टमर, पहले से मौजूद/छोड़े गए: "
-                    + result[1], Toast.LENGTH_LONG).show();
-            if (refreshList != null) refreshList.run();
-        } catch (Exception e) {
-            Toast.makeText(this, "इंपोर्ट नहीं हो पाया: " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
-    }
-
-    // ================= Share & Import शीट (प्रोफ़ाइल फ़ोटो दबाने पर) =================
-    private String stampNow() {
-        return new java.text.SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US).format(new java.util.Date());
-    }
-
-    private void showShareImportSheet() {
-        int total = 0, idu = 0, stb = 0, odu = 0;
-        try (Cursor c = dbHelper.getAllCustomers()) {
-            while (c.moveToNext()) {
-                total++;
-                if (!nz(c.getString(5)).trim().isEmpty()) odu++;
-                if (!nz(c.getString(6)).trim().isEmpty()) idu++;
-                if (!nz(c.getString(7)).trim().isEmpty()) stb++;
-            }
-        }
-        ShareImportSheet.show(this, total, idu, stb, odu, Reminder.today(), new ShareImportSheet.Actions() {
-            @Override public void shareExcel() { shareExcelFile(); }
-            @Override public void shareHtml() { shareHtmlFile(); }
-            @Override public void shareCsv() { JioActivity.this.shareCsv(); }
-            @Override public void backupShare() { shareBackup(); }
-            @Override public void backupSave() { requestBackup(); }
-            @Override public void importFile() { requestRestore(); }
-        });
-    }
-
-    private void shareExcelFile() {
-        try {
-            String stamp = stampNow();
-            File file = new File(freshShareDir(), "Mannat_Customers_" + stamp + ".xlsx");
-            try (FileOutputStream o = new FileOutputStream(file)) {
-                DataFiles.writeXlsx(DataFiles.rowsFromDb(dbHelper), o);
-            }
-            shareFile(file, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    "Mannat customers " + stamp, "Customers Excel file", "Share Excel file");
-        } catch (Exception e) {
-            Toast.makeText(this, "Excel share failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private void shareHtmlFile() {
-        try {
-            String stamp = stampNow();
-            File file = new File(freshShareDir(), "Mannat_Customers_" + stamp + ".html");
-            try (FileOutputStream o = new FileOutputStream(file)) {
-                o.write(DataFiles.buildHtml(DataFiles.rowsFromDb(dbHelper), Reminder.today())
-                        .getBytes(StandardCharsets.UTF_8));
-            }
-            shareFile(file, "text/html", "Mannat customers " + stamp, "Customers HTML file", "Share HTML file");
-        } catch (Exception e) {
-            Toast.makeText(this, "HTML share failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
-    }
-
-    // ================= ऐक्सेसिबिलिटी बंद होने की चेतावनी =================
-    private void updateAccessBanner() {
-        View t = findViewById(R.id.tvAccessWarn);
-        if (t != null) t.setVisibility(WhatsAppSendService.isEnabled(this) ? View.GONE : View.VISIBLE);
-    }
-
-    private void showAccessibilityOffDialog() {
-        new AlertDialog.Builder(this)
-                .setTitle("⚠ ऐक्सेसिबिलिटी बंद है")
-                .setMessage("ऑटो-सेंड तभी चलेगा जब फ़ोन की ऐक्सेसिबिलिटी में \"Jio AirFiber - WhatsApp ऑटो-सेंड\" चालू हो। "
-                        + "अभी वह बंद है, इसलिए मैसेज अपने-आप नहीं जाएँगे।\n\n"
-                        + "चालू करने का तरीका:\n"
-                        + "1. नीचे \"सेटिंग खोलें\" दबाएँ\n"
-                        + "2. Installed / Downloaded apps में \"Jio AirFiber\" चुनें\n"
-                        + "3. उसे ON करें और Allow दबाएँ\n\n"
-                        + "अगर बटन ग्रे हो या \"Restricted setting\" लिखा आए: फ़ोन की Settings → Apps → Jio AirFiber → "
-                        + "ऊपर दाएँ तीन बिंदु (⋮) → \"Allow restricted settings\" चुनें, फिर दोबारा ऐक्सेसिबिलिटी में चालू करें।")
-                .setPositiveButton("सेटिंग खोलें", (d, w) -> {
-                    try {
-                        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-                    } catch (Exception e) {
-                        Toast.makeText(this, "सेटिंग नहीं खुल पाई", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("बाद में", null)
-                .show();
-    }
-
-    // ================= मोबाइल नंबर बटन जैसा =================
-    private void styleMobileButton(TextView t) {
-        t.setTextColor(Color.WHITE);
-        t.setTextSize(18);
-        t.setTypeface(null, android.graphics.Typeface.BOLD);
-        t.setPadding(dp(20), dp(10), dp(20), dp(10));
-        if (!t.getText().toString().startsWith("📞")) t.setText("📞  " + t.getText());
-        android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF3D5AFE, 0xFF6B4DFF});
-        pill.setCornerRadius(dp(30));
-        pill.setStroke(dp(2), 0xFF8FA8FF);
-        t.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x55FFFFFF), pill, rounded(Color.WHITE, 0, 30)));
-    }
-
-    // ================= सर्च बार में दो बार दबाओ: डिवाइस स्कैन -> कस्टमर की जानकारी =================
-    private void attachDoubleTapLookup(EditText field) {
-        GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
-            @Override
-            public boolean onDoubleTap(MotionEvent e) {
-                hideKeyboard(field);
-                scanForLookup();
-                return true;
-            }
-        });
-        field.setOnTouchListener((v, ev) -> {
-            gd.onTouchEvent(ev);
-            return false;       // एक टैप पर सामान्य टाइपिंग चलती रहे
-        });
-    }
-
-    private void scanForLookup() {
-        GmsBarcodeScannerOptions options = new GmsBarcodeScannerOptions.Builder().enableAutoZoom().build();
-        GmsBarcodeScanning.getClient(this, options).startScan()
-                .addOnSuccessListener(barcode -> {
-                    String raw = barcode.getRawValue();
-                    String rsn = extractRsn(raw);
-                    if (rsn.isEmpty()) {
-                        Toast.makeText(this, "R से शुरू होने वाला RSN नहीं मिला"
-                                + (raw == null ? "" : " (" + raw + ")"), Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    showDeviceLookup(rsn, raw);
-                })
-                .addOnFailureListener(e -> {
-                    if (ScanErrors.isCancel(e)) return;           // बैक दबाया: कोई संदेश नहीं
-                    Toast.makeText(this, "स्कैनर नहीं खुल सका: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                });
-    }
-
-    private TextView lookupText(String s, int color, float sp, boolean bold, int gravity) {
-        TextView t = new TextView(this);
-        t.setText(s);
-        t.setTextColor(color);
-        t.setTextSize(sp);
-        t.setGravity(gravity);
-        if (bold) t.setTypeface(null, android.graphics.Typeface.BOLD);
-        return t;
-    }
-
-    private void addDetailLine(LinearLayout box, String label, String value) {
+    private void shInfoRow(LinearLayout parent, String label, String value, int color) {
         if (value == null || value.trim().isEmpty()) return;
-        TextView t = lookupText(label + ": " + value.trim(), 0xFFC4C5D0, 13, false, Gravity.START);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(3);
-        box.addView(t, lp);
+        parent.addView(shText(label, 12, 0xFF8A8DA3, false), shLp(-2, -2, 0, dpx(10), 0, 0));
+        TextView v = shText(value.trim(), 17, color, true);
+        v.setTextIsSelectable(true);
+        parent.addView(v, shLp(-2, -2, 0, dpx(2), 0, 0));
     }
 
-    /** स्कैन किए RSN वाला डिवाइस जिस कस्टमर को दिया है, उसकी पूरी जानकारी वाला कार्ड */
-    private void showDeviceLookup(String rsn, String raw) {
-        loadCustomers(homeCustomers);
-        CustomerItem found = null;
-        String type = null;
-        for (CustomerItem c : homeCustomers) {
-            if (rsn.equalsIgnoreCase(c.oduSerial.trim())) { found = c; type = "ODU"; break; }
-            if (rsn.equalsIgnoreCase(c.iduSerial.trim())) { found = c; type = "IDU"; break; }
-            if (rsn.equalsIgnoreCase(c.stbSerial.trim())) { found = c; type = "STB"; break; }
-        }
-        if (type == null) type = detectDeviceType(raw, rsn);
-        final CustomerItem cust = found;
+    // ---------- device result card (scan or typed number) ----------
+    void showDeviceCard(String serialIn, final boolean scanned) {
+        final String serial = norm(serialIn);
+        final Hit hit = findByDevice(serial);
+        final Dialog dlg = new Dialog(this);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
-        final Dialog d = new Dialog(this);
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        GradientDrawable frame = roundBg(0xFF1C1D27, dpx(26));
+        frame.setStroke(dpx(1), 0xFF34364A);
+        ScrollView sv = new ScrollView(this);
+        sv.setBackground(frame);
+        sv.setClipToOutline(true);
+        sv.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setBackground(rounded(0xFF1B1C28, 0xFF34364F, 28));
-        root.setPadding(dp(20), dp(22), dp(20), dp(14));
+        root.setPadding(dpx(20), dpx(24), dpx(20), dpx(18));
+        sv.addView(root);
 
-        root.addView(lookupText(cust != null ? "✅" : "❌", Color.WHITE, 44, false, Gravity.CENTER));
-        TextView status = lookupText(cust != null ? "This device is in your list"
-                : "यह डिवाइस किसी कस्टमर को नहीं दिया गया", cust != null ? 0xFF22C55E : 0xFFFF6B6B,
-                19, true, Gravity.CENTER);
-        status.setPadding(0, dp(8), 0, dp(10));
-        root.addView(status);
+        TextView em = shText(hit != null ? "✅" : "❌", 50, Color.WHITE, false);
+        em.setGravity(Gravity.CENTER);
+        root.addView(em, shLp(-2, -2, 0, 0, 0, 0));
+        TextView st = shText(hit != null ? "This device is in your list" : "This device is not in your list",
+                20, hit != null ? 0xFF2ECC71 : 0xFFFF4D4D, true);
+        st.setGravity(Gravity.CENTER);
+        root.addView(st, shLp(-2, -2, 0, dpx(6), 0, 0));
 
-        if (type != null) {
-            TextView pill = lookupText(type, 0xFFE2DEFF, 16, true, Gravity.CENTER);
-            pill.setBackground(rounded(0xFF35307A, 0, 18));
-            pill.setPadding(dp(22), dp(7), dp(22), dp(7));
-            root.addView(pill, new LinearLayout.LayoutParams(-2, -2));
-        }
-        TextView lbl = lookupText("Serial number (RSN)", 0xFF9A9AB8, 13, false, Gravity.CENTER);
-        lbl.setPadding(0, dp(14), 0, dp(2));
-        root.addView(lbl);
-        root.addView(lookupText(rsn, Color.WHITE, 21, true, Gravity.CENTER));
-
-        if (cust != null) {
-            LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.HORIZONTAL);
-            card.setBackground(rounded(0xFF22233A, 0xFF34364F, 18));
-            card.setPadding(dp(12), dp(12), dp(12), dp(12));
-
-            FrameLayout pbox = new FrameLayout(this);
-            pbox.setBackground(rounded(0xFF6658F5, 0, 14));
-            pbox.setClipToOutline(true);
-            String nm = cust.name.trim();
-            pbox.addView(lookupText(nm.isEmpty() ? "?" : nm.substring(0, 1).toUpperCase(Locale.ROOT),
-                    Color.WHITE, 26, true, Gravity.CENTER), new FrameLayout.LayoutParams(-1, -1));
-            Bitmap pb = loadSampled(cust.photoPath, dp(80), dp(106));
-            if (pb != null) {
-                ImageView iv = new ImageView(this);
-                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                iv.setImageBitmap(pb);
-                pbox.addView(iv, new FrameLayout.LayoutParams(-1, -1));
-            }
-            card.addView(pbox, new LinearLayout.LayoutParams(dp(80), dp(106)));
-
-            LinearLayout info = new LinearLayout(this);
-            info.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(0, -2, 1f);
-            ip.leftMargin = dp(12);
-            info.addView(lookupText(nm.isEmpty() ? "Unnamed customer" : nm, Color.WHITE, 18, true, Gravity.START));
-            addDetailLine(info, "Father", cust.fatherName);
-            if (!cust.mobile.trim().isEmpty()) {
-                TextView mob = lookupText(cust.mobile.trim(), Color.WHITE, 15, true, Gravity.CENTER);
-                styleMobileButton(mob);
-                mob.setOnClickListener(v -> callNumber(cust.mobile));      // दबाओ = कॉल
-                LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-2, -2);
-                mp.topMargin = dp(6);
-                info.addView(mob, mp);
-            }
-            addDetailLine(info, "Location", cust.location);
-            card.addView(info, ip);
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
-            cp.topMargin = dp(16);
-            root.addView(card, cp);
-
-            LinearLayout more = new LinearLayout(this);
-            more.setOrientation(LinearLayout.VERTICAL);
-            more.setBackground(rounded(0xFF22233A, 0xFF34364F, 18));
-            more.setPadding(dp(14), dp(10), dp(14), dp(12));
-            addDetailLine(more, "Address", cust.address);
-            addDetailLine(more, "ODU", cust.oduSerial);
-            addDetailLine(more, "IDU", cust.iduSerial);
-            addDetailLine(more, "STB", cust.stbSerial);
-            addDetailLine(more, "Connection date", cust.startDate);
-            addDetailLine(more, "Status", Reminder.statusText(cust.startDate, cust.reminded, cust.stages));
-            if (more.getChildCount() > 0) {
-                LinearLayout.LayoutParams mp2 = new LinearLayout.LayoutParams(-1, -2);
-                mp2.topMargin = dp(10);
-                root.addView(more, mp2);
-            }
+        if (hit != null) {
+            TextView chip = shText(hit.label, 15, 0xFFE6E1FF, true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setBackground(roundBg(0xFF2F2A6B, dpx(20)));
+            chip.setPadding(dpx(22), dpx(8), dpx(22), dpx(8));
+            root.addView(chip, shLp(-2, -2, 0, dpx(14), 0, 0));
         }
 
-        TextView again = lookupText("📷  SCAN AGAIN", Color.WHITE, 16, true, Gravity.CENTER);
-        again.setBackground(rounded(0xFF6658F5, 0, 16));
-        again.setPadding(0, dp(15), 0, dp(15));
-        again.setOnClickListener(v -> { d.dismiss(); scanForLookup(); });
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2);
-        ap.topMargin = dp(18);
-        root.addView(again, ap);
+        root.addView(shText("Serial number (RSN)", 13, 0xFFA0A3B8, false), shLp(-2, -2, 0, dpx(16), 0, 0));
+        TextView sn = shText(serial, 23, Color.WHITE, true);
+        sn.setGravity(Gravity.CENTER);
+        sn.setTextIsSelectable(true);
+        root.addView(sn, shLp(-2, -2, 0, dpx(6), 0, 0));
 
-        if (cust != null) {
-            TextView open = lookupText("👤  पूरी प्रोफ़ाइल खोलें", 0xFFE2DEFF, 15, true, Gravity.CENTER);
-            open.setBackground(rounded(0xFF2B2C4E, 0xFF4A4C78, 16));
-            open.setPadding(0, dp(13), 0, dp(13));
-            open.setOnClickListener(v -> { d.dismiss(); loadCustomer(cust.id); });
-            LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(-1, -2);
-            op.topMargin = dp(10);
-            root.addView(open, op);
+        // barcode (white rounded box)
+        LinearLayout bx = new LinearLayout(this);
+        bx.setBackground(roundBg(Color.WHITE, dpx(16)));
+        bx.setPadding(dpx(16), dpx(14), dpx(16), dpx(14));
+        bx.addView(new BarcodeView(this, code128Modules(serial)), new LinearLayout.LayoutParams(-1, dpx(64)));
+        root.addView(bx, shLp(-1, -2, 0, dpx(14), 0, 0));
+
+        if (hit != null) {
+            final Customer c = hit.c;
+            LinearLayout panel = new LinearLayout(this);
+            panel.setOrientation(LinearLayout.VERTICAL);
+            panel.setBackground(roundBg(0xFF242636, dpx(18)));
+            panel.setPadding(dpx(18), dpx(14), dpx(18), dpx(16));
+
+            panel.addView(shText("CUSTOMER DETAILS", 12, 0xFF8A8DA3, true));
+            String nm = c.name.isEmpty() ? "Unnamed customer" : c.name;
+            TextView big = shText(nm, 22, Color.WHITE, true);
+            panel.addView(big, shLp(-2, -2, 0, dpx(6), 0, 0));
+
+            String place = c.village.trim();
+            if (!c.near.trim().isEmpty()) place = place.isEmpty() ? c.near.trim() : place + ", " + c.near.trim();
+            String sum = nm + (c.father.trim().isEmpty() ? "" : " (S/o " + c.father.trim() + ")")
+                    + " has Jio AirFiber installed" + (place.isEmpty() ? "." : " at " + place + ".");
+            TextView sm = shText(sum, 15, 0xFFB9BCD0, false);
+            sm.setLineSpacing(0f, 1.15f);
+            panel.addView(sm, shLp(-2, -2, 0, dpx(8), 0, 0));
+
+            shInfoRow(panel, "Work Order No.", c.id, Color.WHITE);
+            shInfoRow(panel, "Father Name", c.father, Color.WHITE);
+            shInfoRow(panel, "Village / Location", c.village, Color.WHITE);
+            shInfoRow(panel, "Near By / Full address", c.near, Color.WHITE);
+            shInfoRow(panel, "Mobile Number", c.mobile, Color.WHITE);
+            int sc = c.statusColor();
+            shInfoRow(panel, "Status", c.status, sc != 0 ? sc : Color.WHITE);
+
+            ArrayList<String[]> devs = devicesOf(c);
+            if (!devs.isEmpty()) {
+                panel.addView(shText("Devices", 12, 0xFF8A8DA3, false), shLp(-2, -2, 0, dpx(12), 0, 0));
+                for (String[] d : devs) {
+                    LinearLayout row = new LinearLayout(this);
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    row.setGravity(Gravity.CENTER_VERTICAL);
+                    row.addView(shText(d[0], 14, devColor(d[0]), true), new LinearLayout.LayoutParams(dpx(52), -2));
+                    TextView num = shText(d[1], 16, norm(d[1]).equals(serial) ? Color.WHITE : 0xFFB9BCD0, true);
+                    num.setTextIsSelectable(true);
+                    row.addView(num, new LinearLayout.LayoutParams(0, -2, 1f));
+                    panel.addView(row, shLp(-1, -2, 0, dpx(4), 0, 0));
+                }
+            }
+            root.addView(panel, shLp(-1, -2, 0, dpx(14), 0, 0));
+
+            if (!c.mobile.trim().isEmpty()) {
+                final String mob = c.mobile.trim();
+                TextView call = shButton("📞  CALL", 0xFF1F7A4C, Color.WHITE);
+                call.setOnClickListener(v -> {
+                    try { startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + mob))); }
+                    catch (Exception e) { }
+                });
+                root.addView(call, shLp(-1, -2, 0, dpx(14), 0, 0));
+            }
+            TextView open = shButton("OPEN CUSTOMER", 0xFF2A2C3A, Color.WHITE);
+            open.setOnClickListener(v -> { dlg.dismiss(); showEdit(c, false); });
+            root.addView(open, shLp(-1, -2, 0, dpx(10), 0, 0));
         }
-        TextView close = lookupText("Close", 0xFF9A9AB8, 17, false, Gravity.CENTER);
-        close.setPadding(0, dp(16), 0, dp(4));
-        close.setOnClickListener(v -> d.dismiss());
-        root.addView(close, new LinearLayout.LayoutParams(-1, -2));
 
-        ScrollView sv = new ScrollView(this);
-        sv.addView(root, new FrameLayout.LayoutParams(-1, -2));
-        d.setContentView(sv);
-        d.show();
-        Window w = d.getWindow();
+        TextView again = shButton("📷  SCAN AGAIN", 0xFF6B5CE7, Color.WHITE);
+        again.setOnClickListener(v -> { dlg.dismiss(); scanSerial(); });
+        root.addView(again, shLp(-1, -2, 0, dpx(16), 0, 0));
+
+        TextView close = shText("Close", 17, 0xFFB9BCD0, false);
+        close.setGravity(Gravity.CENTER);
+        close.setPadding(0, dpx(14), 0, dpx(6));
+        close.setOnClickListener(v -> dlg.dismiss());
+        root.addView(close, shLp(-1, -2, 0, dpx(4), 0, 0));
+
+        dlg.setContentView(sv);
+        dlg.show();
+        Window w = dlg.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             w.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92f),
@@ -3029,34 +2902,223 @@ public class JioActivity extends Activity {
         }
     }
 
-
-    private static String nz(String value) {
-        return value == null ? "" : value;
+    // ---------- Share & Import bottom sheet ----------
+    private LinearLayout shTile(String emoji, String title, String sub, int stroke, int fill, final Runnable action) {
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setGravity(Gravity.CENTER);
+        GradientDrawable g = roundBg(fill, dpx(22));
+        g.setStroke(dpx(2), stroke);
+        t.setBackground(g);
+        t.setPadding(dpx(8), dpx(14), dpx(8), dpx(14));
+        TextView e = shText(emoji, 34, Color.WHITE, false);
+        e.setGravity(Gravity.CENTER);
+        t.addView(e);
+        TextView h = shText(title, 20, Color.WHITE, true);
+        h.setGravity(Gravity.CENTER);
+        t.addView(h, shLp(-2, -2, 0, dpx(6), 0, 0));
+        TextView s = shText(sub, 13, 0xFFB9BCD0, false);
+        s.setGravity(Gravity.CENTER);
+        t.addView(s, shLp(-2, -2, 0, dpx(2), 0, 0));
+        t.setOnClickListener(v -> action.run());
+        return t;
     }
 
-    private String csv(String value) {
-        String safe = value == null ? "" : value;
-        return "\"" + safe.replace("\"", "\"\"") + "\"";
+    private LinearLayout shChip(String label, int count) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER);
+        GradientDrawable g = roundBg(0xFF242636, dpx(18));
+        g.setStroke(dpx(1), 0xFF34364A);
+        c.setBackground(g);
+        c.setPadding(dpx(6), dpx(14), dpx(6), dpx(14));
+        TextView a = shText(label, 18, Color.WHITE, true);
+        a.setGravity(Gravity.CENTER);
+        c.addView(a);
+        TextView b = shText(String.valueOf(count), 20, Color.WHITE, true);
+        b.setGravity(Gravity.CENTER);
+        c.addView(b);
+        return c;
     }
 
-    private String text(EditText field) {
-        return field.getText().toString().trim();
-    }
+    void showShareSheet() {
+        final Dialog dlg = new Dialog(this);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
-    // दूसरे फ़ोन का बदलाव आने पर सूची ताज़ा (फ़ॉर्म खुला न हो तब)
-    private final Runnable syncReload = () -> {
-        if (formScroll != null && formScroll.getVisibility() == View.VISIBLE) return;
-        if (refreshList != null) refreshList.run();
-    };
+        float r = dpx(28);
+        GradientDrawable top = new GradientDrawable();
+        top.setColor(0xFF1C1D27);
+        top.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
 
-    @Override
-    protected void onDestroy() {
-        SyncManager.get(this).removeUiListener(syncReload);
-        waHandler.removeCallbacksAndMessages(null);
-        WhatsAppSendService.appVisible = false;
-        if (dbHelper != null) {
-            dbHelper.close();
+        ScrollView sv = new ScrollView(this);
+        sv.setBackground(top);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dpx(20), dpx(10), dpx(20), dpx(18));
+        sv.addView(root);
+
+        View handle = new View(this);
+        handle.setBackground(roundBg(0xFF3A3C50, dpx(3)));
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(dpx(44), dpx(5));
+        hp.gravity = Gravity.CENTER_HORIZONTAL;
+        hp.bottomMargin = dpx(16);
+        root.addView(handle, hp);
+
+        root.addView(shText("Share & Import", 27, Color.WHITE, true));
+        String date = new SimpleDateFormat("dd-MM-yyyy", Locale.US).format(new Date());
+        root.addView(shText("Red Data     " + all.size() + " customers     " + date, 14, 0xFFA0A3B8, false),
+                shLp(-2, -2, 0, dpx(4), 0, 0));
+
+        int idu = 0, stb = 0, odu = 0;
+        for (Customer c : all) {
+            for (String[] d : devicesOf(c)) {
+                if (d[0].equals("IDU")) idu++;
+                else if (d[0].equals("STB")) stb++;
+                else if (d[0].equals("ODU") || d[0].equals("C6")) odu++;
+            }
         }
-        super.onDestroy();
+        LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        chips.addView(shChip("IDU", idu), shLp(0, -2, 0, 0, dpx(5), 0));
+        ((LinearLayout.LayoutParams) chips.getChildAt(0).getLayoutParams()).weight = 1f;
+        chips.addView(shChip("STB", stb), shLp(0, -2, dpx(5), 0, dpx(5), 0));
+        ((LinearLayout.LayoutParams) chips.getChildAt(1).getLayoutParams()).weight = 1f;
+        chips.addView(shChip("ODU", odu), shLp(0, -2, dpx(5), 0, 0, 0));
+        ((LinearLayout.LayoutParams) chips.getChildAt(2).getLayoutParams()).weight = 1f;
+        root.addView(chips, shLp(-1, -2, 0, dpx(18), 0, 0));
+
+        TextView l1 = shText("EXPORT & IMPORT", 13, 0xFFA0A3B8, true);
+        l1.setLetterSpacing(0.06f);
+        root.addView(l1, shLp(-2, -2, dpx(2), dpx(20), 0, 0));
+
+        LinearLayout vBox = new LinearLayout(this);
+        vBox.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout tExcel = shTile("📗", "Share Excel", "Red Data .xlsx", 0xFF2ECC71, 0xFF16301F,
+                () -> { dlg.dismiss(); shareFile(true); });
+        vBox.addView(tExcel, shLp(-1, -2, 0, dpx(10), 0, 0));
+
+        LinearLayout tBackup = shTile("💾", "Share JSON Backup", "Full Red Data .json", 0xFF38BDF8, 0xFF12293F,
+                () -> { dlg.dismiss(); shareJsonBackup(); });
+        vBox.addView(tBackup, shLp(-1, -2, 0, dpx(10), 0, 0));
+
+        LinearLayout tImport = shTile("📥", "Import", "JSON or Excel (.xlsx)", 0xFF6B5CE7, 0xFF2C2866,
+                () -> { dlg.dismiss(); pickExcel(); });
+        vBox.addView(tImport, shLp(-1, -2, 0, dpx(10), 0, 0));
+
+        root.addView(vBox, shLp(-1, -2, 0, 0, 0, 0));
+
+        if (linkUri() != null) {
+            TextView un = shText("🔗 Linked: " + linkName() + "  -  tap to unlink", 14, 0xFF8E9BFF, false);
+            un.setGravity(Gravity.CENTER);
+            un.setPadding(0, dpx(14), 0, dpx(4));
+            un.setOnClickListener(v -> {
+                getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("link_uri").apply();
+                Toast.makeText(this, "File unlinked", Toast.LENGTH_SHORT).show();
+                dlg.dismiss();
+            });
+            root.addView(un, shLp(-1, -2, 0, dpx(8), 0, 0));
+        }
+
+        TextView em = shButton("✏  MESSAGE", 0xFF242636, Color.WHITE);
+        em.setOnClickListener(v -> { dlg.dismiss(); editMessage(); });
+        root.addView(em, shLp(-1, -2, 0, dpx(18), 0, 0));
+
+        TextView close = shText("Close", 17, 0xFFB9BCD0, false);
+        close.setGravity(Gravity.CENTER);
+        close.setPadding(0, dpx(16), 0, dpx(6));
+        close.setOnClickListener(v -> dlg.dismiss());
+        root.addView(close, shLp(-1, -2, 0, dpx(6), 0, 0));
+
+        dlg.setContentView(sv);
+        dlg.show();
+        Window w = dlg.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.setGravity(Gravity.BOTTOM);
+            w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+    }
+
+    // ---------- Backup (JSON Share) ----------
+    void shareJsonBackup() {
+        try {
+            String stamp = new SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(new Date());
+            byte[] data = toJson().toString(2).getBytes("UTF-8");
+            File dir = new File(getCacheDir(), "share");
+            dir.mkdirs();
+            File f = new File(dir, "red_data_backup_" + stamp + ".json");
+            try (FileOutputStream fo = new FileOutputStream(f)) { fo.write(data); }
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", f);
+            Intent s = new Intent(Intent.ACTION_SEND);
+            s.setType("application/json");
+            s.putExtra(Intent.EXTRA_STREAM, uri);
+            s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(s, "Share JSON Backup"));
+        } catch (Exception e) {
+            Toast.makeText(this, "Backup share failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    // ---------- Backup (JSON) ----------
+    void startBackup() {
+        try {
+            String stamp = new SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(new Date());
+            pendingExport = toJson().toString(2).getBytes("UTF-8");
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("application/json");
+            i.putExtra(Intent.EXTRA_TITLE, "red_data_backup_" + stamp + ".json");
+            startActivityForResult(i, REQ_SAVE);
+        } catch (Exception e) {
+            Toast.makeText(this, "Backup failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    static boolean isJsonFile(File f) throws Exception {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            int b;
+            while ((b = in.read()) != -1) {
+                if (b == 0xEF || b == 0xBB || b == 0xBF || b == ' ' || b == '\n' || b == '\r' || b == '\t') continue;
+                return b == '[' || b == '{';
+            }
+        }
+        return false;
+    }
+
+    ArrayList<Customer> parseJsonBackup(File f) throws Exception {
+        pendingUri = null;                           // never link a JSON file (the link writes Excel)
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+        }
+        String txt = new String(bo.toByteArray(), "UTF-8").replace("\uFEFF", "").trim();
+        JSONArray arr;
+        if (txt.startsWith("{")) {
+            arr = new JSONObject(txt).optJSONArray("customers");
+            if (arr == null) throw new Exception("This JSON file is not a Red Data backup");
+        } else {
+            arr = new JSONArray(txt);
+        }
+        ArrayList<Customer> out = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) continue;
+            Customer c = new Customer();
+            c.id = o.optString("id"); c.name = o.optString("name");
+            c.village = o.optString("village"); c.mobile = o.optString("mobile");
+            c.rsn = o.optString("rsn"); c.type = o.optString("type");
+            c.status = o.optString("status"); c.stb = o.optString("stb");
+            c.father = o.optString("father"); c.near = o.optString("near");
+            c.waSent = o.optString("wasent"); c.odu = o.optString("odu"); c.nos = o.optString("nos"); c.devBy = o.optString("devby"); c.calls = o.optInt("calls"); c.callOk = o.optInt("callok"); c.waCount = o.optInt("wacount");
+            c.dIdu = o.optBoolean("didu"); c.dStb = o.optBoolean("dstb"); c.dOdu = o.optBoolean("dodu");
+            if (!o.optString("uid").isEmpty()) c.uid = o.optString("uid");
+            if (c.name.isEmpty() && c.mobile.isEmpty() && c.id.isEmpty() && c.rsn.isEmpty()) continue;
+            out.add(c);
+        }
+        lastParsedOwn = true;                        // same format as the app saves: restore exactly
+        return out;
     }
 }
