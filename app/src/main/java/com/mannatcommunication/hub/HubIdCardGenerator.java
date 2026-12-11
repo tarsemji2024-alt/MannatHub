@@ -7,7 +7,6 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -44,12 +43,11 @@ final class HubIdCardGenerator {
         pSub.setTextSize(fw * 0.030f);
         cf.drawText("इंजीनियर पहचान पत्र • Engineer ID Card", fw * 0.225f, fh * 0.100f, pSub);
 
+        // चौरस कोनों वाली बड़ी फ़ोटो (ऊपर की पट्टी के नीचे से नाम लाइन तक चौड़ी व लंबी)
         if (photoBmp != null) {
-            RectF box = new RectF(fw * 0.320f, fh * 0.193f, fw * 0.680f, fh * 0.461f);
+            RectF box = new RectF(fw * 0.10f, fh * 0.135f, fw * 0.90f, fh * 0.515f);
             cf.save();
-            Path clip = new Path();
-            clip.addRoundRect(box, fw * 0.036f, fw * 0.036f, Path.Direction.CW);
-            cf.clipPath(clip);
+            cf.clipRect(box);
             float scale = Math.max(box.width() / photoBmp.getWidth(), box.height() / photoBmp.getHeight());
             float dw = photoBmp.getWidth() * scale, dh = photoBmp.getHeight() * scale;
             cf.drawBitmap(photoBmp, null, new RectF(box.centerX() - dw / 2f, box.centerY() - dh / 2f,
