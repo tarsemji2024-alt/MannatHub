@@ -222,6 +222,7 @@ public class HomeActivity extends Activity {
         AppUpdater.onResume(this);
         if (Cloud.uid() == null) return;
         load();
+        refreshCounts();
     }
 
     private com.google.firebase.firestore.ListenerRegistration profileReg;
@@ -316,19 +317,24 @@ public class HomeActivity extends Activity {
         body.removeAllViews();
         RedSync.get(this).start();
         DevSync.pullIfEmpty(this);
-        body.addView(card("📖", "Red Data", "Village-wise customers • Status & Call", 0xFFFF3B6B, RedListActivity.class));
-        View myDevCard = card("📟", "My Devices", "Your IDU / STB / C6-ODU", 0xFF2ECC71, MyDevicesActivity.class);
+        TextView[] redT = new TextView[2], devT = new TextView[2], woT = new TextView[2];
+        body.addView(bigCard("📖", "Red Data", "customers", Ui.PALETTE[4], redT, RedListActivity.class));
+        View myDevCard = bigCard("📟", "My Devices", "devices", Ui.PALETTE[2], devT, MyDevicesActivity.class);
         myDevCard.setOnLongClickListener(v -> {
             openEngineerDeviceImport();
             return true;
         });
-        body.addView(myDevCard, Ui.lp(this, -1, -2, 0, 14, 0, 0));
-        int matchedCnt = MatchedWoActivity.countMatches(this);
-        String matchSub = matchedCnt > 0
-                ? matchedCnt + " devices matched in Red Data • Ready to close"
-                : "My Devices found in Red Data • Ready to close";
-        body.addView(card("✅", "WO Matched", matchSub, 0xFFF59E0B, MatchedWoActivity.class),
-                Ui.lp(this, -1, -2, 0, 14, 0, 0));
+        body.addView(myDevCard, Ui.lp(this, -1, -2, 0, 20, 0, 0));
+        body.addView(bigCard("✅", "WO Matched", "matched", Ui.PALETTE[3], woT, MatchedWoActivity.class),
+                Ui.lp(this, -1, -2, 0, 20, 0, 0));
+        redSub = redT[0]; redBig = redT[1];
+        devSub = devT[0]; devBig = devT[1];
+        woSub = woT[0]; woBig = woT[1];
+        woSub.setText("My Devices found in Red Data • Ready to close");
+        redSub.setText("Village-wise • Status & Call");
+        devSub.setText("Your IDU / STB / C6-ODU");
+        if (!countsRegistered) { RedSync.get(this).addListener(countsCb); countsRegistered = true; }
+        refreshCounts();
         loadUpdates();
     }
 
@@ -385,6 +391,82 @@ public class HomeActivity extends Activity {
     }
 
     private static String nz(String s) { return s == null ? "" : s; }
+
+    // ---------- कार्ड के बड़े आँकड़े ----------
+    private TextView redBig, redSub, devBig, devSub, woBig, woSub;
+    private boolean countsRegistered = false;
+    private final Runnable countsCb = () -> runOnUiThread(this::refreshCounts);
+
+    private static int tokens(String s) {
+        if (s == null || s.trim().isEmpty()) return 0;
+        int n = 0;
+        for (String p : s.trim().split("[\\s,;]+")) if (!p.isEmpty()) n++;
+        return n;
+    }
+
+    /** Red Data के कस्टमर और डिवाइस, My Devices की गिनती और WO Matched की संख्या (पीछे थ्रेड में गिनकर) */
+    private void refreshCounts() {
+        if (redBig == null) return;
+        final DevStore ds = new DevStore(this);
+        final int idu = ds.count("IDU"), stb = ds.count("STB"), odu = ds.count("ODU");
+        devBig.setText(String.valueOf(idu + stb + odu));
+        devSub.setText("IDU " + idu + "  •  STB " + stb + "  •  ODU " + odu);
+        new Thread(() -> {
+            int cust = 0, devs = 0;
+            for (String[] pair : RedSync.get(this).snapshot()) {
+                cust++;
+                try {
+                    org.json.JSONObject o = new org.json.JSONObject(pair[1]);
+                    devs += tokens(o.optString("rsn", "")) + tokens(o.optString("stb", "")) + tokens(o.optString("odu", ""));
+                } catch (Exception ignored) { }
+            }
+            final int fc = cust, fd = devs;
+            final int matched = MatchedWoActivity.countMatches(HomeActivity.this);
+            runOnUiThread(() -> {
+                if (redBig == null) return;
+                redBig.setText(String.valueOf(fc));
+                redSub.setText(fd + " devices  •  Village-wise • Status & Call");
+                woBig.setText(String.valueOf(matched));
+            });
+        }).start();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (countsRegistered) { RedSync.get(this).removeListener(countsCb); countsRegistered = false; }
+        super.onDestroy();
+    }
+
+    /** रंगीन बड़ा कार्ड: बाईं तरफ़ आइकन + नाम, दाईं तरफ़ बड़ी संख्या. out[0] = नीचे की लाइन, out[1] = बड़ी संख्या */
+    private View bigCard(String emoji, String title, String bigLabel, int[] pal, TextView[] out, final Class<?> target) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        c.setPadding(Ui.dp(this, 20), Ui.dp(this, 24), Ui.dp(this, 20), Ui.dp(this, 24));
+        c.setBackground(Ui.gradCard(this, pal, 24));
+        c.addView(Ui.text(this, emoji, 38, Color.WHITE, false), Ui.lp(this, -2, -2, 0, 0, 14, 0));
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(Ui.text(this, title, 22, Color.WHITE, true));
+        TextView sub = Ui.text(this, "", 12.5f, 0xDDFFFFFF, false);
+        col.addView(sub, Ui.lp(this, -2, -2, 0, 4, 0, 0));
+        c.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        LinearLayout right = new LinearLayout(this);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView big = Ui.text(this, "0", 36, Color.WHITE, true);
+        big.setGravity(Gravity.CENTER);
+        right.addView(big);
+        right.addView(Ui.text(this, bigLabel, 12, 0xCCFFFFFF, false));
+        c.addView(right, Ui.lp(this, -2, -2, 10, 0, 0, 0));
+
+        out[0] = sub;
+        out[1] = big;
+        c.setOnClickListener(v -> startActivity(new Intent(this, target)));
+        return c;
+    }
 
     private View card(String emoji, String title, String sub, int color, final Class<?> target) {
         LinearLayout c = new LinearLayout(this);
