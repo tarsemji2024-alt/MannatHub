@@ -541,7 +541,7 @@ final class CleanEntry {
                     String nameShown = shorten(scan.namesOnly.get(idx));
 
                     paint.accept(shownStep, totalScanned, pct, nameShown, new String[]{
-                            "स्कैन हो रहा है: " + nameShown,
+                            "Scanning: " + nameShown,
                             "Scanning • " + pct + "%",
                             "सभी नाम बारी-बारी स्कैन हो रहे हैं...",
                             "1 मिनट में सभी " + totalScanned + " नाम पूरे होंगे"
