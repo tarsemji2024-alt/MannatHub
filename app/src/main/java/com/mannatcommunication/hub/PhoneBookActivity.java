@@ -743,9 +743,13 @@ public class PhoneBookActivity extends Activity {
                     openVillageEditCopyPasteDialog(k, vName);
                     return true;
                 });
+                final int cardIdx = idx;
                 View swipeCard = wrapVillageSwipeDelete(vc, () -> {
                     vDlg.dismiss();
                     deleteVillageByKey(k, vName, cnt);
+                }, () -> {
+                    vDlg.dismiss();
+                    editVillageNameCard(k, vName, cnt, cardIdx);
                 });
                 vList.addView(swipeCard, VillageUi.cardLp(this));
             }
@@ -761,7 +765,7 @@ public class PhoneBookActivity extends Activity {
     }
 
     /** लेफ़्ट या राइट स्लाइड करने पर गाँव डिलीट करने वाला रैपर */
-    private View wrapVillageSwipeDelete(final View cardView, final Runnable onDelete) {
+    private View wrapVillageSwipeDelete(final View cardView, final Runnable onDelete, final Runnable onDouble) {
         final FrameLayout wrap = new FrameLayout(this);
         final FrameLayout bg = new FrameLayout(this);
         bg.setBackground(box(0xFFDC2626, 16, 0));
@@ -797,8 +801,14 @@ public class PhoneBookActivity extends Activity {
                         }
 
                         @Override
-                        public boolean onSingleTapUp(MotionEvent e) {
+                        public boolean onSingleTapConfirmed(MotionEvent e) {   // डबल-टैप का इंतज़ार करके तब एक टैप माना जाए
                             if (!swiped[0]) cardView.callOnClick();
+                            return true;
+                        }
+
+                        @Override
+                        public boolean onDoubleTap(MotionEvent e) {            // डबल क्लिक = गाँव का नाम सुधारने वाला रंगीन कार्ड
+                            if (!swiped[0] && onDouble != null) onDouble.run();
                             return true;
                         }
 
@@ -839,6 +849,28 @@ public class PhoneBookActivity extends Activity {
     }
 
     /** गाँव को दबाए रखने पर: Edit + Copy + Paste */
+    /** डबल क्लिक: Red Data जैसा रंगीन "गाँव का नाम सुधारें" कार्ड. Back दबाते ही नाम सेव */
+    private void editVillageNameCard(final String targetKey, final String curName, int count, int idx) {
+        VillageUi.editName(this, curName, count, idx, newName -> {
+            List<PhoneBookStore.Contact> allList = store.all();
+            int updated = 0;
+            for (PhoneBookStore.Contact c : allList) {
+                if (villageKey(c).equals(targetKey)) {
+                    c.village = newName;
+                    updated++;
+                }
+            }
+            store.saveAll(allList);
+            if (targetKey.equals(selectedKey)) {
+                selectedKey = newName.toLowerCase(Locale.ROOT);
+                selectedLabel = newName;
+                updateVillageButton();
+            }
+            reload();
+            toast(updated + " कस्टमर का गाँव \"" + newName + "\" हो गया ✅");
+        }, this::pickVillage);
+    }
+
     private void openVillageEditCopyPasteDialog(final String targetKey, final String currentName) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
