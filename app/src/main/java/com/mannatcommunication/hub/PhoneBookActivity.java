@@ -85,6 +85,7 @@ public class PhoneBookActivity extends Activity {
 
     private String selectedKey = null;          // null = All Village, "" = बिना गाँव, बाकी = गाँव (छोटे अक्षरों में)
     private String selectedLabel = ALL_VILLAGES;
+    private String copiedVillageName = "";
 
     private String msg = "";
 
@@ -301,7 +302,6 @@ public class PhoneBookActivity extends Activity {
                 || checkSelfPermission(android.Manifest.permission.READ_CALL_LOG) == android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
 
-
     /** Red Data + Jio + फ़ोन के Contacts और Call History के नंबर अपने-आप जुड़ें (पीछे थ्रेड में, ऐप अटकेगा नहीं) */
     private void runSync() {
         syncing = true;
@@ -350,7 +350,6 @@ public class PhoneBookActivity extends Activity {
     }
 
     // ---------------------------------------------------------------- सूची और फ़िल्टर
-
     // ---------------------------------------------------------------- Call History के नाम (Truecaller सर्च)
 
     private static boolean namelessHistory(PhoneBookStore.Contact c) {
@@ -685,20 +684,24 @@ public class PhoneBookActivity extends Activity {
             itemNames.add("बिना गाँव");
             itemCounts.add(none);
         }
+
         final android.app.Dialog vDlg = new android.app.Dialog(this, android.R.style.Theme_Material_NoActionBar);
         LinearLayout vRoot = new LinearLayout(this);
         vRoot.setOrientation(LinearLayout.VERTICAL);
-        vRoot.setBackground(VillageUi.panelBg(this, 0));          // पूरी स्क्रीन, Red Data की गाँव-सूची जैसी
+        vRoot.setBackground(VillageUi.panelBg(this, 0));
+
         LinearLayout vHead = new LinearLayout(this);
         vHead.setOrientation(LinearLayout.HORIZONTAL);
         vHead.setGravity(Gravity.CENTER_VERTICAL);
         vHead.setPadding(dp(16), dp(18), dp(10), dp(10));
+
         TextView vTitle = new TextView(this);
         vTitle.setText("Villages (" + keys.size() + ")");
         vTitle.setTextColor(Color.WHITE);
         vTitle.setTextSize(19);
         vTitle.setTypeface(null, android.graphics.Typeface.BOLD);
         vHead.addView(vTitle, new LinearLayout.LayoutParams(0, -2, 1f));
+
         TextView vClose = new TextView(this);
         vClose.setText("✕");
         vClose.setTextColor(Color.WHITE);
@@ -707,46 +710,253 @@ public class PhoneBookActivity extends Activity {
         vClose.setOnClickListener(v -> vDlg.dismiss());
         vHead.addView(vClose);
         vRoot.addView(vHead);
+
         android.widget.ScrollView vSv = new android.widget.ScrollView(this);
         LinearLayout vList = new LinearLayout(this);
         vList.setOrientation(LinearLayout.VERTICAL);
         vList.setPadding(dp(14), dp(6), dp(14), dp(16));
         vSv.addView(vList);
+
         for (int idx = 0; idx < itemNames.size(); idx++) {
             final int wIdx = idx;
-            LinearLayout vc = VillageUi.card(this, idx, itemNames.get(idx), String.valueOf(itemCounts.get(idx)));
-            VillageUi.attach(vc, this,
-                    () -> {                                   // एक क्लिक = इस गाँव के कस्टमर
-                        selectedKey = itemKeys.get(wIdx);
-                        selectedLabel = itemNames.get(wIdx);
-                        updateVillageButton();
-                        applyFilter();
-                        listView.setSelection(0);
-                        vDlg.dismiss();
-                    },
-                    () -> {                                   // डबल क्लिक = गाँव का नाम सुधारो
-                        String k = itemKeys.get(wIdx);
-                        if (k != null && !k.isEmpty()) {
-                            vDlg.dismiss();
-                            renameVillageBatch(k, itemNames.get(wIdx), itemCounts.get(wIdx), wIdx);
-                        }
-                    },
-                    () -> {                                   // दबाए रखो = गाँव डिलीट
-                        String k = itemKeys.get(wIdx);
-                        if (k != null && !k.isEmpty()) {
-                            vDlg.dismiss();
-                            deleteVillageBatch(k, itemNames.get(wIdx), itemCounts.get(wIdx), wIdx);
-                        }
-                    });
-            vList.addView(vc, VillageUi.cardLp(this));
+            final String k = itemKeys.get(wIdx);
+            final String vName = itemNames.get(wIdx);
+            final int cnt = itemCounts.get(wIdx);
+
+            LinearLayout vc = VillageUi.card(this, idx, vName, String.valueOf(cnt));
+            final Runnable onSelect = () -> {
+                selectedKey = k;
+                selectedLabel = vName;
+                updateVillageButton();
+                applyFilter();
+                listView.setSelection(0);
+                vDlg.dismiss();
+            };
+
+            if (k == null || k.isEmpty()) {
+                vc.setOnClickListener(v -> onSelect.run());
+                vList.addView(vc, VillageUi.cardLp(this));
+            } else {
+                vc.setOnClickListener(v -> onSelect.run());
+                vc.setOnLongClickListener(v -> {
+                    vDlg.dismiss();
+                    openVillageEditCopyPasteDialog(k, vName);
+                    return true;
+                });
+                View swipeCard = wrapVillageSwipeDelete(vc, () -> {
+                    vDlg.dismiss();
+                    deleteVillageByKey(k, vName, cnt);
+                });
+                vList.addView(swipeCard, VillageUi.cardLp(this));
+            }
         }
+
         vRoot.addView(vSv, new LinearLayout.LayoutParams(-1, 0, 1f));
         vDlg.setContentView(vRoot);
         vDlg.show();
         if (vDlg.getWindow() != null) {
-            vDlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF022C22));
-            vDlg.getWindow().setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT);
+            vDlg.getWindow().setBackgroundDrawable(new ColorDrawable(0xFF022C22));
+            vDlg.getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
         }
+    }
+
+    /** लेफ़्ट या राइट स्लाइड करने पर गाँव डिलीट करने वाला रैपर */
+    private View wrapVillageSwipeDelete(final View cardView, final Runnable onDelete) {
+        final FrameLayout wrap = new FrameLayout(this);
+        final FrameLayout bg = new FrameLayout(this);
+        bg.setBackground(box(0xFFDC2626, 16, 0));
+        bg.setVisibility(View.INVISIBLE);
+
+        TextView leftLbl = new TextView(this);
+        leftLbl.setText("🗑 Delete");
+        leftLbl.setTextColor(Color.WHITE);
+        leftLbl.setTypeface(null, android.graphics.Typeface.BOLD);
+        leftLbl.setPadding(dp(16), 0, dp(16), 0);
+        bg.addView(leftLbl, new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.CENTER_VERTICAL));
+
+        TextView rightLbl = new TextView(this);
+        rightLbl.setText("🗑 Delete");
+        rightLbl.setTextColor(Color.WHITE);
+        rightLbl.setTypeface(null, android.graphics.Typeface.BOLD);
+        rightLbl.setPadding(dp(16), 0, dp(16), 0);
+        bg.addView(rightLbl, new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL));
+
+        wrap.addView(bg, new FrameLayout.LayoutParams(-1, -1));
+        wrap.addView(cardView, new FrameLayout.LayoutParams(-1, -2));
+
+        final float[] downX = {0f};
+        final boolean[] swiped = {false};
+        cardView.setOnTouchListener(new View.OnTouchListener() {
+            final GestureDetector gd = new GestureDetector(PhoneBookActivity.this,
+                    new GestureDetector.SimpleOnGestureListener() {
+                        @Override
+                        public boolean onDown(MotionEvent e) {
+                            downX[0] = e.getRawX();
+                            swiped[0] = false;
+                            return true;
+                        }
+
+                        @Override
+                        public boolean onSingleTapUp(MotionEvent e) {
+                            if (!swiped[0]) cardView.callOnClick();
+                            return true;
+                        }
+
+                        @Override
+                        public void onLongPress(MotionEvent e) {
+                            if (!swiped[0]) cardView.performLongClick();
+                        }
+                    });
+
+            @Override
+            public boolean onTouch(View v, MotionEvent ev) {
+                gd.onTouchEvent(ev);
+                if (ev.getActionMasked() == MotionEvent.ACTION_MOVE) {
+                    float dx = ev.getRawX() - downX[0];
+                    if (Math.abs(dx) > dp(24)) {
+                        swiped[0] = true;
+                        if (wrap.getParent() != null) {
+                            wrap.getParent().requestDisallowInterceptTouchEvent(true);
+                        }
+                        cardView.setTranslationX(dx);
+                        bg.setVisibility(View.VISIBLE);
+                    }
+                } else if (ev.getActionMasked() == MotionEvent.ACTION_UP || ev.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                    float tx = cardView.getTranslationX();
+                    if (Math.abs(tx) > dp(110)) {
+                        cardView.setTranslationX(0f);
+                        bg.setVisibility(View.INVISIBLE);
+                        if (onDelete != null) onDelete.run();
+                        return true;
+                    }
+                    cardView.animate().translationX(0f).setDuration(150)
+                            .withEndAction(() -> bg.setVisibility(View.INVISIBLE)).start();
+                }
+                return true;
+            }
+        });
+        return wrap;
+    }
+
+    /** गाँव को दबाए रखने पर: Edit + Copy + Paste */
+    private void openVillageEditCopyPasteDialog(final String targetKey, final String currentName) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(18), dp(14), dp(18), dp(8));
+
+        final EditText etName = new EditText(this);
+        etName.setText(currentName);
+        etName.setSelection(etName.getText().length());
+        etName.setSingleLine(true);
+        etName.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        box.addView(etName, new LinearLayout.LayoutParams(-1, -2));
+
+        LinearLayout actionRow = new LinearLayout(this);
+        actionRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, -2);
+        alp.topMargin = dp(12);
+        box.addView(actionRow, alp);
+
+        TextView btnCopy = new TextView(this);
+        btnCopy.setText("📋 Copy");
+        btnCopy.setTextColor(Color.WHITE);
+        btnCopy.setTypeface(null, android.graphics.Typeface.BOLD);
+        btnCopy.setGravity(Gravity.CENTER);
+        btnCopy.setPadding(dp(10), dp(10), dp(10), dp(10));
+        btnCopy.setBackground(box(0xFF2563EB, 12, 0));
+        btnCopy.setOnClickListener(v -> {
+            String txt = etName.getText().toString().trim();
+            if (txt.isEmpty()) txt = currentName;
+            copiedVillageName = txt;
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("Village", txt));
+            }
+            toast("कॉपी हो गया: " + txt);
+        });
+
+        TextView btnPaste = new TextView(this);
+        btnPaste.setText("📥 Paste");
+        btnPaste.setTextColor(Color.WHITE);
+        btnPaste.setTypeface(null, android.graphics.Typeface.BOLD);
+        btnPaste.setGravity(Gravity.CENTER);
+        btnPaste.setPadding(dp(10), dp(10), dp(10), dp(10));
+        btnPaste.setBackground(box(0xFF059669, 12, 0));
+        btnPaste.setOnClickListener(v -> {
+            String pasted = copiedVillageName;
+            if (pasted == null || pasted.trim().isEmpty()) {
+                android.content.ClipboardManager cm =
+                        (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null
+                        && cm.getPrimaryClip().getItemCount() > 0) {
+                    CharSequence cs = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+                    if (cs != null) pasted = cs.toString().trim();
+                }
+            }
+            if (pasted == null || pasted.trim().isEmpty()) {
+                toast("पेस्ट करने के लिए पहले कोई गाँव कॉपी करें");
+                return;
+            }
+            etName.setText(pasted.trim());
+            etName.setSelection(etName.getText().length());
+            toast("पेस्ट हो गया: " + pasted.trim());
+        });
+
+        LinearLayout.LayoutParams pCopy = new LinearLayout.LayoutParams(0, -2, 1f);
+        pCopy.rightMargin = dp(6);
+        LinearLayout.LayoutParams pPaste = new LinearLayout.LayoutParams(0, -2, 1f);
+        pPaste.leftMargin = dp(6);
+        actionRow.addView(btnCopy, pCopy);
+        actionRow.addView(btnPaste, pPaste);
+
+        new AlertDialog.Builder(this)
+                .setTitle("गाँव एडिट / Copy / Paste")
+                .setView(box)
+                .setPositiveButton("Save", (d, w) -> {
+                    String newName = etName.getText().toString().trim();
+                    if (newName.isEmpty()) {
+                        toast("गाँव का नाम खाली नहीं हो सकता");
+                        pickVillage();
+                        return;
+                    }
+                    List<PhoneBookStore.Contact> allList = store.all();
+                    int updated = 0;
+                    for (PhoneBookStore.Contact c : allList) {
+                        if (villageKey(c).equals(targetKey)) {
+                            c.village = newName;
+                            updated++;
+                        }
+                    }
+                    store.saveAll(allList);
+                    if (targetKey.equals(selectedKey)) {
+                        selectedKey = newName.toLowerCase(Locale.ROOT);
+                        selectedLabel = newName;
+                        updateVillageButton();
+                    }
+                    reload();
+                    toast(updated + " कस्टमर का गाँव \"" + newName + "\" हो गया ✅");
+                    pickVillage();
+                })
+                .setNegativeButton("Cancel", (d, w) -> pickVillage())
+                .show();
+    }
+
+    private void deleteVillageByKey(final String targetKey, final String vName, int count) {
+        List<PhoneBookStore.Contact> allList = store.all();
+        List<PhoneBookStore.Contact> kept = new ArrayList<>();
+        for (PhoneBookStore.Contact c : allList) {
+            if (!villageKey(c).equals(targetKey)) kept.add(c);
+        }
+        store.saveAll(kept);
+        if (targetKey.equals(selectedKey)) {
+            selectedKey = null;
+            selectedLabel = ALL_VILLAGES;
+            updateVillageButton();
+        }
+        reload();
+        toast("\"" + vName + "\" (" + count + ") डिलीट हो गया");
+        pickVillage();
     }
 
     // ---------------------------------------------------------------- कार्ड की सूची (रंगीन)
@@ -804,7 +1014,6 @@ public class PhoneBookActivity extends Activity {
             Holder h;
             if (cv == null) {
                 h = new Holder();
-                // wrap = पीछे लाल डिलीट परत + आगे कार्ड (SwipeListView यही R.id.card / R.id.binLayer ढूँढता है)
                 FrameLayout wrap = new FrameLayout(PhoneBookActivity.this);
                 wrap.setPadding(0, 0, 0, dp(10));
 
@@ -844,8 +1053,8 @@ public class PhoneBookActivity extends Activity {
 
                 LinearLayout btns = new LinearLayout(PhoneBookActivity.this);
                 btns.setOrientation(LinearLayout.VERTICAL);
-                h.call = iconTile(GlyphIcon.CALL, 0xFF1D4ED8, 0xFF4ADE80);      // नीला बटन, हरा कॉल आइकन
-                h.wa = iconTile(GlyphIcon.WA, 0xFF0A1A12, 0xFF22C55E);          // हरा WhatsApp आइकन
+                h.call = iconTile(GlyphIcon.CALL, 0xFF1D4ED8, 0xFF4ADE80);
+                h.wa = iconTile(GlyphIcon.WA, 0xFF0A1A12, 0xFF22C55E);
                 btns.addView(h.call, new LinearLayout.LayoutParams(dp(46), dp(46)));
                 LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(dp(46), dp(46));
                 wlp.topMargin = dp(8);
@@ -861,7 +1070,6 @@ public class PhoneBookActivity extends Activity {
                 h = (Holder) cv.getTag();
             }
 
-            // दोबारा इस्तेमाल हो रही पंक्ति: स्वाइप की हालत साफ़ करो
             h.card.animate().cancel();
             h.card.setTranslationX(0f);
             h.bin.setVisibility(View.INVISIBLE);
@@ -961,7 +1169,6 @@ public class PhoneBookActivity extends Activity {
         String body = msg.replace("{नाम}", name).replace("{name}", name)
                 .replace("{गाँव}", village).replace("{मोबाइल}", mobile);
         if (hasTokens) return body.trim();
-        // हर कस्टमर को उसके अपने नाम, गाँव और नंबर से नमस्ते
         StringBuilder h = new StringBuilder("🙏 नमस्ते");
         if (!name.isEmpty()) h.append(' ').append(name).append(" जी");
         h.append(",\n");
@@ -1283,7 +1490,7 @@ public class PhoneBookActivity extends Activity {
         waIndex++;
         waOpened = true;
         if (waAuto) WhatsAppSendService.begin("91" + tenDigits(c.mobile));
-        if (!openChat(c, waAuto)) {              // WhatsApp खुला ही नहीं: onResume नहीं आएगा, इसलिए यहीं रोको
+        if (!openChat(c, waAuto)) {
             if (waAuto) WhatsAppSendService.cancel();
             finishQueue();
             toast("WhatsApp नहीं खुला - भेजना रोक दिया");
@@ -1297,7 +1504,6 @@ public class PhoneBookActivity extends Activity {
         reload();
     }
 
-    // manual मोड: अगला चैट खोलने से पहले पूछो
     private void showNext() {
         if (waIndex >= waQueue.size()) {
             finishQueue();
@@ -1315,18 +1521,17 @@ public class PhoneBookActivity extends Activity {
                 .show();
     }
 
-    // auto मोड: Send की कोशिश के बाद ऐप में वापस
     private void autoNext() {
         PhoneBookStore.Contact c = waQueue.get(waIndex - 1);
         int r = WhatsAppSendService.result;
-        if (r == 1) {                                    // भेजें दब गया
+        if (r == 1) {
             markSent(c);
-        } else if (r == 3) {                             // नंबर WhatsApp पर नहीं है
+        } else if (r == 3) {
             c.waSent = "Not on WhatsApp";
             store.setSent(c, "Not on WhatsApp");
             reload();
             toast(PhoneBookStore.safe(c.name) + ": WhatsApp पर नहीं, छोड़ा");
-        } else {                                         // Send नहीं मिला: अगला (इसे अगली बार फिर मौका मिलेगा)
+        } else {
             toast(PhoneBookStore.safe(c.name) + ": Send नहीं मिला, छोड़ा");
         }
         showCountdown();
@@ -1341,7 +1546,7 @@ public class PhoneBookActivity extends Activity {
         final PhoneBookStore.Contact next = waQueue.get(waIndex);
         long now = System.currentTimeMillis();
         long gap = waDelay() * 1000L;
-        if (waEndMs > 0 && now + gap > waEndMs) {                // तय समय पूरा: बाक़ी अगली बार वहीं से
+        if (waEndMs > 0 && now + gap > waEndMs) {
             int rest = waQueue.size() - waIndex;
             finishQueue();
             new AlertDialog.Builder(this)
@@ -1385,7 +1590,6 @@ public class PhoneBookActivity extends Activity {
         toast("डिलीट हो गया" + (nm.isEmpty() ? "" : ": " + nm));
     }
 
-    /** रंगीन कार्ड का एक खाना: ऊपर चमकीला नाम, अंदर हिंट, मोटे सफ़ेद अक्षर */
     private EditText colorField(LinearLayout col, String label, String hint, String value, int inputType, int labelColor) {
         TextView lb = new TextView(this);
         lb.setText(label);
@@ -1435,7 +1639,6 @@ public class PhoneBookActivity extends Activity {
         return true;
     }
 
-    /** एडिट / नया कस्टमर: एडिट खुला हो तो नीचे खींचने पर यह सेव होकर नया कस्टमर खुलता है */
     private void openEditDialog(final PhoneBookStore.Contact c, final boolean isNew) {
         final Dialog dlg = new Dialog(this);
         dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -1476,7 +1679,6 @@ public class PhoneBookActivity extends Activity {
         final EditText eAddress = colorField(col, "🏠 पूरा पता", "पता लिखें", PhoneBookStore.safe(c.address),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, 0xFFFCA5A5);
 
-        // Save बटन नहीं: Back दबाने (या बाहर छूने) पर अपने-आप सेव
         final boolean[] done = {false};
         final Runnable saveNow = () -> {
             if (done[0]) return;
@@ -1486,7 +1688,7 @@ public class PhoneBookActivity extends Activity {
                     a1 = eAddress.getText().toString().trim();
             if (!isNew && n1.equals(PhoneBookStore.safe(c.name)) && f1.equals(PhoneBookStore.safe(c.fatherName))
                     && m1.equals(PhoneBookStore.safe(c.mobile)) && v1.equals(PhoneBookStore.safe(c.village))
-                    && a1.equals(PhoneBookStore.safe(c.address))) return;       // कुछ बदला नहीं
+                    && a1.equals(PhoneBookStore.safe(c.address))) return;
             if (commitContact(c, isNew, n1, f1, m1, v1, a1, false)) toast("सेव हो गया ✅");
         };
         dlg.setOnDismissListener(d -> saveNow.run());
@@ -1508,61 +1710,4 @@ public class PhoneBookActivity extends Activity {
         dlg.show();
         if (isNew) eName.requestFocus();
     }
-
-    private void renameVillageBatch(final String oldKey, final String oldName, int count, int idx) {
-        VillageUi.editName(this, oldName, count, idx, nv -> {
-            List<PhoneBookStore.Contact> allList = store.all();
-            for (PhoneBookStore.Contact c : allList) {
-                if (villageKey(c).equals(oldKey)) c.village = nv;
-            }
-            store.saveAll(allList);
-            if (oldKey.equals(selectedKey)) {
-                selectedKey = nv.trim().toLowerCase(Locale.ROOT);
-                selectedLabel = nv;
-                updateVillageButton();
-            }
-            reload();
-            toast("गाँव अपडेट हो गया ✅");
-        }, this::pickVillage);                               // सेव / Back के बाद सूची फिर खुल जाती है
-    }
-
-    private void deleteVillageBatch(final String targetKey, final String vName, int count, int idx) {
-        VillageUi.confirmDelete(this, vName, count, idx, () -> {
-            List<PhoneBookStore.Contact> allList = store.all();
-            List<PhoneBookStore.Contact> kept = new ArrayList<>();
-            for (PhoneBookStore.Contact c : allList) {
-                if (!villageKey(c).equals(targetKey)) kept.add(c);
-            }
-            store.saveAll(kept);
-            if (targetKey.equals(selectedKey)) {
-                selectedKey = null;
-                selectedLabel = ALL_VILLAGES;
-                updateVillageButton();
-            }
-            reload();
-            toast("गाँव हट गया");
-        }, this::pickVillage);
-    }
-
-    private EditText makeField(String hint, int inputType) {
-        EditText et = new EditText(this);
-        et.setHint(hint);
-        et.setInputType(inputType);
-        et.setSingleLine(true);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-        p.bottomMargin = dp(8);
-        et.setLayoutParams(p);
-        return et;
-    }
-
-    private TextView makeVillageTitle(String t) {
-        TextView tv = new TextView(this);
-        tv.setText(t);
-        tv.setTextSize(20);
-        tv.setTextColor(Color.WHITE);
-        tv.setTypeface(null, android.graphics.Typeface.BOLD);
-        tv.setPadding(dp(4), 0, dp(4), dp(12));
-        return tv;
-    }
-
 }
