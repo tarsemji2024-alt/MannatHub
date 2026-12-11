@@ -52,6 +52,7 @@ import java.util.ArrayList;
  *  - सर्च बॉक्स: एक टैप = नंबर टाइप करो (कीबोर्ड का Search दबाओ), डबल टैप या 📷 = स्कैनर
  *    नंबर तीनों ऐप (Red Data, Jio Customers, All Devices) के डेटा में ढूँढकर कार्ड दिखता है
  *  - तीन कार्ड: Red Data / Jio Customers / All Devices
+ *  - WhatsApp Replies बटन: क्लिक = RepliesActivity, लॉन्ग प्रेस = EngineersActivity
  *  - WhatsApp ऑटो-सेंड बंद हो तभी चेतावनी दिखती है, चालू होते ही गायब
  */
 public class HubActivity extends Activity {
@@ -121,7 +122,7 @@ public class HubActivity extends Activity {
         root.setPadding(dp(8), 0, dp(8), dp(8));
 
         // ---- सबसे ऊपर का हेडर (All Devices जैसा): फ़ोटो, नाम, Tarsem ji, Jio लोगो + मोबाइल, रेखा ----
-                final LinearLayout headerCard = new LinearLayout(this);
+        final LinearLayout headerCard = new LinearLayout(this);
         headerCard.setOrientation(LinearLayout.VERTICAL);
         headerCard.setBackground(glass(0xFF8B7FFF, 24));
         LinearLayout row1 = new LinearLayout(this);
@@ -224,7 +225,8 @@ public class HubActivity extends Activity {
         searchGestures = SearchBoxGestures.attach(etSearch);
         sr.addView(etSearch, new LinearLayout.LayoutParams(0, -2, 1f));
         root.addView(sr, lp(-1, -2, 0, 8, 0, 0));
-        // ---- तीन चमकदार कार्ड (गिनती के साथ) ----
+
+        // ---- चार चमकदार कार्ड (गिनती के साथ) ----
         LinearLayout.LayoutParams lpRed = lp(-1, 0, 0, 7, 0, 0);
         lpRed.weight = 1f;
         root.addView(card("📖", "Red Data", 0xFFFF3B6B, RedDataActivity.class, 0,
@@ -239,16 +241,16 @@ public class HubActivity extends Activity {
         lpDev.weight = 1f;
         root.addView(card("📶", "All Devices", 0xFF2ECC71, DevicesActivity.class, 2,
                 () -> excelSheet("All Devices", DevicesActivity.class)), lpDev);
+
         LinearLayout.LayoutParams lpPhone = lp(-1, 0, 0, 7, 0, 0);
         lpPhone.weight = 1f;
         root.addView(card("📒", "Phone Book", 0xFF9B59B6, PhoneBookActivity.class, 3,
                 () -> phoneBookSheet()), lpPhone);
 
-        // ---- छोटा बटन: किस-किस ग्राहक ने WhatsApp पर रिप्लाई किया ----
-        tvReplies = text("💬  WhatsApp Replies", 16, Color.WHITE, true);
+        // ---- WhatsApp Replies बटन: क्लिक = Replies, लॉन्ग प्रेस = Engineers ----
+        tvReplies = text("💬  WhatsApp Replies", 17, Color.WHITE, true);
         tvReplies.setGravity(Gravity.CENTER);
-        tvReplies.setPadding(dp(12), dp(7), dp(12), dp(7));
-        tvReplies.setTextSize(17);
+        tvReplies.setPadding(dp(12), dp(8), dp(12), dp(8));
         GradientDrawable rb = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF3DE08C, 0xFF15A86B});
         rb.setCornerRadius(dp(24));
         rb.setStroke(dp(2), 0xFF8CFFC4);
@@ -259,19 +261,11 @@ public class HubActivity extends Activity {
             tvReplies.setOutlineAmbientShadowColor(0xFF2ECC71);
         }
         tvReplies.setOnClickListener(v -> startActivity(new Intent(this, RepliesActivity.class)));
+        tvReplies.setOnLongClickListener(v -> {
+            startActivity(new Intent(this, EngineersActivity.class));
+            return true;
+        });
         root.addView(tvReplies, lp(-1, -2, 0, 8, 0, 0));
-
-        // ---- इंजीनियर: गाँव -> इंजीनियर -> उनकी All Devices; नए इंजीनियर की मंज़ूरी ----
-        tvEng = text("👷  Engineers", 16, Color.WHITE, true);
-        tvEng.setGravity(Gravity.CENTER);
-        tvEng.setPadding(dp(12), dp(7), dp(12), dp(7));
-        GradientDrawable eb = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF5A4300, 0xFF8A6500});
-        eb.setCornerRadius(dp(24));
-        eb.setStroke(dp(2), 0xFFFFD21F);
-        tvEng.setBackground(eb);
-        tvEng.setOnClickListener(v -> startActivity(new Intent(this, EngineersActivity.class)));
-        root.addView(tvEng, lp(-1, -2, 0, 8, 0, 0));
-
 
         // ---- WhatsApp ऑटो-सेंड: बंद हो तभी दिखता है, चालू होते ही गायब ----
         tvAccess = text("⚠  WhatsApp ऑटो-सेंड बंद है - चालू करने के लिए यहाँ दबाइए", 14, 0xFFFFB74D, true);
@@ -328,15 +322,17 @@ public class HubActivity extends Activity {
     private com.google.firebase.firestore.ListenerRegistration engPendingReg;
     private int lastPending = -1;
 
-    /** Engineers बटन पर "N waiting": नए साइन-अप या दोबारा अप्रूवल माँगने वालों की गिनती, और नया आने पर संदेश */
+    /** नए साइन-अप या दोबारा अप्रूवल माँगने वालों पर संदेश (Engineers अब WhatsApp Replies लॉन्ग-प्रेस से खुलता है) */
     private void watchPendingEngineers() {
-        if (engPendingReg != null || tvEng == null) return;
+        if (engPendingReg != null) return;
         final SyncManager sm = SyncManager.get(this);
         if (!sm.engineersReady()) return;
         engPendingReg = sm.workspaceCol("engineers").whereEqualTo("approved", false).addSnapshotListener((snap, err) -> {
             if (err != null || snap == null) return;
             int n = snap.size();
-            tvEng.setText(n > 0 ? "👷  Engineers  •  🔔 " + n + " waiting for approval" : "👷  Engineers");
+            if (tvEng != null) {
+                tvEng.setText(n > 0 ? "👷  Engineers  •  🔔 " + n + " waiting for approval" : "👷  Engineers");
+            }
             if (lastPending >= 0 && n > lastPending) {
                 Toast.makeText(this, "🔔 नया इंजीनियर अप्रूवल माँग रहा है", Toast.LENGTH_LONG).show();
             }
@@ -522,11 +518,11 @@ public class HubActivity extends Activity {
         btnSyncPull.setPadding(dp(16), dp(14), dp(16), dp(14));
         btnSyncPull.setBackground(round(0xFF3B82F6, 14));
         box.addView(btnSyncPull, lp(-1, -2, 0, 0, 0, 0));
-            TextView btnForgot = text("Forgot Password", 15, Color.WHITE, true);
-            btnForgot.setGravity(Gravity.CENTER);
-            btnForgot.setPadding(dp(16), dp(12), dp(16), dp(12));
-            btnForgot.setBackground(round(0xFFF59E0B, 14));
-            box.addView(btnForgot, lp(-1, -2, 0, 10, 0, 0));
+        TextView btnForgot = text("Forgot Password", 15, Color.WHITE, true);
+        btnForgot.setGravity(Gravity.CENTER);
+        btnForgot.setPadding(dp(16), dp(12), dp(16), dp(12));
+        btnForgot.setBackground(round(0xFFF59E0B, 14));
+        box.addView(btnForgot, lp(-1, -2, 0, 10, 0, 0));
 
         final AlertDialog dlg = new AlertDialog.Builder(this)
                 .create();
@@ -554,29 +550,28 @@ public class HubActivity extends Activity {
         dlg.show();
         btnLogin.setOnClickListener(go);
         btnSyncPull.setOnClickListener(go);
-            btnForgot.setOnClickListener(v -> {
-                final String em = email.getText().toString().trim();
-                if (em.isEmpty()) {
-                    Toast.makeText(this, "पहले Email लिखें", Toast.LENGTH_SHORT).show();
-                    return;
+        btnForgot.setOnClickListener(v -> {
+            final String em = email.getText().toString().trim();
+            if (em.isEmpty()) {
+                Toast.makeText(this, "पहले Email लिखें", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            final AlertDialog w = waitDialog("पासवर्ड रीसेट लिंक भेजा जा रहा है...");
+            sm.sendPasswordReset(em, err -> {
+                w.dismiss();
+                if (err == null) {
+                    new AlertDialog.Builder(this)
+                            .setTitle("रीसेट लिंक भेजा गया")
+                            .setMessage("लिंक इस ईमेल पर भेजा गया है:\n" + em)
+                            .setPositiveButton("OK", null).show();
+                } else {
+                    new AlertDialog.Builder(this)
+                            .setTitle("रीसेट नहीं हो सका")
+                            .setMessage(err)
+                            .setPositiveButton("OK", null).show();
                 }
-                final AlertDialog w = waitDialog("पासवर्ड रीसेट लिंक भेजा जा रहा है...");
-                sm.sendPasswordReset(em, err -> {
-                    w.dismiss();
-                    if (err == null) {
-                        new AlertDialog.Builder(this)
-                                .setTitle("रीसेट लिंक भेजा गया")
-                                .setMessage("लिंक इस ईमेल पर भेजा गया है:\n" + em)
-                                .setPositiveButton("OK", null).show();
-                    } else {
-                        new AlertDialog.Builder(this)
-                                .setTitle("रीसेट नहीं हो सका")
-                                .setMessage(err)
-                                .setPositiveButton("OK", null).show();
-                    }
-                });
             });
-        
+        });
     }
 
     private void startSync(final AlertDialog form, String em, String pw, String wsId, boolean upload) {
