@@ -186,8 +186,6 @@ public class JioActivity extends Activity {
         findViewById(R.id.clrIdu).setOnClickListener(v -> { etIduSerial.setText(""); refreshDeviceRows(); });
         findViewById(R.id.clrStb).setOnClickListener(v -> { etStbSerial.setText(""); refreshDeviceRows(); });
 
-        // ऊपर की फ़ोटो (होम स्क्रीन): 1 tap = share backup file, 2 taps = save backup to a file,
-        // long press = restore
         // ऊपर की प्रोफ़ाइल फ़ोटो दबाओ = "Share & Import" शीट (Excel, HTML, Backup, Import सब इसी में)
         findViewById(R.id.imgOwner).setOnClickListener(v -> showShareImportSheet());
         TextView accessWarn = findViewById(R.id.tvAccessWarn);
@@ -227,8 +225,41 @@ public class JioActivity extends Activity {
     private static final int REQ_PHOTO_CAPTURE = 747;
     private static final int REQ_GALLERY_PICK = 748;
     private String pendingCall = "";
+    private long pendingCallCustomerId = -1;
     private long pendingPhotoCustomerId = -1;
     private File pendingPhotoCaptureFile;
+
+    private SharedPreferences actionCountPrefs() {
+        return getSharedPreferences("jio_action_counts", MODE_PRIVATE);
+    }
+
+    private int getCallCount(long customerId) {
+        return actionCountPrefs().getInt("call_" + customerId, 0);
+    }
+
+    private void incrementCallCount(long customerId) {
+        if (customerId <= 0) return;
+        SharedPreferences p = actionCountPrefs();
+        p.edit().putInt("call_" + customerId, p.getInt("call_" + customerId, 0) + 1).apply();
+    }
+
+    private int getWaCount(CustomerItem c) {
+        int stored = actionCountPrefs().getInt("wa_" + c.id, 0);
+        int fromStages = 0;
+        for (String s : MSG_STAGES) {
+            if (Reminder.hasStage(c.stages, s)) fromStages++;
+        }
+        if (c.reminded != null && !c.reminded.trim().isEmpty() && !"NO-WA".equals(c.reminded.trim())) {
+            fromStages = Math.max(fromStages, 1);
+        }
+        return Math.max(stored, fromStages);
+    }
+
+    private void incrementWaCount(long customerId) {
+        if (customerId <= 0) return;
+        SharedPreferences p = actionCountPrefs();
+        p.edit().putInt("wa_" + customerId, p.getInt("wa_" + customerId, 0) + 1).apply();
+    }
 
     // ================= फ़ॉर्म के नए हिस्से: 🗺 नक्शा, 📅 तारीख़, 📷 डिवाइस खाने =================
     private String formLat = "", formLng = "";
@@ -238,7 +269,6 @@ public class JioActivity extends Activity {
         if (t != null) t.setImageResource(formLat.isEmpty() ? R.drawable.ic_gmaps_pin : R.drawable.ic_gmaps_pin_saved);
     }
 
-    // जिस डिवाइस का सीरियल भरा है, सिर्फ़ उसी का खाना दिखता है (HTV/STB न हो तो वह खाना नहीं दिखेगा)
     private void refreshDeviceRows() {
         findViewById(R.id.rowOdu).setVisibility(text(etOduSerial).isEmpty() ? View.GONE : View.VISIBLE);
         findViewById(R.id.rowIdu).setVisibility(text(etIduSerial).isEmpty() ? View.GONE : View.VISIBLE);
@@ -258,7 +288,6 @@ public class JioActivity extends Activity {
         }, c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH), c.get(java.util.Calendar.DAY_OF_MONTH)).show();
     }
 
-    // 🗺 आइकन: फ़ोन का असली Google Maps खुलता है; वहाँ पिन लगाकर Share करने से जगह इस ऐप में आ जाती है
     private void onLocationIcon() {
         hideKeyboard(etLocation);
         final boolean has = !formLat.isEmpty();
@@ -314,9 +343,8 @@ public class JioActivity extends Activity {
         }
     }
 
-    // Google Maps खोलो: जगह पर देर तक दबाओ → पिन → Share → इस ऐप को चुनो
     private void launchGoogleMapsPicker() {
-        silentSave();                                  // नाम लिखा हो तो रिकॉर्ड बन जाए, ताकि जगह उसी में जुड़े
+        silentSave();
         getSharedPreferences("loc_share", MODE_PRIVATE).edit().putLong("id", editingCustomerId).apply();
         new AlertDialog.Builder(this)
                 .setTitle("Google Maps में जगह चुनें")
@@ -343,14 +371,13 @@ public class JioActivity extends Activity {
                 .show();
     }
 
-    // Maps से Share होकर आई लोकेशन: फ़ॉर्म खुला न हो तो वही कस्टमर खोलो जिसके लिए नक्शा खोला था
     private void onLocationShared(String shared) {
         boolean formOpen = formScroll != null && formScroll.getVisibility() == View.VISIBLE;
         if (!formOpen) {
             long id = getSharedPreferences("loc_share", MODE_PRIVATE).getLong("id", -1);
-            getSharedPreferences("loc_share", MODE_PRIVATE).edit().putLong("id", -1).apply();   // एक बार ही इस्तेमाल
+            getSharedPreferences("loc_share", MODE_PRIVATE).edit().putLong("id", -1).apply();
             if (id == -1) {
-                startNewCustomer();                  // कस्टमर पहले से चुना नहीं था: नया कस्टमर बनाकर जगह उसी में डालो
+                startNewCustomer();
                 Toast.makeText(this, "नया कस्टमर खुला है - जगह इसी में जुड़ेगी", Toast.LENGTH_SHORT).show();
             } else {
                 loadCustomer(id);
@@ -383,7 +410,6 @@ public class JioActivity extends Activity {
         }).start();
     }
 
-    // लिंक या लिखे हुए टेक्स्ट में से अक्षांश, देशांतर ढूँढो
     private static double[] parseLatLng(String raw) {
         if (raw == null) return null;
         String s = Uri.decode(raw);
@@ -405,7 +431,6 @@ public class JioActivity extends Activity {
         return null;
     }
 
-    // छोटे लिंक (maps.app.goo.gl) को आगे-आगे खोलकर असली पते से लोकेशन निकालो (बैकग्राउंड थ्रेड में चलाओ)
     private static double[] resolveLatLng(String start) {
         String cur = start;
         for (int hop = 0; hop < 8; hop++) {
@@ -421,7 +446,7 @@ public class JioActivity extends Activity {
                 String loc = c.getHeaderField("Location");
                 if (code >= 300 && code < 400 && loc != null) {
                     String next = new java.net.URL(new java.net.URL(cur), loc).toString();
-                    int ci = next.indexOf("continue=");              // consent वाले पन्ने के अंदर असली लिंक होता है
+                    int ci = next.indexOf("continue=");
                     if (next.contains("consent.google") && ci >= 0) {
                         String cont = next.substring(ci + 9);
                         int amp = cont.indexOf('&');
@@ -431,7 +456,7 @@ public class JioActivity extends Activity {
                     cur = next;
                     continue;
                 }
-                java.io.InputStream in = c.getInputStream();       // पन्ने के अंदर भी देख लो
+                java.io.InputStream in = c.getInputStream();
                 byte[] buf = new byte[200000];
                 int n = 0, r;
                 while (n < buf.length && (r = in.read(buf, n, buf.length - n)) > 0) n += r;
@@ -444,7 +469,6 @@ public class JioActivity extends Activity {
         return null;
     }
 
-    // कॉपी की हुई लोकेशन (Maps में पिन का कोऑर्डिनेट कॉपी करके) पेस्ट करना
     private void pasteLocationFromClipboard() {
         android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         String t = null;
@@ -461,7 +485,6 @@ public class JioActivity extends Activity {
         handleSharedLocation(t);
     }
 
-    // 📍 मेरी मौजूदा जगह (GPS): कस्टमर के घर पर खड़े हों तो सबसे आसान
     private void saveCurrentGpsLocation() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -498,9 +521,7 @@ public class JioActivity extends Activity {
         }
     }
 
-    // ---------- सीरियल खानों में डबल टैप = स्कैनर ----------
     @SuppressLint("ClickableViewAccessibility")
-    /** सीरियल को देर तक दबाने पर: Copy / Paste / Edit */
     private void showSerialMenu(final EditText field) {
         final String cur = field.getText().toString().trim();
         final ArrayList<String> items = new ArrayList<>();
@@ -536,7 +557,6 @@ public class JioActivity extends Activity {
                 .show();
     }
 
-    /** सेव किए ODU / IDU / STB खाने: टैप = एडिट, दबाकर रखो = Copy / Paste (सिस्टम मेन्यू) */
     private void attachRowEdit(final EditText field) {
         field.setFocusable(true);
         field.setFocusableInTouchMode(true);
@@ -544,7 +564,7 @@ public class JioActivity extends Activity {
             if (!hasFocus) {
                 String t = field.getText().toString().trim().toUpperCase(Locale.ROOT).replaceAll("\\s+", "");
                 if (!t.equals(field.getText().toString())) field.setText(t);
-                refreshDeviceRows();                        // खाली छोड़ा तो वह खाना छिप जाएगा
+                refreshDeviceRows();
             }
         });
         field.setOnEditorActionListener((v, actionId, ev) -> {
@@ -554,7 +574,6 @@ public class JioActivity extends Activity {
         });
     }
 
-    /** पट्टी में लिखा / पेस्ट किया RSN: ODU / IDU / STB अपने-आप पहचानकर सही खाने में भर देता है */
     private void commitScanText(EditText et) {
         String raw = et.getText().toString().trim();
         if (raw.isEmpty()) return;
@@ -574,7 +593,7 @@ public class JioActivity extends Activity {
                 scanDevice();
                 return true;
             }
-            @Override public void onLongPress(MotionEvent e) {          // देर तक दबाओ = कॉपी / पेस्ट / बदलो
+            @Override public void onLongPress(MotionEvent e) {
                 showSerialMenu(field);
             }
         });
@@ -588,6 +607,10 @@ public class JioActivity extends Activity {
 
     // ---------- कॉल ----------
     private void callNumber(String mobile) {
+        callNumber(mobile, -1);
+    }
+
+    private void callNumber(String mobile, long customerId) {
         String num = mobile == null ? "" : mobile.replaceAll("[^0-9+]", "");
         if (num.isEmpty()) {
             Toast.makeText(this, "मोबाइल नंबर नहीं है", Toast.LENGTH_SHORT).show();
@@ -596,17 +619,24 @@ public class JioActivity extends Activity {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE)
                 != PackageManager.PERMISSION_GRANTED) {
             pendingCall = num;
+            pendingCallCustomerId = customerId;
             ActivityCompat.requestPermissions(this,
                     new String[]{Manifest.permission.CALL_PHONE}, REQ_CALL);
             return;
         }
-        startCall(num, true);
+        startCall(num, true, customerId);
     }
 
     private void startCall(String num, boolean direct) {
+        startCall(num, direct, -1);
+    }
+
+    private void startCall(String num, boolean direct, long customerId) {
         try {
+            incrementCallCount(customerId);
             startActivity(new Intent(direct ? Intent.ACTION_CALL : Intent.ACTION_DIAL,
                     Uri.parse("tel:" + num)));
+            if (refreshList != null) refreshList.run();
         } catch (Exception e) {
             Toast.makeText(this, "कॉल नहीं लग पाई", Toast.LENGTH_SHORT).show();
         }
@@ -622,13 +652,13 @@ public class JioActivity extends Activity {
         }
         if (code == REQ_CALL && !pendingCall.isEmpty()) {
             boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
-            startCall(pendingCall, ok);   // अनुमति न मिले तो सिर्फ़ डायल स्क्रीन खुलेगी
+            startCall(pendingCall, ok, pendingCallCustomerId);
             pendingCall = "";
+            pendingCallCustomerId = -1;
         }
     }
 
     // ---------- कस्टमर की फ़ोटो ----------
-    // अवतार पर टैप करने पर: कैमरा या गैलरी/फ़ोटो ऐप चुनने का विकल्प
     private void showPhotoSourceDialog(final long customerId) {
         PhotoSourceDialog.show(this, () -> openCameraForPhoto(customerId), () -> openGalleryForPhoto(customerId));
     }
@@ -668,14 +698,12 @@ public class JioActivity extends Activity {
         }
     }
 
-    // कैमरे से आई फ़ोटो को छोटे, चौरस आकार में (कुछ KB) कंप्रेस करके सेव करता है
     private void savePhotoForCustomer(long customerId, File captureFile) {
         processAndSavePhoto(customerId, captureFile);
         //noinspection ResultOfMethodCallIgnored
         captureFile.delete();
     }
 
-    // गैलरी/फ़ोटो ऐप से चुनी फ़ोटो को पहले एक अस्थायी फ़ाइल में कॉपी करके वही प्रोसेस चलाता है
     private void savePhotoFromGallery(long customerId, Uri uri) {
         File tmp = null;
         try {
@@ -700,8 +728,6 @@ public class JioActivity extends Activity {
         }
     }
 
-    // कैमरा और गैलरी दोनों की फ़ोटो यहीं से होकर गुज़रती है: पहले क्रॉप वाली विंडो खुलती है,
-    // "सेव करें" दबाने पर 300x400 की छोटी फ़ोटो सेव होती है
     private void processAndSavePhoto(long customerId, File srcFile) {
         PhotoCropDialog.show(this, srcFile, bmp -> finishSavePhoto(customerId, bmp));
     }
@@ -717,7 +743,7 @@ public class JioActivity extends Activity {
             }
             bmp.recycle();
             if (customerId < 0) {
-                pendingNewPhoto = outFile;   // कस्टमर सेव होने पर जुड़ेगी
+                pendingNewPhoto = outFile;
                 showPhotoPreview(outFile.getAbsolutePath());
                 Toast.makeText(this, "फ़ोटो सेव हो गई", Toast.LENGTH_SHORT).show();
                 return;
@@ -731,7 +757,6 @@ public class JioActivity extends Activity {
         }
     }
 
-    // सेव की हुई फ़ोटो को ज़रूरत भर के आकार में खोलता है (पूरी फ़ोटो, बिना काटे)
     private Bitmap loadSampled(String path, int reqW, int reqH) {
         if (path == null || path.isEmpty()) return null;
         File f = new File(path);
@@ -750,7 +775,6 @@ public class JioActivity extends Activity {
         }
     }
 
-    // पहचान वाले गोले में दिखाने के लिए सेव की हुई फ़ोटो को चौरस-छोटे आकार में लाता है
     private Bitmap loadSquareThumb(String path, int sizePx) {
         if (path == null || path.isEmpty()) return null;
         File f = new File(path);
@@ -771,9 +795,7 @@ public class JioActivity extends Activity {
     }
 
     // ---------- कार्ड को लेफ़्ट/राइट स्लाइड करके डिलीट ----------
-    // आधा स्लाइड = साइड में लाल "Delete" बटन दिखेगा (बटन दबाओ = डिलीट, कार्ड दबाओ = बंद)
-    // पूरा स्लाइड = सीधे डिलीट पूछने वाला डायलॉग खुलेगा
-    private SwipeRow openRow;   // जो कार्ड अभी आधा खुला है
+    private SwipeRow openRow;
 
     private class SwipeRow extends FrameLayout {
         private final View card;
@@ -842,10 +864,10 @@ public class JioActivity extends Activity {
             dragging = false;
             float tx = card.getTranslationX();
             float abs = Math.abs(tx);
-            if (abs > getWidth() * 0.55f) {          // पूरा स्लाइड
+            if (abs > getWidth() * 0.55f) {
                 close();
                 onDelete.run();
-            } else if (abs > openPx * 0.5f) {        // आधा स्लाइड
+            } else if (abs > openPx * 0.5f) {
                 openTo(tx > 0 ? openPx : -openPx);
             } else {
                 close();
@@ -864,7 +886,6 @@ public class JioActivity extends Activity {
                     downX = ev.getX();
                     startTx = card.getTranslationX();
                     dragging = false;
-                    // कार्ड खुला है और कार्ड पर ही टच हुआ: एडिट मत खोलो, बस बंद करो
                     if (open) {
                         float x = ev.getX();
                         return x >= card.getTranslationX()
@@ -874,7 +895,6 @@ public class JioActivity extends Activity {
                 case MotionEvent.ACTION_MOVE:
                     if (!dragging) {
                         float dx = ev.getX() - downX;
-                        // सिर्फ़ तब पकड़ो जब उँगली साइड में चल रही हो (ऊपर-नीचे स्क्रोल न बिगड़े)
                         if (Math.abs(dx) > slop) {
                             startDrag();
                             return true;
@@ -915,7 +935,6 @@ public class JioActivity extends Activity {
     }
 
     // ---------- मोबाइल नंबर से WhatsApp ----------
-    // 4 महीने पूरे और मैसेज बाक़ी हो तो वही रिन्यूअल मैसेज; वरना सीधे खाली चैट खुलेगी
     private void sendWhatsAppFromList(CustomerItem c) {
         if (Reminder.waNumber(c.mobile) == null) {
             Toast.makeText(this, "सही मोबाइल नंबर नहीं है", Toast.LENGTH_SHORT).show();
@@ -926,22 +945,26 @@ public class JioActivity extends Activity {
             askAndSendWhatsApp(c, stage);
             return;
         }
-        // मैसेज पहले जा चुका है: दोबारा भेजने का रास्ता (वही रिन्यूअल मैसेज फिर से)
         final String last = lastSentStage(c);
         if (last == null) {
+            incrementWaCount(c.id);
             openWhatsAppPlain(Reminder.waNumber(c.mobile));
+            if (refreshList != null) refreshList.run();
             return;
         }
         new AlertDialog.Builder(this)
                 .setTitle("मैसेज पहले भेजा जा चुका है")
                 .setMessage(c.name + " को " + Reminder.stageShort(last) + " वाला मैसेज पहले भेजा गया है।\n\nवही मैसेज फिर से भेजना है?")
                 .setPositiveButton("फिर से भेजें", (d, w) -> askAndSendWhatsApp(c, last))
-                .setNeutralButton("खाली चैट खोलें", (d, w) -> openWhatsAppPlain(Reminder.waNumber(c.mobile)))
+                .setNeutralButton("खाली चैट खोलें", (d, w) -> {
+                    incrementWaCount(c.id);
+                    openWhatsAppPlain(Reminder.waNumber(c.mobile));
+                    if (refreshList != null) refreshList.run();
+                })
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    // सबसे ताज़ा भेजा हुआ स्टेज ("4", "3", "2", "1") या null अगर कभी कुछ नहीं भेजा / नंबर WhatsApp पर नहीं
     private String lastSentStage(CustomerItem c) {
         String rem = c.reminded == null ? "" : c.reminded.trim();
         if (rem.equals("NO-WA")) return null;
@@ -965,7 +988,6 @@ public class JioActivity extends Activity {
         Toast.makeText(this, "WhatsApp नहीं मिला", Toast.LENGTH_SHORT).show();
     }
 
-    // ---------- WhatsApp मैसेज (4 महीने पूरे होने पर रिन्यूअल) ----------
     private void askAndSendWhatsApp(CustomerItem c, String stage) {
         String num = Reminder.waNumber(c.mobile);
         if (num == null) {
@@ -993,46 +1015,18 @@ public class JioActivity extends Activity {
         else dbHelper.markStageSent(id, stage);
     }
 
-    private boolean sendPhotoAboveMessage(String num, String msgText) {
-        File photo = OfferPhoto.file(this);
-        if (photo == null || !photo.exists()) return false;
-        try {
-            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", photo);
-            String[] pkgs = {"com.whatsapp", "com.whatsapp.w4b"};
-            for (String pkg : pkgs) {
-                try {
-                    Intent i = new Intent(Intent.ACTION_SEND);
-                    i.setType(OfferPhoto.mime(photo));
-                    i.putExtra(Intent.EXTRA_STREAM, uri);
-                    if (msgText != null && !msgText.trim().isEmpty()) {
-                        i.putExtra(Intent.EXTRA_TEXT, msgText.trim());
-                    }
-                    i.putExtra("jid", num + "@s.whatsapp.net");
-                    i.setPackage(pkg);
-                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    startActivity(i);
-                    return true;
-                } catch (Exception ignored) { }
-            }
-        } catch (Exception ignored) { }
-        return false;
-    }
-
     private void openWhatsApp(CustomerItem c, String num, boolean auto, String stage) {
-        String msgText = Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate);
+        Uri u = Uri.parse("https://wa.me/" + num + "?text="
+                + Uri.encode(Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate)));
         if (auto) WhatsAppSendService.arm(c.id, stage, num);
-        if (sendPhotoAboveMessage(num, msgText)) {
-            if (!auto) markStageDone(c.id, stage);
-            return;
-        }
-        Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(msgText));
         for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
             try {
                 Intent i = new Intent(Intent.ACTION_VIEW, u);
                 i.setPackage(pkg);
                 startActivity(i);
+                incrementWaCount(c.id);
                 if (!auto) markStageDone(c.id, stage);
+                if (refreshList != null) refreshList.run();
                 return;
             } catch (Exception ignored) { }
         }
@@ -1056,15 +1050,13 @@ public class JioActivity extends Activity {
                     .setInitialDelay(delay, TimeUnit.MILLISECONDS).build();
             WorkManager wm = WorkManager.getInstance(this);
             wm.enqueueUniquePeriodicWork("due_reminder", ExistingPeriodicWorkPolicy.KEEP, daily);
-            // ऐप खोलते ही एक बार भी जाँच
             wm.enqueue(new OneTimeWorkRequest.Builder(ReminderWorker.class).build());
         } catch (Exception ignored) { }
     }
 
-    // नोटिफ़िकेशन दबाने पर सीधे "4 MONTH" वाली लिस्ट खुलती है
     private void handleIntent(Intent intent) {
         if (intent != null && Intent.ACTION_SEND.equals(intent.getAction()) && intent.getType() != null
-                && intent.getType().startsWith("text/")) {          // Google Maps से Share की हुई जगह
+                && intent.getType().startsWith("text/")) {
             String shared = intent.getStringExtra(Intent.EXTRA_TEXT);
             intent.setAction(Intent.ACTION_MAIN);
             intent.removeExtra(Intent.EXTRA_TEXT);
@@ -1072,7 +1064,7 @@ public class JioActivity extends Activity {
             return;
         }
         if (intent != null && intent.getBooleanExtra("auto_send", false)) {
-            boolean yes = intent.getBooleanExtra("auto_yes", false);   // नोटिफ़िकेशन के "हाँ" बटन से आया
+            boolean yes = intent.getBooleanExtra("auto_yes", false);
             intent.removeExtra("auto_send");
             intent.removeExtra("auto_yes");
             androidx.core.app.NotificationManagerCompat.from(this).cancel(AutoSendReceiver.NOTIF_ID);
@@ -1103,7 +1095,6 @@ public class JioActivity extends Activity {
         handleIntent(intent);
     }
 
-    // होम (Hub) के Backup/Import बटन से आने पर सीधे Share & Import शीट खुले
     @Override
     protected void onPostCreate(Bundle savedInstanceState) {
         super.onPostCreate(savedInstanceState);
@@ -1118,7 +1109,7 @@ public class JioActivity extends Activity {
         } else if (getIntent() != null && getIntent().getLongExtra("edit_id", -1) != -1) {
             final long eid = getIntent().getLongExtra("edit_id", -1);
             getIntent().removeExtra("edit_id");
-            editOnlyMode = true;                      // सिर्फ़ यह कस्टमर: सेव होते ही Hub पर लौट जाओ
+            editOnlyMode = true;
             getWindow().getDecorView().post(() -> loadCustomer(eid));
         }
     }
@@ -1132,9 +1123,8 @@ public class JioActivity extends Activity {
         WhatsAppSendService.returnTo = JioActivity.class;
         if (searchGestures != null) searchGestures.reset();
         updateAccessBanner();
-        // WhatsApp / कॉल से लौटने पर लिस्ट के निशान अपडेट हो जाएँ
         if (refreshList != null) refreshList.run();
-        if (waActive && waOpened) {                  // WhatsApp से लौटे: नतीजा देखकर अगला कस्टमर
+        if (waActive && waOpened) {
             waOpened = false;
             waAfterSend();
         }
@@ -1143,7 +1133,7 @@ public class JioActivity extends Activity {
     @Override
     protected void onPause() {
         WhatsAppSendService.appVisible = false;
-        silentSave();                                 // फ़ॉर्म खुला हो तो साथ के साथ सेव
+        silentSave();
         super.onPause();
     }
 
@@ -1152,8 +1142,6 @@ public class JioActivity extends Activity {
         return d == null ? "" : Reminder.format(d);
     }
 
-    // Counts quick taps on a view and, once the person stops tapping (or reaches
-    // maxTaps), reports how many there were.
     private void setupMultiTap(View view, int maxTaps, TapHandler handler) {
         final int[] count = {0};
         final Runnable fire = () -> {
@@ -1178,7 +1166,6 @@ public class JioActivity extends Activity {
                 && text(etStbSerial).isEmpty() && formLat.isEmpty());
     }
 
-    // बैक दबाते ही अपने-आप सेव (अलग Save बटन नहीं)
     private void saveAndLeave() {
         final String name = text(etCustomerName);
         if (name.isEmpty()) {
@@ -1205,7 +1192,6 @@ public class JioActivity extends Activity {
         persistCustomer(name, father, mobile, location, address, odu, idu, stb, true);
     }
 
-    // ऐप से बाहर जाते समय (कैमरा, स्कैनर, नक्शा, होम बटन) फ़ॉर्म चुपचाप सेव हो जाता है
     private void silentSave() {
         if (formScroll == null || formScroll.getVisibility() != View.VISIBLE) return;
         String name = text(etCustomerName);
@@ -1214,7 +1200,6 @@ public class JioActivity extends Activity {
                 text(etOduSerial), text(etIduSerial), text(etStbSerial), false);
     }
 
-    // नए कस्टमर के सेव होते ही उसकी (पहले खींची) फ़ोटो उससे जोड़ देता है
     private void attachPendingPhoto(long id) {
         if (pendingNewPhoto == null) return;
         try {
@@ -1237,9 +1222,9 @@ public class JioActivity extends Activity {
                 if (leave) Toast.makeText(this, "Could not save customer", Toast.LENGTH_LONG).show();
                 return;
             }
-            editingCustomerId = id;                    // आगे के बदलाव इसी रिकॉर्ड में जाएँ, नया न बने
+            editingCustomerId = id;
             String d0 = normalizedDate();
-            dbHelper.setStartDate(id, d0.isEmpty() ? Reminder.today() : d0);   // खाली हो तो सेव वाला दिन
+            dbHelper.setStartDate(id, d0.isEmpty() ? Reminder.today() : d0);
             attachPendingPhoto(id);
             if (leave) Toast.makeText(this, "Customer saved", Toast.LENGTH_SHORT).show();
         } else {
@@ -1249,7 +1234,7 @@ public class JioActivity extends Activity {
                 return;
             }
             String d1 = normalizedDate();
-            if (!d1.isEmpty()) dbHelper.setStartDate(id, d1);   // खाली/ग़लत हो तो पुरानी तारीख बनी रहे
+            if (!d1.isEmpty()) dbHelper.setStartDate(id, d1);
             if (leave) Toast.makeText(this, "Customer saved", Toast.LENGTH_SHORT).show();
         }
         dbHelper.setLatLng(id, formLat, formLng);
@@ -1316,10 +1301,10 @@ public class JioActivity extends Activity {
         android.view.ViewGroup parent = (android.view.ViewGroup) homeRows.getParent();
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(10);
-        parent.addView(villageBtn, Math.max(0, parent.indexOfChild(homeRows) - 1), lp);   // गिनती वाली पट्टी से ठीक ऊपर
+        parent.addView(villageBtn, Math.max(0, parent.indexOfChild(homeRows) - 1), lp);
     }
 
-    private ArrayList<String[]> villageRows() {            // {key, नाम, गिनती}, A-Z
+    private ArrayList<String[]> villageRows() {
         java.util.LinkedHashMap<String, String[]> map = new java.util.LinkedHashMap<>();
         for (CustomerItem c : homeCustomers) {
             String k = vKey(c.location);
@@ -1418,7 +1403,6 @@ public class JioActivity extends Activity {
         showCustomers("ALL");
     }
 
-    // नोटिफ़िकेशन से आने पर "4 MONTH" फ़िल्टर के साथ होम लिस्ट
     private void showCustomers(String initialFilter) {
         listFilter = initialFilter;
         if (homeChipViews != null) styleChips(homeChipViews, chipKeys);
@@ -1440,7 +1424,6 @@ public class JioActivity extends Activity {
                 break;
             case android.view.MotionEvent.ACTION_MOVE:
                 if (pdArmed && !pdFired && formScroll != null && formScroll.getVisibility() == View.VISIBLE) {
-                    // कस्टमर का कार्ड खुला है: नीचे swipe = जो है वो सेव, और नया कस्टमर जोड़ने का फ़ॉर्म खुलता है
                     float dy = ev.getRawY() - pdY, dx = ev.getRawX() - pdX;
                     if (!formScroll.canScrollVertically(-1) && dy > dp(110) && dy > Math.abs(dx) * 2f) {
                         pdFired = true;
@@ -1570,6 +1553,42 @@ public class JioActivity extends Activity {
         updateCustomerCount(shown);
     }
 
+    private View makeActionPillButton(String label, int count, int c1, int c2, int strokeColor, View.OnClickListener onClick) {
+        LinearLayout pill = new LinearLayout(this);
+        pill.setOrientation(LinearLayout.VERTICAL);
+        pill.setGravity(Gravity.CENTER);
+        pill.setPadding(dp(4), dp(4), dp(4), dp(4));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{c1, c2});
+        bg.setCornerRadius(dp(16));
+        bg.setStroke(dp(1), strokeColor);
+        pill.setBackground(bg);
+        pill.setClickable(true);
+        pill.setFocusable(true);
+        pill.setOnClickListener(onClick);
+
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(label);
+        tvTitle.setTextColor(Color.WHITE);
+        tvTitle.setTextSize(12);
+        tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        tvTitle.setGravity(Gravity.CENTER);
+        tvTitle.setMaxLines(1);
+        pill.addView(tvTitle);
+
+        TextView tvCount = new TextView(this);
+        tvCount.setText(String.valueOf(count));
+        tvCount.setTextColor(0xFFFDE68A);
+        tvCount.setTextSize(9);
+        tvCount.setTypeface(null, android.graphics.Typeface.BOLD);
+        tvCount.setGravity(Gravity.CENTER);
+        tvCount.setMaxLines(1);
+        LinearLayout.LayoutParams cntLp = new LinearLayout.LayoutParams(-2, -2);
+        cntLp.topMargin = dp(1);
+        pill.addView(tvCount, cntLp);
+
+        return pill;
+    }
+
     private View makeCustomerCard(CustomerItem customer, Dialog dialog, Runnable onDeleted) {
         LinearLayout card = new LinearLayout(this);
         card.setGravity(Gravity.CENTER_VERTICAL);
@@ -1579,7 +1598,7 @@ public class JioActivity extends Activity {
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                 new int[]{VillageUi.PALETTE[cardColorIdx % VillageUi.PALETTE.length][0],
                           VillageUi.PALETTE[cardColorIdx % VillageUi.PALETTE.length][1]});
-        cardColorIdx++;                                   // हर कार्ड का अलग रंग, Phone Book जैसा
+        cardColorIdx++;
         cardBg.setCornerRadius(dp(22));
         cardBg.setStroke(dp(2), 0xCCFFFFFF);
         card.setBackground(cardBg);
@@ -1587,7 +1606,6 @@ public class JioActivity extends Activity {
         int avatarSize = dp(92);
         FrameLayout avatarBox = new FrameLayout(this);
         avatarBox.setBackground(rounded(0xFF6658F5, 0, 14));
-        // चारों कोने गोल: बैकग्राउंड का गोल आकार ही फ़ोटो को काटता है
         avatarBox.setBackground(rounded(0xFF6658F5, 0, 16));
         avatarBox.setClipToOutline(true);
 
@@ -1608,13 +1626,12 @@ public class JioActivity extends Activity {
             photoView.setImageBitmap(thumb);
             avatarBox.addView(photoView, new FrameLayout.LayoutParams(-1, -1));
         }
-        // फ़ोटो पर: 1 टैप = प्रोफ़ाइल/एडिट, देर तक दबाओ = कॉल (फ़ोटो बदलना प्रोफ़ाइल के अंदर से)
         avatarBox.setOnClickListener(v -> {
             if (dialog != null) dialog.dismiss();
             loadCustomer(customer.id);
         });
         avatarBox.setOnLongClickListener(v -> {
-            callNumber(customer.mobile);
+            callNumber(customer.mobile, customer.id);
             return true;
         });
         avatarBox.setContentDescription("Open " + name);
@@ -1655,7 +1672,6 @@ public class JioActivity extends Activity {
         LinearLayout.LayoutParams mobileParams = new LinearLayout.LayoutParams(-2, -2);
         mobileParams.topMargin = dp(6);
         if (customer.mobile != null && !customer.mobile.trim().isEmpty()) {
-            // नंबर पर: 1 टैप = प्रोफ़ाइल/एडिट, 2 टैप = WhatsApp, देर तक दबाओ = कॉल
             setupMultiTap(mobile, 2, taps -> {
                 if (taps == 1) {
                     if (dialog != null) dialog.dismiss();
@@ -1665,7 +1681,7 @@ public class JioActivity extends Activity {
                 }
             });
             mobile.setOnLongClickListener(v -> {
-                callNumber(customer.mobile);
+                callNumber(customer.mobile, customer.id);
                 return true;
             });
         }
@@ -1717,27 +1733,31 @@ public class JioActivity extends Activity {
         }
         card.addView(details, detailsParams);
 
-        // साइड में ऊपर से नीचे तक लंबा रंगीन कॉल बटन
+        // दाईं तरफ़ दो गोल कोनों वाले बटन: ऊपर Call, नीचे WhatsApp (दोनों पर छोटा काउंट)
         if (customer.mobile != null && !customer.mobile.trim().isEmpty()) {
-            TextView callBtn = new TextView(this);
-            callBtn.setText("📞");
-            callBtn.setTextSize(26);
-            callBtn.setGravity(Gravity.CENTER);
-            GradientDrawable callBg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{0xFF22C55E, 0xFF047857});
-            callBg.setCornerRadius(dp(18));
-            callBg.setStroke(dp(1), 0xB3FFFFFF);
-            callBtn.setBackground(callBg);
-            callBtn.setContentDescription("Call " + customer.name);
-            callBtn.setOnClickListener(v -> callNumber(customer.mobile));
-            LinearLayout.LayoutParams callLp = new LinearLayout.LayoutParams(dp(54), -1);
-            callLp.leftMargin = dp(8);
-            card.addView(callBtn, callLp);
+            LinearLayout actionStack = new LinearLayout(this);
+            actionStack.setOrientation(LinearLayout.VERTICAL);
+
+            View callPill = makeActionPillButton("📞 Call", getCallCount(customer.id),
+                    0xFF22C55E, 0xFF047857, 0xB3FFFFFF, v -> callNumber(customer.mobile, customer.id));
+            callPill.setContentDescription("Call " + customer.name);
+            LinearLayout.LayoutParams callLp = new LinearLayout.LayoutParams(-1, 0, 1f);
+            actionStack.addView(callPill, callLp);
+
+            View waPill = makeActionPillButton("💬 WA", getWaCount(customer),
+                    0xFF16A34A, 0xFF0F766E, 0xB3FFFFFF, v -> sendWhatsAppFromList(customer));
+            waPill.setContentDescription("WhatsApp " + customer.name);
+            LinearLayout.LayoutParams waLp = new LinearLayout.LayoutParams(-1, 0, 1f);
+            waLp.topMargin = dp(6);
+            actionStack.addView(waPill, waLp);
+
+            LinearLayout.LayoutParams stackLp = new LinearLayout.LayoutParams(dp(64), -1);
+            stackLp.leftMargin = dp(8);
+            card.addView(actionStack, stackLp);
         }
 
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
         cardParams.bottomMargin = dp(10);
-        // कार्ड पर टैप (नंबर और अवतार के अलावा कहीं भी) = एडिट
         card.setOnClickListener(v -> {
             if (dialog != null) dialog.dismiss();
             loadCustomer(customer.id);
@@ -1748,7 +1768,6 @@ public class JioActivity extends Activity {
         card.setElevation(dp(2));
         LinearLayout wrapper = new LinearLayout(this);
         wrapper.setOrientation(LinearLayout.VERTICAL);
-        // लेफ़्ट/राइट स्लाइड: आधा = Delete बटन, पूरा = डिलीट पूछेगा
         SwipeRow row = new SwipeRow(card, () -> confirmDelete(customer, onDeleted));
         wrapper.addView(row, cardParams);
         return wrapper;
@@ -1825,9 +1844,9 @@ public class JioActivity extends Activity {
     private ArrayList<CustomerItem> waQueue = new ArrayList<>();
     private ArrayList<String> waStageList = new ArrayList<>();
     private int waIndex = 0;
-    private boolean waActive = false;   // कतार चल रही है
-    private boolean waOpened = false;   // WhatsApp खोला जा चुका, लौटने का इंतज़ार
-    private long waEndMs = 0;           // 0 = जब तक सब न हो जाएँ
+    private boolean waActive = false;
+    private boolean waOpened = false;
+    private long waEndMs = 0;
     private int waGapSec = 10;
     private AlertDialog waDialog;
 
@@ -1844,15 +1863,12 @@ public class JioActivity extends Activity {
         return h > 0 ? String.format(Locale.US, "%d:%02d:%02d", h, m, sc) : String.format(Locale.US, "%d:%02d", m, sc);
     }
 
-    // ================= 💬 मैसेज एडिट: हर स्टेज का मैसेज अपने हिसाब से बदलो =================
     private static final String[] MSG_STAGES = {"1", "2", "3", "4"};
 
     private void showMessageList() {
         editMessage();
     }
 
-    // ✏ Message: मैसेज खुलता है (नया लिखो या पुराना एडिट करो), Back दबाते ही अपने-आप सेव।
-    // नीचे वे सारे काम हैं जो पहले होम की चिप / बटन पर थे (लिस्ट फ़िल्टर, ऑटो-सेंड)।
     private void editMessage() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -1877,9 +1893,8 @@ public class JioActivity extends Activity {
         preview.setPadding(0, 24, 0, 12);
         preview.setOnClickListener(v -> showMessageSample(et.getText().toString()));
         box.addView(preview);
-        box.addView(new OfferPhotoRow(this));          // सब मैसेज के साथ जाने वाली एक ऑफ़र फ़ोटो
+        box.addView(new OfferPhotoRow(this));
 
-        // ---- वे काम जो पहले चिप पर थे ----
         TextView fl = new TextView(this);
         fl.setText("लिस्ट में दिखाएँ:");
         fl.setTextSize(13);
@@ -1937,7 +1952,7 @@ public class JioActivity extends Activity {
         dlg.setOnDismissListener(d -> {
             if (!skipSave[0]) {
                 String t = et.getText().toString().trim();
-                if (!t.isEmpty() && !t.equals(original.trim())) {   // खाली मैसेज कभी सेव नहीं होता
+                if (!t.isEmpty() && !t.equals(original.trim())) {
                     Reminder.saveTemplate(this, t);
                     Toast.makeText(this, "मैसेज सेव हो गया ✅", Toast.LENGTH_SHORT).show();
                 }
@@ -1947,7 +1962,6 @@ public class JioActivity extends Activity {
         dlg.show();
     }
 
-    // लिखे हुए (बिना सेव किए) मैसेज का नमूना: असली कस्टमर पर, नहीं तो काल्पनिक पर
     private void showMessageSample(String template) {
         String stage = "1", name = "राजेश कुमार", mobile = "98765 43210", village = "मूनक", father = "", start;
         java.util.Calendar c = java.util.Calendar.getInstance();
@@ -1970,7 +1984,6 @@ public class JioActivity extends Activity {
                 .show();
     }
 
-    // ⏰ MESSAGES चिप को देर तक दबाने पर
     private void showAutoMenu() {
         boolean on = AutoSendScheduler.isEnabled(this);
         String time = String.format(Locale.US, "%d:%02d", AutoSendScheduler.hour(this), AutoSendScheduler.minute(this));
@@ -2028,7 +2041,6 @@ public class JioActivity extends Activity {
 
     private void pickAutoTime() {
         new android.app.TimePickerDialog(this, (view, h, m) -> {
-            // समय चुनते ही ऑटो-सेंड अपने-आप चालू (पहले सिर्फ़ समय बदलता था, चालू नहीं होता था)
             AutoSendScheduler.prefs(this).edit().putInt("hour", h).putInt("minute", m).putBoolean("enabled", true).apply();
             AutoSendScheduler.schedule(this);
             java.util.Calendar now = java.util.Calendar.getInstance();
@@ -2042,7 +2054,6 @@ public class JioActivity extends Activity {
         }, AutoSendScheduler.hour(this), AutoSendScheduler.minute(this), true).show();
     }
 
-    // 1 मिनट बाद टेस्ट अलार्म: देखने के लिए कि सूचना आती है या नहीं
     private void testAutoAlarm() {
         if (!androidx.core.app.NotificationManagerCompat.from(this).areNotificationsEnabled()) {
             new AlertDialog.Builder(this)
@@ -2090,7 +2101,6 @@ public class JioActivity extends Activity {
                 .show();
     }
 
-    // fromAlarm = true: तय समय पर अलार्म/नोटिफ़िकेशन से खुला (20 सेकंड रुककर अपने-आप शुरू)
     private void startAutoSend(final boolean fromAlarm, final boolean autoYes) {
         if (waActive) {
             Toast.makeText(this, "ऑटो-सेंड पहले से चल रहा है", Toast.LENGTH_SHORT).show();
@@ -2127,7 +2137,7 @@ public class JioActivity extends Activity {
             beginQueue(q, st, gap, mins, 0);
             return;
         }
-        if (fromAlarm) {                              // अलार्म बजा: पूछो, हाँ तो भेजो, नहीं तो कुछ नहीं
+        if (fromAlarm) {
             new AlertDialog.Builder(this)
                     .setTitle("मैसेज भेजें?")
                     .setMessage(q.size() + " कस्टमर को आज मैसेज जाना है:\n\n" + split)
@@ -2140,7 +2150,6 @@ public class JioActivity extends Activity {
         showSendConfirmCard(q.size(), perStage, gap, mins, () -> beginQueue(q, st, gap, mins, 0));
     }
 
-    // ---------- रंगीन कार्ड वाले दो डायलॉग ----------
     private void showSendConfirmCard(int count, java.util.LinkedHashMap<String, Integer> perStage,
                                      int gap, int mins, final Runnable onStart) {
         LinearLayout[] sh = FancyUi.shell(this, true, 0xFF181A30, 28);
@@ -2290,15 +2299,14 @@ public class JioActivity extends Activity {
     private boolean waOpenWhatsApp(CustomerItem c, String stage) {
         String num = Reminder.waNumber(c.mobile);
         if (num == null) return false;
-        String msgText = Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate);
+        Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate)));
         WhatsAppSendService.arm(c.id, stage, num);
-        if (sendPhotoAboveMessage(num, msgText)) return true;
-        Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(msgText));
         for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
             try {
                 Intent i = new Intent(Intent.ACTION_VIEW, u);
                 i.setPackage(pkg);
                 startActivity(i);
+                incrementWaCount(c.id);
                 return true;
             } catch (Exception ignored) { }
         }
@@ -2313,14 +2321,13 @@ public class JioActivity extends Activity {
             return;
         }
         CustomerItem c = waQueue.get(waIndex++);
-        waOpened = true;                              // onResume में लौटने पर नतीजा देखेंगे
-        if (!waOpenWhatsApp(c, waStageList.get(waIndex - 1))) {                     // WhatsApp खुला ही नहीं: onResume नहीं आएगा, यहीं रोको
+        waOpened = true;
+        if (!waOpenWhatsApp(c, waStageList.get(waIndex - 1))) {
             waOpened = false;
             waFinish("WhatsApp नहीं खुला — भेजना रोक दिया");
         }
     }
 
-    // WhatsApp से ऐप पर लौटने के बाद
     private void waAfterSend() {
         CustomerItem c = waQueue.get(waIndex - 1);
         int r = WhatsAppSendService.result;
@@ -2340,7 +2347,7 @@ public class JioActivity extends Activity {
         }
         long now = System.currentTimeMillis();
         long gap = waGapSec * 1000L;
-        if (waEndMs > 0 && now + gap > waEndMs) {     // तय समय पूरा: बाक़ी अगली बार वहीं से
+        if (waEndMs > 0 && now + gap > waEndMs) {
             int rest = waQueue.size() - waIndex;
             waFinish("समय पूरा। " + rest + " कस्टमर बाक़ी हैं, अगली बार वहीं से शुरू होंगे");
             return;
@@ -2393,6 +2400,9 @@ public class JioActivity extends Activity {
                         + "This cannot be undone.")
                 .setPositiveButton("Delete", (d, w) -> {
                     if (dbHelper.deleteCustomer(customer.id) > 0) {
+                        actionCountPrefs().edit()
+                                .remove("call_" + customer.id)
+                                .remove("wa_" + customer.id).apply();
                         if (editingCustomerId == customer.id) {
                             leaveEditMode();
                         }
@@ -2458,7 +2468,7 @@ public class JioActivity extends Activity {
 
     private void leaveEditMode() {
         clearForm();
-        if (editOnlyMode) {                           // Hub से सिर्फ़ कस्टमर देखने / बदलने आए थे
+        if (editOnlyMode) {
             editOnlyMode = false;
             finish();
             return;
@@ -2500,7 +2510,6 @@ public class JioActivity extends Activity {
             writer.write("\uFEFF");
             writer.write("ID,Customer Name,Father Name,Mobile Number,Location,Address,ODU Serial Number,IDU Serial Number,STB Serial Number,Connection Date,Message Sent Date\r\n");
             while (cursor.moveToNext()) {
-                // cursor order: id, name, mobile, location, address, odu, idu, stb, father
                 int[] order = {0, 1, 8, 2, 3, 4, 5, 6, 7, 9, 10};
                 for (int k = 0; k < order.length; k++) {
                     if (k > 0) {
@@ -2513,8 +2522,6 @@ public class JioActivity extends Activity {
         }
     }
 
-    // Builds the CSV and opens the phone's share sheet (WhatsApp, Telegram, Gmail,
-    // file manager, Drive ... any app).
     private void shareCsv() {
         try {
             String stamp = new java.text.SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US)
@@ -2554,8 +2561,6 @@ public class JioActivity extends Activity {
         startActivity(Intent.createChooser(send, chooserTitle));
     }
 
-    // One scan button for every device: scans the RSN (a value starting with R),
-    // works out whether it is an ODU, IDU or STB, and fills the matching field.
     private void scanDevice() {
         GmsBarcodeScannerOptions options = new GmsBarcodeScannerOptions.Builder()
                 .enableAutoZoom()
@@ -2580,14 +2585,10 @@ public class JioActivity extends Activity {
                     }
                 })
                 .addOnFailureListener(e -> {
-                    if (ScanErrors.isCancel(e)) return;           // बैक दबाया: कोई संदेश नहीं
+                    if (ScanErrors.isCancel(e)) return;
                     Toast.makeText(this, "स्कैनर नहीं खुल सका: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
     }
-
-    // Returns "ODU", "IDU" or "STB", or null when it cannot be told apart.
-    // 1) the label text itself says ODU / IDU / STB, 2) the same RSN or an RSN with
-    // the same starting letters is already saved under one device type.
 
     private String detectDeviceType(String raw, String rsn) {
         if (rsn != null && rsn.length() >= 5) {
@@ -2649,14 +2650,12 @@ public class JioActivity extends Activity {
                 : type.equals("IDU") ? etIduSerial : etStbSerial;
         target.setText(rsn);
         target.setSelection(target.getText().length());
-        refreshDeviceRows();                          // जिस डिवाइस का सीरियल मिला, सिर्फ़ वही खाना दिखे
+        refreshDeviceRows();
         target.setError(null);
         rememberRsn(type, rsn);
         Toast.makeText(this, type + " में जुड़ गया: " + rsn, Toast.LENGTH_SHORT).show();
     }
 
-    // Remembers scanned RSNs per device type so the next scan of a similar RSN is
-    // recognised automatically.
     private void rememberRsn(String type, String rsn) {
         SharedPreferences prefs = getSharedPreferences("settings", MODE_PRIVATE);
         String key = "rsn_" + type;
@@ -2665,7 +2664,6 @@ public class JioActivity extends Activity {
         prefs.edit().putStringSet(key, set).apply();
     }
 
-    // First token (letters/digits) that starts with R and contains a digit.
     private static String extractRsn(String text) {
         if (text == null) return "";
         String[] parts = text.toUpperCase(Locale.ROOT).split("[^A-Z0-9]+");
@@ -2715,8 +2713,6 @@ public class JioActivity extends Activity {
         }
     }
 
-    // Builds the backup file and opens the phone's share sheet so it can be sent to
-    // any app (WhatsApp, Telegram, Gmail, file manager, Drive ...).
     private void shareBackup() {
         try {
             JSONObject root = buildBackupJson();
@@ -2759,7 +2755,6 @@ public class JioActivity extends Activity {
         }
     }
 
-    // JSON बैकअप (फ़ोटो समेत), Excel (.xlsx), HTML या CSV: फ़ाइल देखकर अपने-आप पहचानकर इंपोर्ट करता है
     private void readBackup(Uri uri) {
         try (InputStream input = getContentResolver().openInputStream(uri)) {
             if (input == null) {
@@ -2889,7 +2884,7 @@ public class JioActivity extends Activity {
         });
         field.setOnTouchListener((v, ev) -> {
             gd.onTouchEvent(ev);
-            return false;       // एक टैप पर सामान्य टाइपिंग चलती रहे
+            return false;
         });
     }
 
@@ -2907,7 +2902,7 @@ public class JioActivity extends Activity {
                     showDeviceLookup(rsn, raw);
                 })
                 .addOnFailureListener(e -> {
-                    if (ScanErrors.isCancel(e)) return;           // बैक दबाया: कोई संदेश नहीं
+                    if (ScanErrors.isCancel(e)) return;
                     Toast.makeText(this, "स्कैनर नहीं खुल सका: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
     }
@@ -2930,7 +2925,6 @@ public class JioActivity extends Activity {
         box.addView(t, lp);
     }
 
-    /** स्कैन किए RSN वाला डिवाइस जिस कस्टमर को दिया है, उसकी पूरी जानकारी वाला कार्ड */
     private void showDeviceLookup(String rsn, String raw) {
         loadCustomers(homeCustomers);
         CustomerItem found = null;
@@ -2999,7 +2993,7 @@ public class JioActivity extends Activity {
             if (!cust.mobile.trim().isEmpty()) {
                 TextView mob = lookupText(cust.mobile.trim(), Color.WHITE, 15, true, Gravity.CENTER);
                 styleMobileButton(mob);
-                mob.setOnClickListener(v -> callNumber(cust.mobile));      // दबाओ = कॉल
+                mob.setOnClickListener(v -> callNumber(cust.mobile, cust.id));
                 LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-2, -2);
                 mp.topMargin = dp(6);
                 info.addView(mob, mp);
@@ -3075,7 +3069,6 @@ public class JioActivity extends Activity {
         return field.getText().toString().trim();
     }
 
-    // दूसरे फ़ोन का बदलाव आने पर सूची ताज़ा (फ़ॉर्म खुला न हो तब)
     private final Runnable syncReload = () -> {
         if (formScroll != null && formScroll.getVisibility() == View.VISIBLE) return;
         if (refreshList != null) refreshList.run();
