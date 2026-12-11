@@ -58,6 +58,11 @@ public class MatchedWoActivity extends Activity {
         head.addView(Ui.text(this, "WO Matched", 22, Color.WHITE, true), new LinearLayout.LayoutParams(0, -2, 1f));
         countTv = Ui.text(this, "", 13, 0xFF4ADE80, true);
         head.addView(countTv);
+        TextView share = Ui.text(this, "📤 Share", 13, Color.WHITE, true);
+        share.setPadding(Ui.dp(this, 12), Ui.dp(this, 7), Ui.dp(this, 12), Ui.dp(this, 7));
+        share.setBackground(Ui.gradCard(this, new int[]{0xFF22C55E, 0xFF15803D}, 14));
+        share.setOnClickListener(v -> shareList());
+        head.addView(share, Ui.lp(this, -2, -2, 10, 0, 0, 0));
         root.addView(head);
 
         root.addView(Ui.text(this, "My Devices में पड़े वे डिवाइस जिनका Work Order Red Data में आ गया है", 12, Ui.MUTED, false),
@@ -170,6 +175,36 @@ public class MatchedWoActivity extends Activity {
                 adapter.notifyDataSetChanged();
             });
         }).start();
+    }
+
+    /** पूरी लिस्ट को लिखित मैसेज की तरह WhatsApp / Telegram / कहीं भी शेयर करो */
+    private void shareList() {
+        if (rows.isEmpty()) {
+            Toast.makeText(this, "शेयर करने के लिए कोई Matched WO नहीं है", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String eng = getSharedPreferences("eng_profile", MODE_PRIVATE).getString("name", "");
+        StringBuilder sb = new StringBuilder();
+        sb.append("✅ WO Matched: ").append(rows.size());
+        if (!eng.isEmpty()) sb.append("\nEngineer: ").append(eng);
+        sb.append("\n");
+        int n = 0;
+        for (MatchRow r : rows) {
+            n++;
+            sb.append("\n").append(n).append(". ").append(r.name.isEmpty() ? "Customer" : r.name);
+            if (!r.village.isEmpty()) sb.append(" - ").append(r.village);
+            if (!r.mobile.isEmpty()) sb.append(" - ").append(r.mobile);
+            sb.append("\n   WO: ").append(r.wo.isEmpty() ? "-" : r.wo)
+                    .append("  (").append(r.status.isEmpty() ? "Pending" : r.status).append(")");
+            for (String d : r.matchedDevices) sb.append("\n   ").append(d);
+            sb.append("\n");
+        }
+        Intent i = new Intent(Intent.ACTION_SEND);
+        i.setType("text/plain");
+        i.putExtra(Intent.EXTRA_SUBJECT, "WO Matched (" + rows.size() + ")");
+        i.putExtra(Intent.EXTRA_TEXT, sb.toString());
+        try { startActivity(Intent.createChooser(i, "WO Matched शेयर करें")); }
+        catch (Exception e) { Toast.makeText(this, "शेयर नहीं हो सका", Toast.LENGTH_SHORT).show(); }
     }
 
     private View renderCard(final MatchRow r) {
