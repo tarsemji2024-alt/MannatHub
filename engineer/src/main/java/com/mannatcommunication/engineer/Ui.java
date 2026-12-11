@@ -14,6 +14,26 @@ final class Ui {
 
     static final int BG = 0xFF000000, CARD = 0xFF000000, LINE = 0xFF3A3D5C, MUTED = 0xFF9A9CB5, ACCENT = 0xFF7B6CFF;
 
+    /** हर कार्ड के दो रंग (ऊपर-बाएँ से नीचे-दाएँ), मुख्य ऐप जैसे */
+    static final int[][] PALETTE = {
+            {0xFF7C3AED, 0xFF3B1D80},
+            {0xFF2563EB, 0xFF173C8C},
+            {0xFF059669, 0xFF064E3B},
+            {0xFFD97706, 0xFF7A3E06},
+            {0xFFE11D48, 0xFF7F1233},
+            {0xFF0891B2, 0xFF0B4F63},
+            {0xFFC026D3, 0xFF6B1478},
+            {0xFF65A30D, 0xFF3A5A08}
+    };
+
+    /** रंगीन कार्ड: दो रंग का ग्रेडिएंट + हल्की सफ़ेद किनारी */
+    static GradientDrawable gradCard(Context c, int[] pair, float radiusDp) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{pair[0], pair[1]});
+        g.setCornerRadius(dp(c, radiusDp));
+        g.setStroke(dp(c, 2), 0xB3FFFFFF);
+        return g;
+    }
+
     static int dp(Context c, float v) { return (int) (v * c.getResources().getDisplayMetrics().density + 0.5f); }
 
     static GradientDrawable round(Context c, int fill, float radiusDp) {
