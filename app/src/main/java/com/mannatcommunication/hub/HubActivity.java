@@ -128,13 +128,13 @@ public class HubActivity extends Activity {
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
         row1.setGravity(Gravity.CENTER_VERTICAL);
-        row1.setPadding(dp(14), dp(10), dp(14), 0);
+        row1.setPadding(dp(14), dp(10), dp(14), dp(10));
         ImageView photo = new ImageView(this);
         photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         photo.setClipToOutline(true);
         photo.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override
-            public void getOutline(View v, android.graphics.Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); }
+            public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(16)); }
         });
         headerPhoto = photo;
         loadHeaderProfile();
@@ -144,15 +144,15 @@ public class HubActivity extends Activity {
         // फ़ोटो के चारों तरफ़ नीले-बैंगनी रंग का गोल घेरा और हल्की चमक
         android.widget.FrameLayout ring = new android.widget.FrameLayout(this);
         GradientDrawable ringBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF5CC8FF, 0xFFC084FC});
-        ringBg.setShape(GradientDrawable.OVAL);
+        ringBg.setCornerRadius(dp(19));                      // चौकोर, गोल कोनों वाली रंगीन किनारी
         ring.setBackground(ringBg);
         if (android.os.Build.VERSION.SDK_INT >= 28) {
             ring.setElevation(dp(8));
             ring.setOutlineSpotShadowColor(0xFF7B6CFF);
             ring.setOutlineAmbientShadowColor(0xFF7B6CFF);
         }
-        ring.addView(photo, new android.widget.FrameLayout.LayoutParams(dp(70), dp(70), Gravity.CENTER));
-        row1.addView(ring, new LinearLayout.LayoutParams(dp(76), dp(76)));
+        ring.addView(photo, new android.widget.FrameLayout.LayoutParams(dp(86), dp(86), Gravity.CENTER));
+        row1.addView(ring, new LinearLayout.LayoutParams(dp(92), dp(92)));
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
         TextView brand = text("Mannat Communication", 24, 0xFFB7A9FF, true);
@@ -162,28 +162,33 @@ public class HubActivity extends Activity {
                     new int[]{0xFF5CC8FF, 0xFFB38CFF, 0xFFFF7ADF}, null, android.graphics.Shader.TileMode.CLAMP));
             brand.invalidate();
         });
-        names.addView(brand);
-        names.addView(text("Moonak  •  HSP RSN Records", 14, 0xFFD2D4E8, false), lp(-1, -2, 0, 1, 0, 0));
-        LinearLayout.LayoutParams np = lp(0, -2, 16, 0, 0, 0);
-        np.weight = 1f;
-        row1.addView(names, np);
-        headerCard.addView(row1);
+        brand.setSingleLine(true);                            // पूरा नाम एक ही लाइन में
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            brand.setAutoSizeTextTypeUniformWithConfiguration(13, 24, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        } else {
+            brand.setTextSize(18);
+        }
+        names.addView(brand, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
         row2.setGravity(Gravity.CENTER_VERTICAL);
-        row2.setPadding(dp(16), dp(8), dp(16), dp(10));
-        TextView who = text(profilePrefs().getString("name", "Tarsem ji"), 21, Color.WHITE, false);
-        headerWho = who;
-        row2.addView(who, new LinearLayout.LayoutParams(0, -2, 1f));
         ImageView jio = new ImageView(this);
         jio.setImageResource(R.drawable.jio_logo);
         jio.setContentDescription("Jio");
         jio.setClickable(true);
         jio.setOnLongClickListener(v -> { fullBackupMenu(); return true; });     // Jio लोगो को देर तक दबाओ = पूरा बैकअप
-        row2.addView(jio, new LinearLayout.LayoutParams(dp(36), dp(36)));
-        row2.addView(text("M: 9988863580", 21, Color.WHITE, false), lp(-2, -2, 8, 0, 0, 0));
-        headerCard.addView(row2);
+        row2.addView(jio, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        TextView who = text(profilePrefs().getString("name", "Tarsem ji"), 20, Color.WHITE, false);
+        headerWho = who;
+        row2.addView(who, lp(-2, -2, 10, 0, 0, 0));
+        names.addView(row2, lp(-1, -2, 0, 6, 0, 0));
+        names.addView(text("M: 9988863580", 20, Color.WHITE, false), lp(-1, -2, 0, 4, 0, 0));
+        LinearLayout.LayoutParams np = lp(0, -2, 16, 0, 0, 0);
+        np.weight = 1f;
+        row1.addView(names, np);
+        headerCard.addView(row1);
+
 
         View line = new View(this);
         line.setBackgroundColor(0xFF2A2A33);
