@@ -77,7 +77,11 @@ public class MyDevicesActivity extends Activity {
         // चुनने की पट्टी
         selBar = new LinearLayout(this);
         selBar.setGravity(Gravity.CENTER_VERTICAL);
-        selBar.setBackgroundColor(0xFF1A1C33);
+        android.graphics.drawable.GradientDrawable selBg = new android.graphics.drawable.GradientDrawable();
+        selBg.setColor(0xFF000000);
+        selBg.setCornerRadius(Ui.dp(this, 14));
+        selBg.setStroke(Ui.dp(this, 2), 0xFFEF4444);
+        selBar.setBackground(selBg);
         selBar.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
         selBar.setVisibility(View.GONE);
         TextView cancel = Ui.text(this, "✕", 22, 0xFFB9BCD0, false);
@@ -86,7 +90,9 @@ public class MyDevicesActivity extends Activity {
         selCount = Ui.text(this, "", 17, 0xFFFFFFFF, true);
         selCount.setPadding(Ui.dp(this, 10), 0, 0, 0);
         selBar.addView(selCount, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView del = Ui.text(this, "🗑", 24, 0xFFFFFFFF, false);
+        TextView del = Ui.text(this, "🗑  Delete", 15, 0xFFFFFFFF, true);
+        del.setPadding(Ui.dp(this, 14), Ui.dp(this, 8), Ui.dp(this, 14), Ui.dp(this, 8));
+        del.setBackground(Ui.gradCard(this, new int[]{0xFFEF4444, 0xFF991B1B}, 14));
         del.setOnClickListener(v -> confirmDelete());
         selBar.addView(del);
         root.addView(selBar);
@@ -141,8 +147,9 @@ public class MyDevicesActivity extends Activity {
                 LinearLayout row = new LinearLayout(MyDevicesActivity.this);
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setPadding(Ui.dp(MyDevicesActivity.this, 14), Ui.dp(MyDevicesActivity.this, 14), Ui.dp(MyDevicesActivity.this, 14), Ui.dp(MyDevicesActivity.this, 14));
-                row.setBackground(Ui.card(MyDevicesActivity.this, on ? 0xFFFF6B6B : 0xFF5B6BC0));
-                TextView n = Ui.text(MyDevicesActivity.this, on ? "✔" : r[0], 17, on ? 0xFFFF8A8A : 0xFF5B9BFF, true);
+                int[] pal = on ? new int[]{0xFFDC2626, 0xFF7F1D1D} : Ui.PALETTE[i % Ui.PALETTE.length];
+                row.setBackground(Ui.gradCard(MyDevicesActivity.this, pal, 16));      // हर लाइन का अलग रंग
+                TextView n = Ui.text(MyDevicesActivity.this, on ? "✔" : r[0], 17, Color.WHITE, true);
                 n.setMinWidth(Ui.dp(MyDevicesActivity.this, 40));
                 row.addView(n);
                 LinearLayout col = new LinearLayout(MyDevicesActivity.this);
@@ -173,7 +180,7 @@ public class MyDevicesActivity extends Activity {
             tabs[i].setText(Kind.displayLabel(t) + " (" + store.count(t) + ")");
             tabs[i].setBackground(Ui.round(this, t.equals(cur) ? 0xFF3D4DB7 : 0xFF242636, 14));
         }
-        info.setText("Total " + store.total() + " devices");
+        info.setText(store.total() + " devices");
         selected.retainAll(namesOf(rows));
         showSelection();
         adapter.notifyDataSetChanged();
