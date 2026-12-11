@@ -951,7 +951,7 @@ public class PhoneBookActivity extends Activity {
         }
     }
 
-    // ---------------------------------------------------------------- WhatsApp (एक कस्टमर): मैसेज + फ़ोटो
+    // ---------------------------------------------------------------- WhatsApp (एक कस्टमर): फ़ोटो ऊपर + मैसेज नीचे
 
     private String fillMsg(PhoneBookStore.Contact c) {
         String name = PhoneBookStore.safe(c.name).trim();
@@ -976,14 +976,14 @@ public class PhoneBookActivity extends Activity {
         openChat(c, false);
     }
 
-    /** auto = true: सिर्फ़ मैसेज वाला लिंक खुलेगा (फ़ोटो सर्विस अपने-आप भेजेगी). false: फ़ोटो हो तो फ़ोटो + मैसेज साथ */
+    /** फ़ोटो हो तो फ़ोटो ऊपर + मैसेज नीचे; फ़ोटो न हो तो सिर्फ़ मैसेज */
     private boolean openChat(PhoneBookStore.Contact c, boolean auto) {
         String d = tenDigits(c.mobile);
         if (d.length() < 10) { toast("इस कस्टमर का सही मोबाइल नंबर नहीं है"); return false; }
         String num = "91" + d;
         String text = fillMsg(c);
         File f = OfferPhoto.file(this);
-        if (!auto && f != null) return sharePhoto(num, f, text);
+        if (f != null && f.exists()) return sharePhoto(num, f, text);
         if (text.isEmpty()) {
             toast("पहले मैसेज लिखिए (Message पर डबल क्लिक करें)");
             return false;
