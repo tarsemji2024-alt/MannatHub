@@ -46,7 +46,7 @@ import java.util.ArrayList;
 
 /**
  * होम स्क्रीन:
- *  - ऊपर फ़ोटो + नाम (फ़ोटो पर एक क्लिक = Profile; Profile के कोने में ⚙ = Data Sync / Backup / Update; Jio लोगो देर तक दबाओ = पूरा बैकअप)
+ *  - ऊपर फ़ोटो + नाम (फ़ोटो पर एक क्लिक = Profile; Profile के कोने में ⚙ = Data Sync / Backup / Update; फ़ोटो देर तक दबाओ = पूरा बैकअप)
  *  - मुख्य स्क्रीन को 2 बार नीचे खींचो (swipe down) = स्कैनर
  *  - कार्ड को देर तक दबाओ = उसी डेटा का Backup / Restore मेनू (All Devices में Delete All भी)
  *  - सर्च बॉक्स: एक टैप = नंबर टाइप करो (कीबोर्ड का Search दबाओ), डबल टैप या 📷 = स्कैनर
@@ -88,6 +88,28 @@ public class HubActivity extends Activity {
         return g;
     }
 
+    // हेडर पर दिखने वाला नाम
+    private String hubName() {
+        String n = profilePrefs().getString("name", "").trim();
+        return n.isEmpty() || n.equals("Tarsem ji") ? "Tarsem Jakhad" : n;
+    }
+
+    // अक्षर का साइज़ इतना रखो कि पूरी लाइन चौड़ाई में आ जाए
+    private float fitText(TextView v, int width, float maxPx) {
+        android.graphics.Paint p = new android.graphics.Paint(v.getPaint());
+        p.setTextSize(100f);
+        float size = Math.min(maxPx, 100f * width * 0.97f / Math.max(1f, p.measureText(v.getText().toString())));
+        v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size);
+        return size;
+    }
+
+    // नीला -> बैंगनी -> गुलाबी रंग
+    private void gradientText(TextView v, float width) {
+        v.getPaint().setShader(new android.graphics.LinearGradient(0, 0, Math.max(1f, width), 0,
+                new int[]{0xFF5CC8FF, 0xFFB38CFF, 0xFFFF7ADF}, null, android.graphics.Shader.TileMode.CLAMP));
+        v.invalidate();
+    }
+
     private TextView text(String t, float sp, int color, boolean bold) {
         TextView v = new TextView(this);
         v.setText(t);
@@ -127,66 +149,63 @@ public class HubActivity extends Activity {
         headerCard.setBackground(glass(0xFF8B7FFF, 24));
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
-        row1.setGravity(Gravity.CENTER_VERTICAL);
-        row1.setPadding(dp(14), dp(3), dp(14), dp(3));       // ऊपर-नीचे सिर्फ़ किनारी जितनी जगह
+        row1.setPadding(dp(9), dp(9), dp(9), dp(9));         // बाईं, ऊपर, नीचे एक बराबर दूरी
         ImageView photo = new ImageView(this);
         photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         photo.setClipToOutline(true);
         photo.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override
-            public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(16)); }
+            public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(12)); }
         });
         headerPhoto = photo;
         loadHeaderProfile();
         photo.setContentDescription("Profile photo");
         photo.setClickable(true);
         photo.setOnClickListener(v -> showProfile());          // फ़ोटो पर एक क्लिक = Profile
-        // फ़ोटो के चारों तरफ़ नीले-बैंगनी रंग का गोल घेरा और हल्की चमक
+        photo.setOnLongClickListener(v -> { fullBackupMenu(); return true; });   // फ़ोटो देर तक दबाओ = पूरा बैकअप
+        // फ़ोटो के चारों तरफ़ नीले-बैंगनी रंग की गोल किनारी
         android.widget.FrameLayout ring = new android.widget.FrameLayout(this);
         GradientDrawable ringBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF5CC8FF, 0xFFC084FC});
-        ringBg.setCornerRadius(dp(19));                      // चौकोर, गोल कोनों वाली रंगीन किनारी
+        ringBg.setCornerRadius(dp(15));
         ring.setBackground(ringBg);
-        if (android.os.Build.VERSION.SDK_INT >= 28) {
-            ring.setElevation(dp(8));
-            ring.setOutlineSpotShadowColor(0xFF7B6CFF);
-            ring.setOutlineAmbientShadowColor(0xFF7B6CFF);
-        }
         android.widget.FrameLayout.LayoutParams photoLp = new android.widget.FrameLayout.LayoutParams(-1, -1);
-        photoLp.setMargins(dp(3), dp(8), dp(3), dp(8));           // चारों तरफ़ 3dp की गोल किनारी
+        photoLp.setMargins(dp(3), dp(3), dp(3), dp(3));
         ring.addView(photo, photoLp);
-        row1.addView(ring, new LinearLayout.LayoutParams(dp(120), -1));   // चौड़ाई वही, लंबाई पूरी
-        LinearLayout names = new LinearLayout(this);
-        names.setOrientation(LinearLayout.VERTICAL);
-        TextView brand = text("Mannat Communication", 22, 0xFFB7A9FF, true);
-        brand.post(() -> {                                    // चमकदार रंगीन नाम (नीला -> बैंगनी -> गुलाबी)
-            float w = Math.max(1f, brand.getPaint().measureText(brand.getText().toString()));
-            brand.getPaint().setShader(new android.graphics.LinearGradient(0, 0, w, 0,
-                    new int[]{0xFF5CC8FF, 0xFFB38CFF, 0xFFFF7ADF}, null, android.graphics.Shader.TileMode.CLAMP));
-            brand.invalidate();
-        });
-        brand.setSingleLine(true);                            // पूरा नाम एक ही लाइन में
-        if (android.os.Build.VERSION.SDK_INT >= 24) {
-            brand.setAutoSizeTextTypeUniformWithConfiguration(13, 20, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-        } else {
-            brand.setTextSize(18);
-        }
-        names.addView(brand, new LinearLayout.LayoutParams(-1, -2));
+        row1.addView(ring, new LinearLayout.LayoutParams(dp(120), -1));
 
-        LinearLayout row2 = new LinearLayout(this);
-        row2.setOrientation(LinearLayout.HORIZONTAL);
-        row2.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView jio = new ImageView(this);
-        jio.setImageResource(R.drawable.jio_logo);
-        jio.setContentDescription("Jio");
-        jio.setClickable(true);
-        jio.setOnLongClickListener(v -> { fullBackupMenu(); return true; });     // Jio लोगो को देर तक दबाओ = पूरा बैकअप
-        row2.addView(jio, new LinearLayout.LayoutParams(dp(34), dp(34)));
-        TextView who = text(profilePrefs().getString("name", "Tarsem ji"), 20, Color.WHITE, false);
+        final LinearLayout names = new LinearLayout(this);
+        names.setOrientation(LinearLayout.VERTICAL);
+        names.setGravity(Gravity.CENTER_VERTICAL);
+        final TextView brand1 = text("Mannat", 26, 0xFFB7A9FF, true);
+        final TextView brand2 = text("Communication", 26, 0xFFB7A9FF, true);
+        View divider = new View(this);
+        divider.setBackgroundColor(0xFF3A3A52);
+        final TextView who = text(hubName(), 22, Color.WHITE, true);
         headerWho = who;
-        row2.addView(who, lp(-2, -2, 10, 0, 0, 0));
-        names.addView(row2, lp(-1, -2, 0, 6, 0, 0));
-        names.addView(text("M: 9988863580", 20, Color.WHITE, false), lp(-1, -2, 0, 4, 0, 0));
-        LinearLayout.LayoutParams np = lp(0, -2, 16, 0, 0, 0);
+        final TextView mobile = text("M: 9988863580", 20, 0xFFFFD97A, true);
+        for (TextView t : new TextView[]{brand1, brand2, who, mobile}) {
+            t.setMaxLines(1);
+            t.setIncludeFontPadding(false);
+        }
+        names.addView(brand1, lp(-1, -2, 0, 0, 0, 0));
+        names.addView(brand2, lp(-1, -2, 0, 4, 0, 0));
+        names.addView(divider, lp(-1, dp(1), 0, 10, 0, 10));
+        names.addView(who, lp(-1, -2, 0, 0, 0, 0));
+        names.addView(mobile, lp(-1, -2, 0, 8, 0, 0));
+        // कार्ड की चौड़ाई के हिसाब से अक्षर जितने बड़े आ सकें, उतने बड़े
+        names.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            final int w = r - l;
+            if (w <= 0 || w == or - ol) return;
+            v.post(() -> {
+                float big = fitText(brand2, w, dp(32));
+                brand1.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, big);
+                gradientText(brand1, brand2.getPaint().measureText("Communication"));
+                gradientText(brand2, brand2.getPaint().measureText("Communication"));
+                fitText(who, w, dp(24));
+                fitText(mobile, w, dp(22));
+            });
+        });
+        LinearLayout.LayoutParams np = lp(0, -1, 13, 0, 0, 0);
         np.weight = 1f;
         row1.addView(names, np);
         headerCard.addView(row1, new LinearLayout.LayoutParams(-1, -1));
@@ -694,7 +713,7 @@ public class HubActivity extends Activity {
         ph.setGravity(Gravity.CENTER);
         card.addView(ph, lp(-1, -2, 0, 6, 0, 2));
 
-        final EditText eName = profileField(card, "नाम", pp.getString("name", "Tarsem ji"),
+        final EditText eName = profileField(card, "नाम", hubName(),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         final EditText eFather = profileField(card, "पिता का नाम", pp.getString("father", ""),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
@@ -768,7 +787,8 @@ public class HubActivity extends Activity {
                     .putString("village", eVillage.getText().toString().trim()).apply();
             if (headerWho != null) {
                 String n = eName.getText().toString().trim();
-                headerWho.setText(n.isEmpty() ? "Tarsem ji" : n);
+                headerWho.setText(hubName());
+                fitText(headerWho, headerWho.getWidth(), dp(24));
             }
             profileDlgPhoto = null;
         });
