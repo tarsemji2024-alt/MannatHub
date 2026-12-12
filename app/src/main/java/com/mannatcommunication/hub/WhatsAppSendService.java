@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
@@ -40,6 +41,12 @@ public class WhatsAppSendService extends AccessibilityService {
     private static volatile String armedStage = "4";
     private static volatile String armedNum = "";      // इसी नंबर पर मैसेज के बाद ऑफ़र फ़ोटो जाएगी
     private static final long WAIT_MS = 25000;
+    /** true = फ़ोटो और मैसेज एक ही WhatsApp मैसेज (फ़ोटो ऊपर, कैप्शन नीचे) में जा रहे हैं, अलग से फ़ोटो नहीं जाएगी */
+    private static volatile boolean armedCaption = false;
+    /** कैप्शन बहुत लंबा हो तो: पहले फ़ोटो जाती है, फिर यह पूरा मैसेज अलग से */
+    private static volatile String twoPartText = null;
+    private static volatile long ignoreUntil = 0;
+    private static final int CAPTION_MAX = 1000;
 
     private static final long BEFORE_BACK_MS = 1500;  // मैसेज जाने का इंतज़ार
     private static final long BETWEEN_BACK_MS = 900;  // दो Back के बीच का अंतर
@@ -61,6 +68,8 @@ public class WhatsAppSendService extends AccessibilityService {
     /** num: ग्राहक का WhatsApp नंबर (91 के साथ) - ऑफ़र फ़ोटो मैसेज के बाद इसी चैट में जाएगी */
     public static void arm(long customerId, String stage, String num) {
         armedNum = num == null ? "" : num;
+        armedCaption = false;
+        twoPartText = null;
         armedStage = stage == null ? "4" : stage;
         armedId = customerId;
         armed = true;
@@ -69,8 +78,52 @@ public class WhatsAppSendService extends AccessibilityService {
         if (s != null) s.handler.post(s::startWatch);
     }
 
+    /** फ़ोटो + कैप्शन वाले मैसेज के लिए arm (भेजें दबते ही कस्टमर का स्टेटस भी दर्ज होगा) */
+    public static void armCaption(long customerId, String stage, String num) {
+        arm(customerId, stage, num);
+        armedCaption = true;
+    }
+
+    /** Red Data / Phone Book: begin() के बाद बताओ कि इस बार फ़ोटो कैप्शन के साथ जा रही है */
+    public static void useCaption() { armedCaption = true; }
+
+    /** उसी ग्राहक की चैट में फ़ोटो खोलो और कैप्शन में मैसेज रखो. लंबा कैप्शन (armed होने पर) दो हिस्सों में जाता है */
+    public static boolean launchPhoto(Context ctx, String num, String caption) {
+        File f = OfferPhoto.file(ctx);
+        if (f == null || !f.exists()) return false;
+        Uri uri;
+        try {
+            uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", f);
+        } catch (Exception e) {
+            return false;
+        }
+        String cap = caption == null ? "" : caption;
+        if (armed && armedCaption && cap.length() > CAPTION_MAX) {
+            twoPartText = cap;
+            cap = "";
+        }
+        for (String p : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+            try {
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType(OfferPhoto.mime(f));
+                i.putExtra(Intent.EXTRA_STREAM, uri);
+                if (!cap.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, cap);
+                i.putExtra("jid", num + "@s.whatsapp.net");     // सीधे इसी ग्राहक की चैट में
+                i.setPackage(p);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                ctx.grantUriPermission(p, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                ctx.startActivity(i);
+                return true;
+            } catch (Exception ignored) { }
+        }
+        twoPartText = null;
+        return false;
+    }
+
     public static void disarm() {
         armed = false;
+        armedCaption = false;
+        twoPartText = null;
         armedId = -1;
         final WhatsAppSendService s = instance;
         if (s != null) s.handler.post(() -> s.handler.removeCallbacksAndMessages(null));
@@ -143,6 +196,7 @@ public class WhatsAppSendService extends AccessibilityService {
     public void onAccessibilityEvent(AccessibilityEvent e) {
         if (photoArmed) { handlePhotoEvent(e); return; }
         if (!armed || result != 0) return;
+        if (System.currentTimeMillis() < ignoreUntil) return;
         CharSequence pkg = e.getPackageName();
         if (pkg == null) return;
         String p = pkg.toString();
@@ -155,6 +209,22 @@ public class WhatsAppSendService extends AccessibilityService {
         if (send == null) return;
 
         if (click(send)) {
+            final String more = twoPartText;
+            if (more != null) {
+                // फ़ोटो चली गई: थोड़ी देर बाद पूरा मैसेज उसी चैट में अलग से भेजो
+                twoPartText = null;
+                armedCaption = true;
+                ignoreUntil = System.currentTimeMillis() + 3000;
+                handler.removeCallbacksAndMessages(null);
+                final String wp2 = p;
+                final String n2 = armedNum;
+                handler.postDelayed(() -> {
+                    startWatch();
+                    openTextChat(n2, more, wp2);
+                }, 2500);
+                return;
+            }
+            final boolean captionSent = armedCaption;
             long id = armedId;
             String stage = armedStage;
             armed = false;
@@ -170,7 +240,7 @@ public class WhatsAppSendService extends AccessibilityService {
             }
             Toast.makeText(getApplicationContext(), "मैसेज भेज दिया गया", Toast.LENGTH_SHORT).show();
             final String num = armedNum;
-            if (OfferPhoto.has(getApplicationContext()) && num != null && !num.isEmpty()) {
+            if (!captionSent && OfferPhoto.has(getApplicationContext()) && num != null && !num.isEmpty()) {
                 // मैसेज जाने दो, फिर उसी चैट में ऑफ़र फ़ोटो भेजो
                 final String wp = p;
                 handler.postDelayed(() -> startPhotoSend(num, wp), 1800);
@@ -178,6 +248,19 @@ public class WhatsAppSendService extends AccessibilityService {
                 // मैसेज जाने दो, फिर 2 बार Back दबाकर WhatsApp बंद करो, फिर ऐप पर वापस
                 handler.postDelayed(this::closeWhatsApp, BEFORE_BACK_MS);
             }
+        }
+    }
+
+    private void openTextChat(String num, String text, String pkg) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(text)));
+            i.setPackage(pkg);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception ex) {
+            armed = false;
+            result = 2;
+            returnToApp();
         }
     }
 
