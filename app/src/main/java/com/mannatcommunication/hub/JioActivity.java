@@ -1130,6 +1130,7 @@ public class JioActivity extends Activity {
     protected void onResume() {
         super.onResume();
         WhatsAppSendService.appVisible = true;
+        OfferPhoto.screen = "jio";
         WhatsAppSendService.returnTo = JioActivity.class;
         if (searchGestures != null) searchGestures.reset();
         updateAccessBanner();
@@ -1340,6 +1341,27 @@ public class JioActivity extends Activity {
         villageBtn.setText(label);
     }
 
+    /** उस गाँव के सारे कस्टमर का गाँव नए नाम से बदल दो (बाक़ी सब जानकारी जैसी की तैसी) */
+    private void renameVillage(String key, String newName) {
+        String nv = newName == null ? "" : newName.trim();
+        if (nv.isEmpty()) {
+            Toast.makeText(this, "गाँव का नाम खाली नहीं हो सकता", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int updated = 0;
+        for (CustomerItem c : new ArrayList<>(homeCustomers)) {
+            if (!vKey(c.location).equals(key)) continue;
+            dbHelper.updateCustomer(c.id, c.name, c.fatherName, c.mobile, nv, c.address,
+                    c.oduSerial, c.iduSerial, c.stbSerial);
+            dbHelper.setLatLng(c.id, c.lat, c.lng);          // लोकेशन वही रहे
+            updated++;
+        }
+        if (key.equals(villageFilter)) villageFilter = vKey(nv);
+        loadCustomers(homeCustomers);
+        renderHome();
+        Toast.makeText(this, updated + " कस्टमर का गाँव \"" + nv + "\" हो गया ✅", Toast.LENGTH_SHORT).show();
+    }
+
     private void showVillagePicker() {
         final Dialog dlg = new Dialog(this, android.R.style.Theme_Material_NoActionBar);
         LinearLayout root = new LinearLayout(this);
@@ -1371,6 +1393,35 @@ public class JioActivity extends Activity {
         sv.addView(list);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
+        final VillageMulti multi = new VillageMulti(this, new VillageMulti.Actions() {
+            @Override public void onTap(String key, String name) {
+                villageFilter = key;
+                renderHome();
+                dlg.dismiss();
+            }
+
+            @Override public void onDouble(String key, String name, int count, int colorIdx) {   // डबल टैप = नाम सुधारो
+                dlg.dismiss();
+                VillageUi.editName(JioActivity.this, name, count, colorIdx,
+                        nv -> renameVillage(key, nv), JioActivity.this::showVillagePicker);
+            }
+
+            @Override public void onDelete(java.util.List<String> keys) {                       // स्वाइप / चुनकर डिलीट
+                java.util.HashSet<String> ks = new java.util.HashSet<>(keys);
+                int n = 0;
+                for (CustomerItem c : new ArrayList<>(homeCustomers)) {
+                    if (ks.contains(vKey(c.location)) && dbHelper.deleteCustomer(c.id) > 0) n++;
+                }
+                if (ks.contains(villageFilter)) villageFilter = "";
+                loadCustomers(homeCustomers);
+                renderHome();
+                Toast.makeText(JioActivity.this, n + " कस्टमर डिलीट हो गए", Toast.LENGTH_SHORT).show();
+                dlg.dismiss();
+                showVillagePicker();
+            }
+        });
+        multi.attachBar(root);
+
         LinearLayout allRow = VillageUi.card(this, 0, "All Village", String.valueOf(homeCustomers.size()));
         VillageUi.attach(allRow, this, () -> { villageFilter = ""; renderHome(); dlg.dismiss(); }, null, null);
         list.addView(allRow, VillageUi.cardLp(this));
@@ -1378,9 +1429,7 @@ public class JioActivity extends Activity {
         for (final String[] r : rows) {
             idx++;
             LinearLayout row = VillageUi.card(this, idx, r[1], r[2]);
-            final String key = r[0];
-            VillageUi.attach(row, this, () -> { villageFilter = key; renderHome(); dlg.dismiss(); }, null, null);
-            list.addView(row, VillageUi.cardLp(this));
+            list.addView(multi.row(row, r[0], r[1], Integer.parseInt(r[2]), idx), VillageUi.cardLp(this));
         }
         dlg.setContentView(root);
         dlg.show();

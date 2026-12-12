@@ -1572,7 +1572,7 @@ public class RedDataActivity extends Activity {
     }
 
     // पूरी स्क्रीन की रंगीन गाँव-सूची (Phone Book जैसी): एक टैप = उस गाँव के कस्टमर; डबल टैप = गाँव का नाम सुधारो;
-    // दबाए रखो = गाँव डिलीट (ऊपर UNDO की पट्टी आती है)
+    // दबाए रखो = कई गाँव चुनो; स्वाइप या चुनकर डिलीट (ऊपर UNDO की पट्टी आती है)
     void showVillageList() {
         final android.app.Dialog dlg = new android.app.Dialog(this, android.R.style.Theme_Material_NoActionBar);
 
@@ -1611,7 +1611,39 @@ public class RedDataActivity extends Activity {
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         final Runnable[] render = new Runnable[1];
+        final VillageMulti multi = new VillageMulti(this, new VillageMulti.Actions() {
+            @Override public void onTap(String key, String name) {               // एक टैप = इस गाँव के कस्टमर
+                villageFilter = key;
+                applyFilter();
+                dlg.dismiss();
+            }
+
+            @Override public void onDouble(String key, String name, int count, int colorIdx) {   // डबल टैप = नाम सुधारो
+                VillageUi.editName(RedDataActivity.this, name, count, colorIdx, nv -> {
+                    for (Customer c : all) if (vKey(c.village).equals(key)) c.village = nv;
+                    if (key.equals(villageFilter)) villageFilter = vKey(nv);
+                    saveData();
+                    applyFilter();
+                    Toast.makeText(RedDataActivity.this, "Village updated", Toast.LENGTH_SHORT).show();
+                }, () -> render[0].run());
+            }
+
+            @Override public void onDelete(java.util.List<String> keys) {         // स्वाइप / चुनकर डिलीट (ऊपर UNDO आएगा)
+                java.util.HashSet<String> ks = new java.util.HashSet<>(keys);
+                deletedBackup = new ArrayList<>(all);
+                int n = 0;
+                java.util.Iterator<Customer> it = all.iterator();
+                while (it.hasNext()) if (ks.contains(vKey(it.next().village))) { it.remove(); n++; }
+                if (ks.contains(villageFilter)) villageFilter = "";
+                saveData();
+                applyFilter();
+                Toast.makeText(RedDataActivity.this, n + " customers deleted", Toast.LENGTH_SHORT).show();
+                render[0].run();
+            }
+        });
+        multi.attachBar(root);
         render[0] = () -> {
+            multi.reset();
             list.removeAllViews();
             ArrayList<String[]> rows = villageList();
             title.setText("Villages (" + rows.size() + ")");
@@ -1629,29 +1661,7 @@ public class RedDataActivity extends Activity {
                 final String key = r[0], vname = r[1];
                 final int cnt = Integer.parseInt(r[2]);
                 LinearLayout row = VillageUi.card(this, idx, vname, r[2]);
-                VillageUi.attach(row, this,
-                        () -> {                                           // एक टैप = इस गाँव के कस्टमर
-                            villageFilter = key;
-                            applyFilter();
-                            dlg.dismiss();
-                        },
-                        () -> VillageUi.editName(this, vname, cnt, colorIdx, nv -> {      // डबल टैप = नाम सुधारो
-                            for (Customer c : all) if (vKey(c.village).equals(key)) c.village = nv;
-                            if (key.equals(villageFilter)) villageFilter = vKey(nv);
-                            saveData();
-                            applyFilter();
-                            Toast.makeText(this, "Village updated", Toast.LENGTH_SHORT).show();
-                        }, () -> render[0].run()),
-                        () -> VillageUi.confirmDelete(this, vname, cnt, colorIdx, () -> {   // दबाए रखो = डिलीट
-                            deletedBackup = new ArrayList<>(all);
-                            java.util.Iterator<Customer> it = all.iterator();
-                            while (it.hasNext()) if (vKey(it.next().village).equals(key)) it.remove();
-                            if (key.equals(villageFilter)) villageFilter = "";
-                            saveData();
-                            applyFilter();
-                            Toast.makeText(this, cnt + " customers deleted", Toast.LENGTH_SHORT).show();
-                        }, () -> render[0].run()));
-                list.addView(row, VillageUi.cardLp(this));
+                list.addView(multi.row(row, key, vname, cnt, colorIdx), VillageUi.cardLp(this));
             }
         };
 
@@ -2013,6 +2023,7 @@ public class RedDataActivity extends Activity {
     protected void onResume() {
         super.onResume();
         WhatsAppSendService.appVisible = true;
+        OfferPhoto.screen = "reddata";
         WhatsAppSendService.returnTo = RedDataActivity.class;
         rebuildDevIndex();
         if (searchGestures != null) searchGestures.reset();
