@@ -128,7 +128,7 @@ public class HubActivity extends Activity {
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
         row1.setGravity(Gravity.CENTER_VERTICAL);
-        row1.setPadding(dp(14), dp(10), dp(14), dp(10));
+        row1.setPadding(dp(5), dp(5), dp(5), dp(5));
         ImageView photo = new ImageView(this);
         photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         photo.setClipToOutline(true);
@@ -151,11 +151,11 @@ public class HubActivity extends Activity {
             ring.setOutlineSpotShadowColor(0xFF7B6CFF);
             ring.setOutlineAmbientShadowColor(0xFF7B6CFF);
         }
-        ring.addView(photo, new android.widget.FrameLayout.LayoutParams(dp(86), dp(86), Gravity.CENTER));
+        ring.addView(photo, new android.widget.FrameLayout.LayoutParams(dp(120), dp(86), Gravity.CENTER));
         row1.addView(ring, new LinearLayout.LayoutParams(dp(92), dp(92)));
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
-        TextView brand = text("Mannat Communication", 24, 0xFFB7A9FF, true);
+        TextView brand = text("Mannat Communication", 18, 0xFFB7A9FF, true);
         brand.post(() -> {                                    // चमकदार रंगीन नाम (नीला -> बैंगनी -> गुलाबी)
             float w = Math.max(1f, brand.getPaint().measureText(brand.getText().toString()));
             brand.getPaint().setShader(new android.graphics.LinearGradient(0, 0, w, 0,
@@ -164,7 +164,7 @@ public class HubActivity extends Activity {
         });
         brand.setSingleLine(true);                            // पूरा नाम एक ही लाइन में
         if (android.os.Build.VERSION.SDK_INT >= 26) {
-            brand.setAutoSizeTextTypeUniformWithConfiguration(13, 24, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            brand.setAutoSizeTextTypeUniformWithConfiguration(13, 18, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         } else {
             brand.setTextSize(18);
         }
