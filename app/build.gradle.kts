@@ -12,8 +12,8 @@ android {
         applicationId = "com.mannatcommunication.hub"
         minSdk = 23
         targetSdk = 34
-        versionCode = 15
-        versionName = "15.0"
+        versionCode = 16
+        versionName = "16.0"
     }
 
     signingConfigs {
