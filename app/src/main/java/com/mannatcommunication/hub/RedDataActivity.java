@@ -1810,7 +1810,12 @@ public class RedDataActivity extends Activity {
             return false;
         }
         try {
-            Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(fillTemplate(template(), c)));
+            String text = fillTemplate(template(), c);
+            if (OfferPhoto.has(this)) {          // पहले फ़ोटो, उसके नीचे मैसेज: एक ही WhatsApp मैसेज में
+                WhatsAppSendService.useCaption();
+                if (WhatsAppSendService.launchPhoto(this, num, text)) return true;
+            }
+            Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(text));
             startActivity(new Intent(Intent.ACTION_VIEW, u));
             return true;
         } catch (Exception e) {
