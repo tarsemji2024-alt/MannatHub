@@ -46,7 +46,7 @@ public class WhatsAppSendService extends AccessibilityService {
     /** कैप्शन बहुत लंबा हो तो: पहले फ़ोटो जाती है, फिर यह पूरा मैसेज अलग से */
     private static volatile String twoPartText = null;
     private static volatile long ignoreUntil = 0;
-    private static final int CAPTION_MAX = 1000;
+    private static final int CAPTION_MAX = 4096; // FIX: WhatsApp caption ab lamba allow karta hai, 1000 bahut kam tha
 
     private static final long BEFORE_BACK_MS = 1500;  // मैसेज जाने का इंतज़ार
     private static final long BETWEEN_BACK_MS = 900;  // दो Back के बीच का अंतर
@@ -98,10 +98,12 @@ public class WhatsAppSendService extends AccessibilityService {
             return false;
         }
         String cap = caption == null ? "" : caption;
-        if (armed && armedCaption && cap.length() > CAPTION_MAX) {
-            twoPartText = cap;
-            cap = "";
-        }
+        // FIX: Caption ko kabhi khali MAT karo, chahe kitna bhi lamba ho.
+        // Pehle yahan CAPTION_MAX (1000) se lamba caption hone par cap = "" kar diya jata tha,
+        // isliye pehle photo akeli jati thi, phir poora message alag se jata tha (2 message).
+        // Ab caption jaisa hai waisa hi photo ke saath ek hi bubble me jayega.
+        // twoPartText ko hamesha null rakho - doosra message kabhi mat bhejo.
+        twoPartText = null;
         for (String p : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
             try {
                 Intent i = new Intent(Intent.ACTION_SEND);
@@ -209,21 +211,8 @@ public class WhatsAppSendService extends AccessibilityService {
         if (send == null) return;
 
         if (click(send)) {
-            final String more = twoPartText;
-            if (more != null) {
-                // फ़ोटो चली गई: थोड़ी देर बाद पूरा मैसेज उसी चैट में अलग से भेजो
-                twoPartText = null;
-                armedCaption = true;
-                ignoreUntil = System.currentTimeMillis() + 3000;
-                handler.removeCallbacksAndMessages(null);
-                final String wp2 = p;
-                final String n2 = armedNum;
-                handler.postDelayed(() -> {
-                    startWatch();
-                    openTextChat(n2, more, wp2);
-                }, 2500);
-                return;
-            }
+            // FIX: twoPartText wala doosra message ab kabhi mat bhejo. Pehle yahan photo ke baad
+            // poora text alag se wa.me se bheja jata tha, isliye 2 message bante the.
             final boolean captionSent = armedCaption;
             long id = armedId;
             String stage = armedStage;
@@ -240,7 +229,9 @@ public class WhatsAppSendService extends AccessibilityService {
             }
             Toast.makeText(getApplicationContext(), "मैसेज भेज दिया गया", Toast.LENGTH_SHORT).show();
             final String num = armedNum;
-            if (!captionSent && OfferPhoto.has(getApplicationContext()) && num != null && !num.isEmpty()) {
+            // FIX: Message ke baad alag se photo MAT bhejo. Pehle yahan !captionSent hone par photo alag se bheji jati thi,
+            // isliye 'pehle message, phir photo' wale 2 message bante the. Ab photo sirf caption ke saath ek hi baar jayegi.
+            if (false && !captionSent && OfferPhoto.has(getApplicationContext()) && num != null && !num.isEmpty()) {
                 // मैसेज जाने दो, फिर उसी चैट में ऑफ़र फ़ोटो भेजो
                 final String wp = p;
                 handler.postDelayed(() -> startPhotoSend(num, wp), 1800);
