@@ -277,6 +277,7 @@ public class WhatsAppSendService extends AccessibilityService {
             i.putExtra(Intent.EXTRA_STREAM, uri);
             i.putExtra("jid", num + "@s.whatsapp.net");        // सीधे इसी ग्राहक की चैट में
             i.setPackage(waPkg);
+            i.putExtra(Intent.EXTRA_TEXT, text);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
             photoArmed = true;
             startActivity(i);
