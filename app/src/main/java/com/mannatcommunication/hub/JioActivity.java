@@ -1016,8 +1016,18 @@ public class JioActivity extends Activity {
     }
 
     private void openWhatsApp(CustomerItem c, String num, boolean auto, String stage) {
-        Uri u = Uri.parse("https://wa.me/" + num + "?text="
-                + Uri.encode(Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate)));
+        String msg = Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate);
+        Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(msg));
+        if (OfferPhoto.has(this)) {              // पहले फ़ोटो, उसके नीचे मैसेज: एक ही WhatsApp मैसेज में
+            if (auto) WhatsAppSendService.armCaption(c.id, stage, num);
+            if (WhatsAppSendService.launchPhoto(this, num, msg)) {
+                incrementWaCount(c.id);
+                if (!auto) markStageDone(c.id, stage);
+                if (refreshList != null) refreshList.run();
+                return;
+            }
+            if (auto) WhatsAppSendService.disarm();
+        }
         if (auto) WhatsAppSendService.arm(c.id, stage, num);
         for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
             try {
@@ -2299,7 +2309,16 @@ public class JioActivity extends Activity {
     private boolean waOpenWhatsApp(CustomerItem c, String stage) {
         String num = Reminder.waNumber(c.mobile);
         if (num == null) return false;
-        Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate)));
+        String msg = Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate);
+        Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(msg));
+        if (OfferPhoto.has(this)) {              // पहले फ़ोटो, उसके नीचे मैसेज: एक ही WhatsApp मैसेज में
+            WhatsAppSendService.armCaption(c.id, stage, num);
+            if (WhatsAppSendService.launchPhoto(this, num, msg)) {
+                incrementWaCount(c.id);
+                return true;
+            }
+            WhatsAppSendService.disarm();
+        }
         WhatsAppSendService.arm(c.id, stage, num);
         for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
             try {
