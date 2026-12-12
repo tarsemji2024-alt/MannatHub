@@ -1222,7 +1222,10 @@ public class PhoneBookActivity extends Activity {
         String num = "91" + d;
         String text = fillMsg(c);
         File f = OfferPhoto.file(this);
-        if (f != null && f.exists()) return sharePhoto(num, f, text);
+        if (f != null && f.exists()) {
+            if (auto) WhatsAppSendService.useCaption();      // फ़ोटो + कैप्शन एक ही मैसेज: अलग से दूसरी फ़ोटो न जाए
+            return sharePhoto(num, f, text);
+        }
         if (text.isEmpty()) {
             toast("पहले मैसेज लिखिए (Message पर डबल क्लिक करें)");
             return false;
@@ -1238,29 +1241,8 @@ public class PhoneBookActivity extends Activity {
     }
 
     private boolean sharePhoto(String num, File f, String caption) {
-        Uri uri;
-        try {
-            uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", f);
-        } catch (Exception e) {
-            toast("फ़ोटो नहीं खुल पाई: " + e.getMessage());
-            return false;
-        }
-        String[] pkgs = {"com.whatsapp", "com.whatsapp.w4b"};
-        for (String p : pkgs) {
-            try {
-                Intent i = new Intent(Intent.ACTION_SEND);
-                i.setType(OfferPhoto.mime(f));
-                i.putExtra(Intent.EXTRA_STREAM, uri);
-                if (!caption.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, caption);
-                i.putExtra("jid", num + "@s.whatsapp.net");
-                i.setPackage(p);
-                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                grantUriPermission(p, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                startActivity(i);
-                return true;
-            } catch (Exception ignored) { }
-        }
-        toast("WhatsApp नहीं मिला");
+        if (WhatsAppSendService.launchPhoto(this, num, caption)) return true;
+        toast("WhatsApp या फ़ोटो नहीं मिली");
         return false;
     }
 
@@ -1464,7 +1446,7 @@ public class PhoneBookActivity extends Activity {
         mins.setInputType(InputType.TYPE_CLASS_NUMBER);
         mins.setText(String.valueOf(sp.getInt("wa_minutes", 30)));
         String skipNote = sent.isEmpty() ? "" : sent.size() + " कस्टमर को पहले मैसेज जा चुका है, उन्हें छोड़ देंगे।\n\n";
-        String photoNote = OfferPhoto.has(this) ? "हर कस्टमर को मैसेज के बाद फ़ोटो भी जाएगी।\n\n" : "";
+        String photoNote = OfferPhoto.has(this) ? "फ़ोटो ऊपर और मैसेज उसके नीचे, एक ही WhatsApp मैसेज में जाएगा।\n\n" : "";
         if (auto) {
             info.setText(skipNote + photoNote
                     + "Auto मोड: ऐप हर कस्टमर के लिए WhatsApp खोलकर Send दबाएगा, वापस आएगा और अगले से पहले रुकेगा। "
