@@ -128,7 +128,7 @@ public class HubActivity extends Activity {
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
         row1.setGravity(Gravity.CENTER_VERTICAL);
-        row1.setPadding(dp(5), dp(5), dp(5), dp(5));
+        row1.setPadding(dp(14), dp(3), dp(14), dp(3));       // ऊपर-नीचे सिर्फ़ किनारी जितनी जगह
         ImageView photo = new ImageView(this);
         photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         photo.setClipToOutline(true);
@@ -151,11 +151,13 @@ public class HubActivity extends Activity {
             ring.setOutlineSpotShadowColor(0xFF7B6CFF);
             ring.setOutlineAmbientShadowColor(0xFF7B6CFF);
         }
-        ring.addView(photo, new android.widget.FrameLayout.LayoutParams(dp(120), dp(86), Gravity.CENTER));
-        row1.addView(ring, new LinearLayout.LayoutParams(dp(92), dp(92)));
+        android.widget.FrameLayout.LayoutParams photoLp = new android.widget.FrameLayout.LayoutParams(-1, -1);
+        photoLp.setMargins(dp(3), dp(3), dp(3), dp(3));           // चारों तरफ़ 3dp की गोल किनारी
+        ring.addView(photo, photoLp);
+        row1.addView(ring, new LinearLayout.LayoutParams(dp(92), -1));   // चौड़ाई वही, लंबाई पूरी
         LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
-        TextView brand = text("Mannat Communication", 18, 0xFFB7A9FF, true);
+        TextView brand = text("Mannat Communication", 24, 0xFFB7A9FF, true);
         brand.post(() -> {                                    // चमकदार रंगीन नाम (नीला -> बैंगनी -> गुलाबी)
             float w = Math.max(1f, brand.getPaint().measureText(brand.getText().toString()));
             brand.getPaint().setShader(new android.graphics.LinearGradient(0, 0, w, 0,
@@ -164,7 +166,7 @@ public class HubActivity extends Activity {
         });
         brand.setSingleLine(true);                            // पूरा नाम एक ही लाइन में
         if (android.os.Build.VERSION.SDK_INT >= 26) {
-            brand.setAutoSizeTextTypeUniformWithConfiguration(13, 18, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            brand.setAutoSizeTextTypeUniformWithConfiguration(13, 24, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         } else {
             brand.setTextSize(18);
         }
@@ -187,7 +189,7 @@ public class HubActivity extends Activity {
         LinearLayout.LayoutParams np = lp(0, -2, 16, 0, 0, 0);
         np.weight = 1f;
         row1.addView(names, np);
-        headerCard.addView(row1);
+        headerCard.addView(row1, new LinearLayout.LayoutParams(-1, -1));
 
 
         View line = new View(this);
@@ -610,7 +612,7 @@ public class HubActivity extends Activity {
                 Bitmap bm = android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath());
                 if (bm != null) {
                     int w = bm.getWidth(), h = bm.getHeight();
-                    if (h > w) bm = Bitmap.createBitmap(bm, 0, (int) ((h - w) * 0.15f), w, w);
+                    // फ़ोटो को पहले चौकोर नहीं काटते; CENTER_CROP खुद फ़्रेम के हिसाब से लगाएगा
                     headerPhoto.setImageBitmap(bm);
                     return;
                 }
