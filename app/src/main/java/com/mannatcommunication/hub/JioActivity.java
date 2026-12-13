@@ -1022,7 +1022,9 @@ public class JioActivity extends Activity {
         Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(msg));
         if (OfferPhoto.has(this)) {              // पहले फ़ोटो, उसके नीचे मैसेज: एक ही WhatsApp मैसेज में
             if (auto) WhatsAppSendService.armCaption(c.id, stage, num);
-            if (WhatsAppSendService.launchPhoto(this, num, msg)) {
+            else WhatsAppSendService.useCaption();
+            if ((WhatsAppSendService.isEnabled() && WhatsAppSendService.startPhoto(num, msg, auto))
+                    || WhatsAppSendService.launchPhoto(this, num, msg)) {
                 incrementWaCount(c.id);
                 if (!auto) markStageDone(c.id, stage);
                 if (refreshList != null) refreshList.run();
@@ -2237,7 +2239,8 @@ public class JioActivity extends Activity {
         Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(msg));
         if (OfferPhoto.has(this)) {              // पहले फ़ोटो, उसके नीचे मैसेज: एक ही WhatsApp मैसेज में
             WhatsAppSendService.armCaption(c.id, stage, num);
-            if (WhatsAppSendService.launchPhoto(this, num, msg)) {
+            if ((WhatsAppSendService.isEnabled() && WhatsAppSendService.startPhoto(num, msg, true))
+                    || WhatsAppSendService.launchPhoto(this, num, msg)) {
                 incrementWaCount(c.id);
                 return true;
             }
