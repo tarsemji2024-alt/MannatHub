@@ -1821,14 +1821,14 @@ public class JioActivity extends Activity {
             monthView.setText(monthLine);
             boolean dueNow = Reminder.stageDue(customer.startDate, customer.reminded, customer.stages) != null;
             monthView.setTextColor(dueNow ? 0xFFFDE68A : 0xFFA7F3D0);
-            monthView.setBackground(rounded(0x59000000, 0, 10));
-            monthView.setPadding(dp(14), dp(5), dp(14), dp(5));
-            monthView.setTextSize(10);
+            monthView.setBackground(rounded(0x66000000, 0, 12));
+            monthView.setPadding(dp(12), dp(5), dp(12), dp(5));
+            monthView.setTextSize(11);
             monthView.setMaxLines(1);
             monthView.setEllipsize(android.text.TextUtils.TruncateAt.END);
             monthView.setTypeface(null, android.graphics.Typeface.BOLD);
             monthView.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams monthParams = new LinearLayout.LayoutParams(-2, -2);
+            LinearLayout.LayoutParams monthParams = new LinearLayout.LayoutParams(-1, -2);
             monthParams.topMargin = dp(6);
             details.addView(monthView, monthParams);
         }
@@ -1847,23 +1847,22 @@ public class JioActivity extends Activity {
             actionStack.setBackground(stackBg);
             actionStack.setClipToOutline(true);
 
-            // ऊपर - Call Blue
+            // ऊपर - Call Blue (सफेद फ़ोन आइकन के साथ)
             FrameLayout callBox = new FrameLayout(this);
             GradientDrawable callBg = new GradientDrawable();
             callBg.setColor(0xFF1E6FB8);
             float r = dp(16);
             callBg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0}); // ऊपर गोल, नीचे चौरस
             callBox.setBackground(callBg);
-            TextView callIcon = new TextView(this);
-            callIcon.setText("📞");
-            callIcon.setTextSize(14);
-            callIcon.setGravity(Gravity.CENTER);
-            callBox.addView(callIcon, new FrameLayout.LayoutParams(-1, -1));
+            ImageView callIcon = new ImageView(this);
+            callIcon.setImageResource(android.R.drawable.sym_action_call);
+            callIcon.setColorFilter(Color.WHITE);
+            callBox.addView(callIcon, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
             callBox.setClickable(true);
             callBox.setFocusable(true);
             callBox.setOnClickListener(v -> callNumber(customer.mobile, customer.id));
             callBox.setContentDescription("Call " + customer.name);
-            actionStack.addView(callBox, new LinearLayout.LayoutParams(-1, dp(40)));
+            actionStack.addView(callBox, new LinearLayout.LayoutParams(-1, dp(42)));
 
             // बीच में पतली Golden Line
             View midLine = new View(this);
