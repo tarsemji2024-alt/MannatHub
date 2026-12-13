@@ -1820,8 +1820,16 @@ public class RedDataActivity extends Activity {
                 if (WhatsAppSendService.launchPhoto(this, num, text)) return true;
             }
             Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(text));
-            startActivity(new Intent(Intent.ACTION_VIEW, u));
-            return true;
+            for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+                try {
+                    Intent i = new Intent(Intent.ACTION_VIEW, u);
+                    i.setPackage(pkg);
+                    startActivity(i);
+                    return true;
+                } catch (Exception ignored) { }
+            }
+            Toast.makeText(this, "WhatsApp नहीं मिला", Toast.LENGTH_LONG).show();
+            return false;
         } catch (Exception e) {
             Toast.makeText(this, "Could not open WhatsApp", Toast.LENGTH_LONG).show();
             return false;

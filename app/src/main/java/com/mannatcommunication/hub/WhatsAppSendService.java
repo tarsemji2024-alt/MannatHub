@@ -1,6 +1,7 @@
 package com.mannatcommunication.hub;
 
 import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -285,6 +286,19 @@ public class WhatsAppSendService extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
+        AccessibilityServiceInfo info = getServiceInfo();
+        if (info == null) info = new AccessibilityServiceInfo();
+        info.eventTypes = AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+                | AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                | AccessibilityEvent.TYPE_VIEW_CLICKED
+                | AccessibilityEvent.TYPE_VIEW_FOCUSED
+                | AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED;
+        info.feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC;
+        info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+                | AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        info.notificationTimeout = 150;
+        info.packageNames = new String[]{"com.whatsapp", "com.whatsapp.w4b", "com.truecaller"};
+        setServiceInfo(info);
         instance = this;
     }
 
@@ -479,23 +493,32 @@ public class WhatsAppSendService extends AccessibilityService {
     }
 
     private AccessibilityNodeInfo findSend(AccessibilityNodeInfo root, String pkg) {
-        List<AccessibilityNodeInfo> l = root.findAccessibilityNodeInfosByViewId(pkg + ":id/send");
-        if (l != null && !l.isEmpty()) return l.get(0);
-        return findByDesc(root, 0);
+        for (String id : new String[]{"send", "send_button", "send_btn", "send_message"}) {
+            List<AccessibilityNodeInfo> l = root.findAccessibilityNodeInfosByViewId(pkg + ":id/" + id);
+            if (l != null && !l.isEmpty()) return l.get(0);
+        }
+        return findSendNode(root, 0);
     }
 
-    private AccessibilityNodeInfo findByDesc(AccessibilityNodeInfo n, int depth) {
+    private AccessibilityNodeInfo findSendNode(AccessibilityNodeInfo n, int depth) {
         if (n == null || depth > 25) return null;
+        CharSequence t = n.getText();
         CharSequence d = n.getContentDescription();
-        if (d != null) {
-            String s = d.toString().trim();
-            if (s.equalsIgnoreCase("Send") || s.equals("भेजें")) return n;
+        if (isSendLabel(t) || isSendLabel(d)) {
+            return n;
         }
         for (int i = 0; i < n.getChildCount(); i++) {
-            AccessibilityNodeInfo r = findByDesc(n.getChild(i), depth + 1);
+            AccessibilityNodeInfo r = findSendNode(n.getChild(i), depth + 1);
             if (r != null) return r;
         }
         return null;
+    }
+
+    private boolean isSendLabel(CharSequence value) {
+        if (value == null) return false;
+        String s = value.toString().trim().toLowerCase(Locale.ROOT);
+        return s.equals("send") || s.equals("send message") || s.equals("भेजें")
+                || s.equals("भेजना") || s.equals("भेजे");
     }
 
     private boolean click(AccessibilityNodeInfo n) {

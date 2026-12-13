@@ -1239,8 +1239,16 @@ public class PhoneBookActivity extends Activity {
         }
         try {
             String url = "https://wa.me/" + num + "?text=" + URLEncoder.encode(text, "UTF-8").replace("+", "%20");
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-            return true;
+            for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+                try {
+                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    i.setPackage(pkg);
+                    startActivity(i);
+                    return true;
+                } catch (Exception ignored) { }
+            }
+            toast("WhatsApp नहीं मिला");
+            return false;
         } catch (Exception e) {
             toast("WhatsApp नहीं खुला");
             return false;
