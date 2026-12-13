@@ -271,6 +271,7 @@ public class PhoneBookActivity extends Activity {
         super.onResume();
         WhatsAppSendService.appVisible = true;
         WhatsAppSendService.returnTo = PhoneBookActivity.class;
+        WhatsAppSendService.warnIfOff(this);
         reload();
         if (waActive && waOpened) {
             waOpened = false;
@@ -1150,7 +1151,9 @@ public class PhoneBookActivity extends Activity {
 
     private String tenDigits(String raw) {
         String d = PhoneBookStore.normMobile(raw);
-        if (d.length() > 10) d = d.substring(0, 10);
+        if (d.length() == 12 && d.startsWith("91")) d = d.substring(2);   // +91 हटाओ
+        else if (d.length() == 11 && d.startsWith("0")) d = d.substring(1); // शुरू का 0 हटाओ
+        else if (d.length() > 10) d = d.substring(0, 10);
         return d;
     }
 
@@ -1411,6 +1414,7 @@ public class PhoneBookActivity extends Activity {
                         sp.edit().putInt("wa_delay", v).putInt("wa_minutes", m).apply();
                         if (m > 0) waEndMs = System.currentTimeMillis() + m * 60000L;
                     }
+                    waFailed.clear();
                     waQueue = q;
                     waIndex = 0;
                     waActive = true;
@@ -1425,7 +1429,21 @@ public class PhoneBookActivity extends Activity {
         b.show();
     }
 
+    /** इस बार जिन कस्टमर को नहीं गया: नाम, नंबर और कारण */
+    private final ArrayList<String> waFailed = new ArrayList<>();
+
+    private void showFailed() {
+        if (waFailed.isEmpty() || isFinishing()) return;
+        new AlertDialog.Builder(this)
+                .setTitle(waFailed.size() + " को नहीं गया")
+                .setMessage(android.text.TextUtils.join("\n\n", waFailed))
+                .setPositiveButton("OK", null)
+                .show();
+        waFailed.clear();
+    }
+
     private void finishQueue() {
+        showFailed();
         waActive = false;
         waAuto = false;
         waOpened = false;
@@ -1480,8 +1498,14 @@ public class PhoneBookActivity extends Activity {
             store.setSent(c, "Not on WhatsApp");
             reload();
             toast(PhoneBookStore.safe(c.name) + ": WhatsApp पर नहीं, छोड़ा");
+        } else if (r == 4) {
+            markSent(c);
+            waFailed.add(PhoneBookStore.safe(c.name) + " (" + c.mobile + "): मैसेज गया, फ़ोटो नहीं");
         } else {
-            toast(PhoneBookStore.safe(c.name) + ": Send नहीं मिला, छोड़ा");
+            String why = WhatsAppSendService.failReason;
+            if (why == null || why.isEmpty()) why = "Send दबने की पुष्टि नहीं हुई";
+            waFailed.add(PhoneBookStore.safe(c.name) + " (" + c.mobile + "): " + why);
+            toast(PhoneBookStore.safe(c.name) + ": " + why);
         }
         showCountdown();
     }

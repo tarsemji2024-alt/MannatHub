@@ -13,6 +13,25 @@ public class OfferPhotoPickerActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         if (b != null) return;
+        if (!OfferPhoto.has(this)) { pick(); return; }
+
+        // फ़ोटो पहले से सेव है: दिखाओ और पूछो
+        android.widget.ImageView img = new android.widget.ImageView(this);
+        android.graphics.BitmapFactory.Options opt = new android.graphics.BitmapFactory.Options();
+        opt.inSampleSize = 4;
+        img.setImageBitmap(android.graphics.BitmapFactory.decodeFile(OfferPhoto.file(this).getPath(), opt));
+        img.setAdjustViewBounds(true);
+        img.setMaxHeight((int) (300 * getResources().getDisplayMetrics().density));
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("✅ फ़ोटो पहले से सेव है")
+                .setView(img)
+                .setPositiveButton("बदलें", (d, w) -> pick())
+                .setNegativeButton("रहने दें", (d, w) -> finish())
+                .setOnCancelListener(d -> finish())
+                .show();
+    }
+
+    private void pick() {
         Intent i = new Intent(Intent.ACTION_GET_CONTENT);
         i.setType("image/*");
         i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/jpeg", "image/png"});

@@ -1138,6 +1138,7 @@ public class JioActivity extends Activity {
         super.onResume();
         WhatsAppSendService.appVisible = true;
         WhatsAppSendService.returnTo = JioActivity.class;
+        WhatsAppSendService.warnIfOff(this);
         if (searchGestures != null) searchGestures.reset();
         updateAccessBanner();
         if (refreshList != null) refreshList.run();

@@ -2026,6 +2026,7 @@ public class RedDataActivity extends Activity {
         super.onResume();
         WhatsAppSendService.appVisible = true;
         WhatsAppSendService.returnTo = RedDataActivity.class;
+        WhatsAppSendService.warnIfOff(this);
         rebuildDevIndex();
         if (searchGestures != null) searchGestures.reset();
         if (adapter != null) adapter.notifyDataSetChanged();

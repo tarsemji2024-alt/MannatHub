@@ -332,6 +332,7 @@ public class HubActivity extends Activity {
         super.onResume();
         AppUpdater.onResume(this);
         WhatsAppSendService.appVisible = false;
+        WhatsAppSendService.warnIfOff(this);
         tvAccess.setVisibility(WhatsAppSendService.isEnabled(this) ? View.GONE : View.VISIBLE);
         if (searchGestures != null) searchGestures.reset();       // दूसरी स्क्रीन से लौटे: फिर एक टैप = स्कैनर
         refreshCounts();
@@ -837,10 +838,11 @@ public class HubActivity extends Activity {
         bUpd.setPadding(dp(16), dp(14), dp(16), dp(14));
         bUpd.setBackground(gradRound(0xFF8B5CF6, 0xFF6D28D9, 18));
         box.addView(bUpd, lp(-1, -2, 0, 0, 0, 0));
-        TextView bCommonPhoto = text("🖼  WhatsApp Common Photo", 16, Color.WHITE, true);
+        boolean hasPhoto = OfferPhoto.has(this);
+        TextView bCommonPhoto = text(hasPhoto ? "✅  Common Photo सेव है" : "🖼  WhatsApp Common Photo", 16, Color.WHITE, true);
         bCommonPhoto.setGravity(Gravity.CENTER);
         bCommonPhoto.setPadding(dp(16), dp(14), dp(16), dp(14));
-        bCommonPhoto.setBackground(gradRound(0xFFEC4899, 0xFFBE185D, 18));
+        bCommonPhoto.setBackground(hasPhoto ? gradRound(0xFF22C55E, 0xFF15803D, 18) : gradRound(0xFFEC4899, 0xFFBE185D, 18));
         box.addView(bCommonPhoto, lp(-1, -2, 0, 10, 0, 0));
 
         final Dialog d = new Dialog(this);
