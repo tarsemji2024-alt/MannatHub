@@ -1664,8 +1664,8 @@ public class JioActivity extends Activity {
     private View makeCustomerCard(CustomerItem customer, Dialog dialog, Runnable onDeleted) {
         LinearLayout card = new LinearLayout(this);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(8), dp(8), dp(8), dp(8));
-        card.setMinimumHeight(dp(125));
+        card.setPadding(dp(5), dp(5), dp(5), dp(5));
+        card.setMinimumHeight(dp(110));
         android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                 new int[]{VillageUi.PALETTE[cardColorIdx % VillageUi.PALETTE.length][0],
@@ -1692,12 +1692,12 @@ public class JioActivity extends Activity {
         TextView initials = new TextView(this);
         initials.setText(badge);
         initials.setTextColor(Color.WHITE);
-        initials.setTextSize(34);
+        initials.setTextSize(25);
         initials.setTypeface(null, android.graphics.Typeface.BOLD);
         initials.setGravity(Gravity.CENTER);
         avatarBox.addView(initials, new FrameLayout.LayoutParams(-1, -1));
 
-        Bitmap thumb = loadSampled(customer.photoPath, avatarSize, dp(140));
+        Bitmap thumb = loadSampled(customer.photoPath, avatarSize, dp(120));
         if (thumb != null) {
             ImageView photoView = new ImageView(this);
             photoView.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -1766,12 +1766,12 @@ public class JioActivity extends Activity {
         mobile.setText(customer.mobile == null || customer.mobile.trim().isEmpty()
                 ? "Mobile not added" : customer.mobile);
         mobile.setTextColor(0xFF8ECDF0);
-        mobile.setTextSize(24);
+        mobile.setTextSize(20);
         mobile.setTypeface(null, android.graphics.Typeface.BOLD);
         mobile.setMaxLines(1);
         mobile.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams mobileParams = new LinearLayout.LayoutParams(-2, -2);
-        mobileParams.topMargin = dp(2);
+        mobileParams.topMargin = dp(3);
         if (customer.mobile != null && !customer.mobile.trim().isEmpty()) {
             setupMultiTap(mobile, 2, taps -> {
                 if (taps == 1) {
@@ -1798,7 +1798,7 @@ public class JioActivity extends Activity {
         location.setMaxLines(1);
         location.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams locationParams = new LinearLayout.LayoutParams(-1, -2);
-        locationParams.topMargin = dp(2);
+        locationParams.topMargin = dp(3);
         details.addView(location, locationParams);
 
         // 6. कॉल • मैसेज - Screenshot में "कॉल 0 • मैसेज 3" जैसा
@@ -1807,11 +1807,11 @@ public class JioActivity extends Activity {
         TextView counts = new TextView(this);
         counts.setText("कॉल " + callCnt + " • मैसेज " + waCnt);
         counts.setTextColor(0xFFFFFFFF);
-        counts.setTextSize(15);
+        counts.setTextSize(13);
         counts.setTypeface(null, android.graphics.Typeface.BOLD);
         counts.setMaxLines(1);
         LinearLayout.LayoutParams countsParams = new LinearLayout.LayoutParams(-1, -2);
-        countsParams.topMargin = dp(2);
+        countsParams.topMargin = dp(3);
         details.addView(counts, countsParams);
 
         // 7. सबसे नीचे Pill - "3 महीना पूरा" / "पहला महीना चल रहा है" जैसा
@@ -1823,7 +1823,7 @@ public class JioActivity extends Activity {
             monthView.setTextColor(dueNow ? 0xFFFDE68A : 0xFFA7F3D0);
             monthView.setBackground(rounded(0x59000000, 0, 10));
             monthView.setPadding(dp(14), dp(5), dp(14), dp(5));
-            monthView.setTextSize(13);
+            monthView.setTextSize(10);
             monthView.setMaxLines(1);
             monthView.setEllipsize(android.text.TextUtils.TruncateAt.END);
             monthView.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -1856,14 +1856,14 @@ public class JioActivity extends Activity {
             callBox.setBackground(callBg);
             TextView callIcon = new TextView(this);
             callIcon.setText("📞");
-            callIcon.setTextSize(22);
+            callIcon.setTextSize(14);
             callIcon.setGravity(Gravity.CENTER);
             callBox.addView(callIcon, new FrameLayout.LayoutParams(-1, -1));
             callBox.setClickable(true);
             callBox.setFocusable(true);
             callBox.setOnClickListener(v -> callNumber(customer.mobile, customer.id));
             callBox.setContentDescription("Call " + customer.name);
-            actionStack.addView(callBox, new LinearLayout.LayoutParams(-1, 0, 1f));
+            actionStack.addView(callBox, new LinearLayout.LayoutParams(-1, dp(40));
 
             // बीच में पतली Golden Line
             View midLine = new View(this);
