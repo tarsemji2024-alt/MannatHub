@@ -14,8 +14,10 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.text.SpannableString;
+import android.text.method.LinkMovementMethod;
+import android.text.util.Linkify;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -44,18 +46,15 @@ import java.util.concurrent.Executors;
 
 /**
  * GitHub से अपडेट: जाँच -> डाउनलोड (फ़ोन में सेव) -> जाँच (वही ऐप, वही key) -> "Install Now"।
- *
- * - नई वर्शन की जानकारी GitHub Release की version फ़ाइल से आती है (APK के साथ ही बनती है, इसलिए दोनों हमेशा मेल खाते हैं)।
- * - डाउनलोड की हुई APK फ़ोन में सेव रहती है (ऐप का अपना फ़ोल्डर, कोई स्टोरेज अनुमति नहीं चाहिए)।
- *   अगली बार वही वर्शन दोबारा डाउनलोड नहीं होती, सीधा Install Now आता है। पुरानी 3 APK तक रखी जाती हैं।
- * - इंस्टॉल से पहले जाँच: पैकेज नाम वही, वर्शन नई, और signing key वही; वरना साफ़ कारण बताया जाता है।
- * - Profile के अंदर "Update" बटन से हाथ से भी अपडेट/सेव की हुई APK देख सकते हैं (openManual)।
+ * साथ ही मैसेज में क्लिकेबल ब्राउज़र लिंक भी दिखता है ताकि यूज़र सीधे ब्राउज़र से भी APK डाउनलोड कर सके।
  */
 final class AppUpdater {
     private AppUpdater() { }
 
     private static final String APP_LABEL = "Mannat Hub";
     private static final String APK_PREFIX = "MannatHub";
+    private static final String DEFAULT_APK_URL =
+            "https://github.com/tarsemji2024-alt/MannatHub/releases/latest/download/MannatHub.apk";
     private static final String META_URL =
             "https://github.com/tarsemji2024-alt/MannatHub/releases/latest/download/version-hub.json";
     private static final String META_URL_BACKUP =
@@ -99,7 +98,7 @@ final class AppUpdater {
         m.code = latest;
         m.name = p.getString("name", "");
         m.notes = p.getString("notes", "");
-        m.apkUrl = p.getString("url", "");
+        m.apkUrl = p.getString("url", DEFAULT_APK_URL);
         m.force = p.getBoolean("force", LOCK_DEFAULT);
         if (p.getBoolean("pending", false)) {
             p.edit().putBoolean("pending", false).apply();
@@ -158,9 +157,19 @@ final class AppUpdater {
                     boolean have = fileFor(a, mm.code).exists();
                     status.setText("नई वर्शन मिली: v" + mm.name + (have ? "  (फ़ोन में डाउनलोड रखी है)" : ""));
                     status.setTextColor(0xFF4ADE80);
+
                     TextView go = button(a, have ? "⬆  Install Now" : "⬇  Download v" + mm.name, 0xFF16A34A);
                     go.setOnClickListener(v -> { dlg.dismiss(); startFlow(a, mm); });
                     actions.addView(go);
+
+                    // ब्राउज़र से सीधा डाउनलोड करने का बटन और क्लिकेबल लिंक
+                    TextView browserBtn = button(a, "🌐  ब्राउज़र से डाउनलोड करें", 0xFF2563EB);
+                    browserBtn.setOnClickListener(v -> openInBrowser(a, mm.apkUrl));
+                    actions.addView(browserBtn, lp(0, 8, 0, 0));
+
+                    TextView linkTv = linkTv(a, "डाउनलोड लिंक:\n" + mm.apkUrl, 12, 0xFF60A5FA);
+                    actions.addView(linkTv, lp(0, 8, 0, 0));
+
                     if (!mm.notes.isEmpty()) actions.addView(tv(a, mm.notes, 13, 0xFFB4B6CC, false), lp(0, 8, 0, 0));
                 } else {
                     status.setText("✔ आपके पास सबसे नई वर्शन है (v" + mm.name + ")");
@@ -169,7 +178,6 @@ final class AppUpdater {
             });
         });
     }
-
 
     // पुराने बुलावों से मेल (HomeActivity / HubActivity में पहले से लिखे हुए)
     static void check(Activity a, boolean manual) { if (manual) openManual(a); else check(a); }
@@ -182,19 +190,45 @@ final class AppUpdater {
         if (a.isFinishing()) return;
         if (shown != null && shown.isShowing()) shown.dismiss();
         boolean have = fileFor(a, m.code).exists();
+        String url = (m.apkUrl == null || m.apkUrl.trim().isEmpty()) ? DEFAULT_APK_URL : m.apkUrl.trim();
+
+        String rawMsg = (m.notes.isEmpty() ? "ऐप की नई वर्शन उपलब्ध है।" : m.notes)
+                + "\n\nब्राउज़र से डाउनलोड करने के लिए लिंक पर क्लिक करें:\n" + url
+                + (m.force ? "\n\nऐप चलाने के लिए अभी अपडेट करना ज़रूरी है।" : "\n\nक्या अभी अपडेट करना चाहते हैं?")
+                + (have ? "\n\n(अपडेट फ़ोन में डाउनलोड रखा है, सीधा इंस्टॉल होगा।)" : "");
+
+        SpannableString spannable = new SpannableString(rawMsg);
+        Linkify.addLinks(spannable, Linkify.WEB_URLS);
+
         AlertDialog.Builder b = new AlertDialog.Builder(a)
                 .setTitle("नया अपडेट आया है (v" + m.name + ")")
-                .setMessage((m.notes.isEmpty() ? "ऐप की नई वर्शन उपलब्ध है।" : m.notes)
-                        + (m.force ? "\n\nऐप चलाने के लिए अभी अपडेट करना ज़रूरी है।" : "\n\nक्या अभी अपडेट करना चाहते हैं?")
-                        + (have ? "\n\n(अपडेट फ़ोन में डाउनलोड रखा है, सीधा इंस्टॉल होगा।)" : ""))
+                .setMessage(spannable)
                 .setCancelable(!m.force)
                 .setPositiveButton(have ? "Install Now" : "डाउनलोड करें", null);
         if (!m.force) b.setNegativeButton("बाद में", null);
+
         shown = b.create();
         shown.setCanceledOnTouchOutside(!m.force);
         shown.show();
+
+        // Dialog के अंदर लिंक को क्लिक करने योग्य बनाएँ (सीधा ब्राउज़र में खुलेगा)
+        TextView msgView = shown.findViewById(android.R.id.message);
+        if (msgView != null) {
+            msgView.setMovementMethod(LinkMovementMethod.getInstance());
+            msgView.setLinkTextColor(0xFF3B82F6);
+        }
+
         // लॉक वाली ऐप में बटन दबाने पर डायलॉग बंद न हो
         shown.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> startFlow(a, m));
+    }
+
+    private static void openInBrowser(Activity a, String url) {
+        try {
+            String target = (url == null || url.trim().isEmpty()) ? DEFAULT_APK_URL : url.trim();
+            a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(target)));
+        } catch (Exception e) {
+            Toast.makeText(a, "ब्राउज़र नहीं खुला: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     /** फ़ोन में वही वर्शन रखी हो तो सीधा इंस्टॉल, वरना डाउनलोड */
@@ -278,13 +312,24 @@ final class AppUpdater {
     }
 
     private static void downloadFailed(final Activity a, final Meta m, String msg) {
+        String url = (m.apkUrl == null || m.apkUrl.trim().isEmpty()) ? DEFAULT_APK_URL : m.apkUrl.trim();
+        SpannableString spannable = new SpannableString(
+                msg + "\n\nइंटरनेट देखकर दोबारा कोशिश करें या नीचे लिंक पर क्लिक करके ब्राउज़र से डाउनलोड करें:\n" + url
+        );
+        Linkify.addLinks(spannable, Linkify.WEB_URLS);
+
         AlertDialog.Builder b = new AlertDialog.Builder(a)
                 .setTitle("डाउनलोड नहीं हुआ")
-                .setMessage(msg + "\n\nइंटरनेट देखकर दोबारा कोशिश कीजिए। अभी-अभी Release बनी हो तो 2-3 मिनट रुककर कोशिश करें।")
+                .setMessage(spannable)
                 .setCancelable(!m.force)
                 .setPositiveButton("दोबारा कोशिश", (d, w) -> download(a, m));
         if (!m.force) b.setNegativeButton("बंद करें", null);
-        b.show();
+        AlertDialog dlg = b.show();
+        TextView msgView = dlg.findViewById(android.R.id.message);
+        if (msgView != null) {
+            msgView.setMovementMethod(LinkMovementMethod.getInstance());
+            msgView.setLinkTextColor(0xFF3B82F6);
+        }
     }
 
     private static void problem(final Activity a, final Meta m, String err) {
@@ -316,7 +361,6 @@ final class AppUpdater {
 
     private static void installNow(final Activity a, File apk, final Meta m) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !a.getPackageManager().canRequestPackageInstalls()) {
-            // पहली बार: "इस स्रोत से इंस्टॉल की अनुमति" माँगो; लौटते ही Install Now फिर आएगा (resume)
             prefs(a).edit().putBoolean("pending", true).apply();
             AlertDialog.Builder b = new AlertDialog.Builder(a)
                     .setTitle("इंस्टॉल की अनुमति दीजिए")
@@ -372,7 +416,7 @@ final class AppUpdater {
             }
             return null;
         } catch (Exception e) {
-            return null;     // जाँच न हो पाए तो इंस्टॉलर को फ़ैसला करने दो
+            return null;
         }
     }
 
@@ -428,7 +472,7 @@ final class AppUpdater {
     private static File[] savedFiles(Context c) {
         File[] fs = dir(c).listFiles((d, n) -> n.startsWith(APK_PREFIX + "_v") && n.endsWith(".apk"));
         if (fs == null) return new File[0];
-        Arrays.sort(fs, new Comparator<File>() {      // नई फ़ाइल पहले (API 23 पर भी चलता है)
+        Arrays.sort(fs, new Comparator<File>() {
             @Override public int compare(File x, File y) { return Long.compare(y.lastModified(), x.lastModified()); }
         });
         return fs;
@@ -456,7 +500,8 @@ final class AppUpdater {
                 Meta m = new Meta();
                 m.code = j.getInt("versionCode");
                 m.name = j.optString("versionName", String.valueOf(m.code));
-                m.apkUrl = j.getString("apkUrl");
+                m.apkUrl = j.optString("apkUrl", DEFAULT_APK_URL);
+                if (m.apkUrl == null || m.apkUrl.trim().isEmpty()) m.apkUrl = DEFAULT_APK_URL;
                 m.notes = j.optString("releaseNotes", "");
                 m.force = j.optBoolean("forceUpdate", LOCK_DEFAULT);
                 return m;
@@ -530,6 +575,18 @@ final class AppUpdater {
         t.setTextSize(sp);
         t.setTextColor(color);
         if (bold) t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+        return t;
+    }
+
+    private static TextView linkTv(Context c, String s, float sp, int color) {
+        SpannableString spStr = new SpannableString(s);
+        Linkify.addLinks(spStr, Linkify.WEB_URLS);
+        TextView t = new TextView(c);
+        t.setText(spStr);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        t.setLinkTextColor(color);
+        t.setMovementMethod(LinkMovementMethod.getInstance());
         return t;
     }
 
