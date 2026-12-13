@@ -1665,7 +1665,7 @@ public class JioActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(dp(8), dp(8), dp(8), dp(8));
-        card.setMinimumHeight(dp(132));
+        card.setMinimumHeight(dp(125));
         android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                 new int[]{VillageUi.PALETTE[cardColorIdx % VillageUi.PALETTE.length][0],
@@ -1676,7 +1676,7 @@ public class JioActivity extends Activity {
         card.setBackground(cardBg);
 
         // ---- LEFT: Photo / A ----
-        int avatarSize = dp(92);
+        int avatarSize = dp(72);
         FrameLayout avatarBox = new FrameLayout(this);
         {
             GradientDrawable avBg = new GradientDrawable();
