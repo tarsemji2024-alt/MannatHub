@@ -30,6 +30,9 @@ public class WhatsAppSendService extends AccessibilityService {
 
     /** 0 = इंतज़ार, 1 = भेजें दब गया, 2 = भेजें बटन नहीं मिला (समय पूरा), 3 = नंबर WhatsApp पर नहीं है */
     public static volatile int result = 0;
+    /** WhatsApp पर न मिला नंबर (स्क्रीन इसे पढ़कर मैसेज दिखाती है) */
+    public static volatile String notOnWa = null;
+    private static volatile String lastNum = "";
     /** MainActivity onResume/onPause में सेट करती है: ऐप अभी स्क्रीन पर है या नहीं */
     public static volatile boolean appVisible = false;
     /** जो स्क्रीन (Red Data / Jio) अभी चल रही है: मैसेज जाने के बाद WhatsApp से वापस इसी पर आना है */
@@ -76,6 +79,8 @@ public class WhatsAppSendService extends AccessibilityService {
     /** num: ग्राहक का WhatsApp नंबर (91 के साथ) - ऑफ़र फ़ोटो मैसेज के बाद इसी चैट में जाएगी */
     public static void arm(long customerId, String stage, String num) {
         armedNum = num == null ? "" : num;
+        lastNum = armedNum;
+        notOnWa = null;
         armedCaption = false;
         twoPartText = null;
         fallbackText = null;
@@ -107,12 +112,35 @@ public class WhatsAppSendService extends AccessibilityService {
     public static boolean startPhoto(String num, String caption, boolean auto) {
         final WhatsAppSendService s = instance;
         if (s == null || !s.openChatScreen(num)) return false;
+        lastNum = num;
+        notOnWa = null;
         preparing = true;
         reportPhotoFail = auto;
         if (auto) armedCaption = true;
         s.handler.post(() -> {
             s.handler.removeCallbacksAndMessages(null);
-            s.waitForChat(num, caption, auto, System.currentTimeMillis() + CHAT_WAIT_MS);
+            s.waitForChat(num, caption, auto, System.currentTimeMillis() + CHAT_WAIT_MS, true);
+        });
+        return true;
+    }
+
+    /** Manual भेजना (बिना फ़ोटो): चैट खोलो और देखो कि नंबर WhatsApp पर है या नहीं; Send आप खुद दबाएँगे */
+    public static boolean watchText(String num, String text) {
+        final WhatsAppSendService s = instance;
+        if (s == null) return false;
+        disarm();
+        lastNum = num;
+        notOnWa = null;
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(text)));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            s.startActivity(i);
+        } catch (Exception e) {
+            return false;
+        }
+        s.handler.post(() -> {
+            preparing = true;
+            s.waitForChat(num, text, false, System.currentTimeMillis() + CHAT_WAIT_MS, false);
         });
         return true;
     }
@@ -130,7 +158,7 @@ public class WhatsAppSendService extends AccessibilityService {
         return false;
     }
 
-    private void waitForChat(String num, String caption, boolean auto, long until) {
+    private void waitForChat(String num, String caption, boolean auto, long until, boolean photo) {
         if (!preparing) return;
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root != null && root.getPackageName() != null) {
@@ -140,7 +168,7 @@ public class WhatsAppSendService extends AccessibilityService {
                 List<AccessibilityNodeInfo> entry = root.findAccessibilityNodeInfosByViewId(p + ":id/entry");
                 if (entry != null && !entry.isEmpty()) {
                     preparing = false;
-                    sharePhotoToChat(num, caption, auto);
+                    if (photo) sharePhotoToChat(num, caption, auto);
                     return;
                 }
             }
@@ -150,7 +178,7 @@ public class WhatsAppSendService extends AccessibilityService {
             if (auto) fail("चैट नहीं खुली");
             return;
         }
-        handler.postDelayed(() -> waitForChat(num, caption, auto, until), 500);
+        handler.postDelayed(() -> waitForChat(num, caption, auto, until, photo), 500);
     }
 
     private void sharePhotoToChat(String num, String caption, boolean auto) {
@@ -447,6 +475,7 @@ public class WhatsAppSendService extends AccessibilityService {
         armed = false;
         armedId = -1;
         result = 3;
+        notOnWa = lastNum;
         handler.removeCallbacksAndMessages(null);
         if (id >= 0) {
             DBHelper db = new DBHelper(getApplicationContext());

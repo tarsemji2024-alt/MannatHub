@@ -278,6 +278,28 @@ public class PhoneBookActivity extends Activity {
         WhatsAppSendService.appVisible = true;
         WhatsAppSendService.returnTo = PhoneBookActivity.class;
         reload();
+        final String bad = WhatsAppSendService.notOnWa;
+        if (bad != null && !(waActive && waAuto)) {     // Manual भेजते समय: नंबर WhatsApp पर नहीं
+            WhatsAppSendService.notOnWa = null;
+            String who = bad;
+            for (PhoneBookStore.Contact x : master) {
+                if (!bad.endsWith(tenDigits(x.mobile)) || tenDigits(x.mobile).length() < 10) continue;
+                who = PhoneBookStore.safe(x.name) + "\n" + x.mobile;
+                x.waSent = "Not on WhatsApp";
+                store.setSent(x, x.waSent);
+                break;
+            }
+            final boolean queue = waActive && waOpened;
+            waOpened = false;
+            new AlertDialog.Builder(this)
+                    .setTitle("यह नंबर WhatsApp पर नहीं है")
+                    .setMessage(who)
+                    .setCancelable(false)
+                    .setPositiveButton(queue ? "अगला" : "OK", (d, w) -> { if (queue) showNext(); })
+                    .show();
+            return;
+        }
+        WhatsAppSendService.notOnWa = null;
         if (waActive && waOpened) {
             waOpened = false;
             if (waAuto) autoNext();
@@ -362,6 +384,7 @@ public class PhoneBookActivity extends Activity {
         final List<String> numbers = new ArrayList<>();
         for (PhoneBookStore.Contact c : master) if (namelessHistory(c)) numbers.add(c.mobile);
         final int n = numbers.size();
+        if (!NameSearch.isRunning()) { nsFound.clear(); nsNumbers.clear(); nsNumbers.addAll(numbers); }
 
         LinearLayout[] sh = FancyUi.shell(this, true, 0xFF101117, 28);
         LinearLayout body = sh[1];
@@ -394,6 +417,24 @@ public class PhoneBookActivity extends Activity {
         stats.addView(b1, p1);
         stats.addView(b2, p2);
         body.addView(stats, FancyUi.lp(this, 14));
+        foundTv.setText(String.valueOf(nsFound.size()));
+        b1.setOnClickListener(v -> nsShowList("बिना नाम वाले नंबर", new ArrayList<>(nsNumbers)));
+        b2.setOnClickListener(v -> {
+            List<String> rows = new ArrayList<>();
+            for (java.util.Map.Entry<String, String> e : nsFound.entrySet()) rows.add(e.getValue() + "\n" + e.getKey());
+            nsShowList("मिले हुए नाम", rows);
+        });
+
+        LinearLayout tools = new LinearLayout(this);
+        tools.setOrientation(LinearLayout.HORIZONTAL);
+        TextView manual = FancyUi.button(this, "✍  Manual Scan", 0xFF0EA5E9, 0xFF1D4ED8, 0x88FFFFFF);
+        final TextView save = FancyUi.button(this, "💾  Save", 0xFFF59E0B, 0xFFB45309, 0x88FFFFFF);
+        tools.addView(manual, new LinearLayout.LayoutParams(0, -2, 1.4f));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(0, -2, 1f);
+        sp.leftMargin = dp(10);
+        tools.addView(save, sp);
+        body.addView(tools, FancyUi.lp(this, 10));
+        save.setOnClickListener(v -> nsSave());
 
         final TextView statusTv = FancyUi.text(this, "", 15, Color.WHITE, false);
         LinearLayout sb = nsBox();
@@ -431,12 +472,107 @@ public class PhoneBookActivity extends Activity {
 
         final android.app.Dialog dlg = FancyUi.show(this, sh[0], false);
 
+        final android.widget.TextView[] stTv = {statusTv};
+        final Runnable[] restart = new Runnable[1];
         final Runnable showClose = () -> {
             btnRow.removeAllViews();
-            TextView close = FancyUi.button(this, "✔  Close", 0xFF22C55E, 0xFF15803D, 0x66FFFFFF);
-            close.setOnClickListener(v -> { NameSearch.setListener(null); dlg.dismiss(); reload(); });
-            btnRow.addView(close, new LinearLayout.LayoutParams(-1, -2));
+            TextView again = FancyUi.button(this, "↻  Restart", 0xFF8B5CF6, 0xFF6D28D9, 0x88FFFFFF);
+            TextView close = FancyUi.button(this, "✕  Close", 0xFF23263A, 0xFF1B1D2E, 0xFFEF4444);
+            again.setOnClickListener(v -> restart[0].run());
+            close.setOnClickListener(v -> dlg.dismiss());
+            btnRow.addView(again, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1f);
+            cp.leftMargin = dp(10);
+            btnRow.addView(close, cp);
         };
+        dlg.setCancelable(true);                       // Back दबाने पर बंद
+        dlg.setCanceledOnTouchOutside(false);
+        dlg.setOnDismissListener(d -> { NameSearch.setListener(null); NameSearch.cancel(); reload(); });
+
+        final NameSearch.Listener l = new NameSearch.Listener() {
+            @Override public void onProgress(int done, int total, String number, String name, int f) {
+                int p = total == 0 ? 0 : Math.round(100f * done / total);
+                bar.setProgress(total == 0 ? 0f : (float) done / total);
+                pct.setText(p + "%");
+                FancyUi.gradient(pct, FancyUi.RAINBOW);
+                if (!name.isEmpty()) nsFound.put(number, name);
+                foundTv.setText(String.valueOf(nsFound.size()));
+                StringBuilder t = new StringBuilder(done + " / " + total + "  •  " + number);
+                List<String> names = new ArrayList<>(nsFound.values());
+                for (int i = names.size() - 1; i >= 0 && i >= names.size() - 3; i--) t.append("\n✔ ").append(names.get(i));
+                curTv.setText(t.toString());
+                stTv[0].setText("सर्च चल रही है...");
+            }
+
+            @Override public void onFinished(boolean okRun, String message, int f, int total) {
+                stTv[0].setText((okRun ? "डन ✔  " : "रुक गया: " + message + "  •  ")
+                        + nsFound.size() + " नाम मिले। Save दबाएँ।");
+                if (okRun) { bar.setProgress(1f); pct.setText("100%"); FancyUi.gradient(pct, FancyUi.RAINBOW); }
+                debug.setVisibility(NameSearch.lastDump.isEmpty() ? View.GONE : View.VISIBLE);
+                showClose.run();
+                reload();
+            }
+        };
+
+        final java.util.function.Consumer<List<String>> startScan = list -> {
+            if (NameSearch.isRunning()) { toast("पहले चल रही सर्च रोकें"); return; }
+            if (getPackageManager().getLaunchIntentForPackage(NameSearch.TC) == null) {
+                stTv[0].setText("इस फ़ोन में Truecaller नहीं मिला। पहले उसे इंस्टॉल करके लॉगिन करें।");
+                return;
+            }
+            if (!WhatsAppSendService.isEnabled(this)) {
+                toast("Accessibility में \"Mannat - WhatsApp ऑटो-सेंड\" चालू करें");
+                try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { }
+                return;
+            }
+            stTv[0].setText("सर्च चल रही है... Truecaller खुल रहा है");
+            if (!NameSearch.start(PhoneBookActivity.this, PhoneBookActivity.class, list, l)) {
+                stTv[0].setText("कोई सही 10 अंक का नंबर नहीं मिला");
+                showClose.run();
+                return;
+            }
+            btnRow.removeAllViews();
+            btnRow.addView(nsStopButton(dlg), new LinearLayout.LayoutParams(-1, -2));
+        };
+        restart[0] = () -> {                           // जिनके नाम नहीं मिले, उन्हीं से दोबारा
+            List<String> left = new ArrayList<>(nsNumbers);
+            left.removeAll(nsFound.keySet());
+            if (left.isEmpty()) toast("कोई नंबर बाकी नहीं");
+            else startScan.accept(left);
+        };
+
+        manual.setOnClickListener(v -> {               // नए कस्टमर वाला scan दोबारा चलाओ
+            if (NameSearch.isRunning() || syncing) { toast("अभी scan चल रहा है, थोड़ा रुकें"); return; }
+            syncing = true;
+            stTv[0].setText("Manual scan चल रहा है... Red Data, Jio, Contacts, Call History");
+            new Thread(() -> {
+                final java.util.Set<String> old = new java.util.HashSet<>();
+                for (PhoneBookStore.Contact x : store.all()) old.add(nsKey(x.mobile));
+                try { store.syncFromRedAndJio(); } catch (Exception ignored) { }
+                try { store.syncFromPhone(); } catch (Exception ignored) { }
+                final List<PhoneBookStore.Contact> all = store.all();
+                runOnUiThread(() -> {
+                    syncing = false;
+                    java.util.Map<String, Integer> from = new java.util.LinkedHashMap<>();
+                    List<String> rows = new ArrayList<>();
+                    for (PhoneBookStore.Contact x : all) {
+                        if (old.contains(nsKey(x.mobile))) continue;
+                        String src = PhoneBookStore.safe(x.source);
+                        Integer k = from.get(src);
+                        from.put(src, k == null ? 1 : k + 1);
+                        rows.add(PhoneBookStore.safe(x.name) + "\n" + x.mobile + "  •  " + src);
+                    }
+                    reload();
+                    nsNumbers.clear();
+                    for (PhoneBookStore.Contact x : master) if (namelessHistory(x)) nsNumbers.add(x.mobile);
+                    StringBuilder t = new StringBuilder("Manual scan पूरा ✔  नए कस्टमर: " + rows.size());
+                    for (java.util.Map.Entry<String, Integer> e : from.entrySet()) t.append("\n").append(e.getKey()).append(" : ").append(e.getValue());
+                    t.append("\nबिना नाम वाले: ").append(nsNumbers.size()).append(" (नाम खोजने के लिए OK)");
+                    stTv[0].setText(t.toString());
+                    if (dlg.isShowing() && !rows.isEmpty()) nsShowList("नए कस्टमर", rows);
+                });
+            }).start();
+        });
 
         debug.setOnClickListener(v -> {
             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -446,80 +582,64 @@ public class PhoneBookActivity extends Activity {
 
         if (NameSearch.isRunning()) {
             statusTv.setText("सर्च चल रही है...");
+            NameSearch.setListener(l);
             btnRow.addView(nsStopButton(dlg), new LinearLayout.LayoutParams(-1, -2));
             return;
         }
-        if (n == 0) {
-            statusTv.setText("Call History में बिना नाम वाला कोई कस्टमर नहीं है ✔");
-            showClose.run();
-            return;
-        }
-        if (getPackageManager().getLaunchIntentForPackage(NameSearch.TC) == null) {
-            statusTv.setText("इस फ़ोन में Truecaller नहीं मिला। पहले उसे इंस्टॉल करके लॉगिन करें।");
-            showClose.run();
-            return;
-        }
-        if (!WhatsAppSendService.isEnabled(this)) {
-            statusTv.setText("पहले फ़ोन की Accessibility में \"Mannat - WhatsApp ऑटो-सेंड\" चालू करें, फिर यहाँ लौटें।");
-            btnRow.removeAllViews();
-            TextView cancel = FancyUi.button(this, "✕  बंद", 0xFF23263A, 0xFF1B1D2E, 0xFFEF4444);
-            TextView open = FancyUi.button(this, "⚙  Accessibility खोलें", 0xFF0EA5E9, 0xFF1D4ED8, 0x88FFFFFF);
-            cancel.setOnClickListener(v -> dlg.dismiss());
-            open.setOnClickListener(v -> {
-                dlg.dismiss();
-                try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { }
-            });
-            LinearLayout.LayoutParams c1 = new LinearLayout.LayoutParams(0, -2, 1f);
-            LinearLayout.LayoutParams c2 = new LinearLayout.LayoutParams(0, -2, 1.5f);
-            c2.leftMargin = dp(10);
-            btnRow.addView(cancel, c1);
-            btnRow.addView(open, c2);
-            return;
-        }
-
-        statusTv.setText(n + " नंबर Truecaller में खोजे जाएँगे। OK दबाने पर Truecaller खुलेगा और नाम अपने-आप सेव होते जाएँगे। बीच में फ़ोन न छुएँ।");
+        statusTv.setText(n + " नंबर बिना नाम के हैं। OK या Manual Scan दबाएँ। सर्च के बीच फ़ोन न छुएँ।");
         TextView cancel = FancyUi.button(this, "✕  Cancel", 0xFF23263A, 0xFF1B1D2E, 0xFFEF4444);
         TextView ok = FancyUi.button(this, "▶  OK, शुरू करें", 0xFF22C55E, 0xFF15803D, 0x66FFFFFF);
         cancel.setOnClickListener(v -> dlg.dismiss());
-        LinearLayout.LayoutParams c1 = new LinearLayout.LayoutParams(0, -2, 1f);
+        ok.setOnClickListener(v -> {
+            if (nsNumbers.isEmpty()) toast("कोई बिना नाम वाला नंबर नहीं");
+            else startScan.accept(new ArrayList<>(nsNumbers));
+        });
+        btnRow.addView(cancel, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams c2 = new LinearLayout.LayoutParams(0, -2, 1.5f);
         c2.leftMargin = dp(10);
-        btnRow.addView(cancel, c1);
         btnRow.addView(ok, c2);
+    }
 
-        ok.setOnClickListener(v -> {
-            btnRow.removeAllViews();
-            statusTv.setText("सर्च चल रही है... Truecaller खुल रहा है");
-            NameSearch.Listener l = new NameSearch.Listener() {
-                @Override public void onProgress(int done, int total, String number, String name, int f) {
-                    int p = total == 0 ? 0 : Math.round(100f * done / total);
-                    bar.setProgress(total == 0 ? 0f : (float) done / total);
-                    pct.setText(p + "%");
-                    FancyUi.gradient(pct, FancyUi.RAINBOW);
-                    foundTv.setText(String.valueOf(f));
-                    curTv.setText(done + " / " + total + "  •  " + number + (name.isEmpty() ? "  (नाम नहीं मिला)" : "  →  " + name));
-                    statusTv.setText("सर्च चल रही है...");
-                }
+    private static final java.util.LinkedHashMap<String, String> nsFound = new java.util.LinkedHashMap<>();
+    private static final List<String> nsNumbers = new ArrayList<>();
 
-                @Override public void onFinished(boolean okRun, String message, int f, int total) {
-                    foundTv.setText(String.valueOf(f));
-                    statusTv.setText(okRun
-                            ? "डन ✔  " + total + " में से " + f + " के नाम मिले"
-                            : "रुक गया: " + message + "  (" + f + " के नाम मिले)");
-                    if (okRun) { bar.setProgress(1f); pct.setText("100%"); FancyUi.gradient(pct, FancyUi.RAINBOW); }
-                    debug.setVisibility(NameSearch.lastDump.isEmpty() ? View.GONE : View.VISIBLE);
-                    showClose.run();
-                    reload();
-                }
-            };
-            boolean started = NameSearch.start(PhoneBookActivity.this, PhoneBookActivity.class, numbers, l);
-            if (!started) {
-                statusTv.setText("कोई सही 10 अंक का नंबर नहीं मिला");
-                showClose.run();
-                return;
+    private static String nsKey(String number) {
+        String d = number == null ? "" : number.replaceAll("\\D", "");
+        return d.length() > 10 ? d.substring(d.length() - 10) : d;
+    }
+
+    private void nsShowList(String title, List<String> rows) {
+        AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(title + " (" + rows.size() + ")")
+                .setPositiveButton("Close", null);
+        if (rows.isEmpty()) b.setMessage("अभी कोई नहीं");
+        else b.setItems(rows.toArray(new String[0]), null);
+        b.show();
+    }
+
+    /** सिर्फ़ नाम वाले नंबर सेव होते हैं, बिना नाम वाले छोड़ दिए जाते हैं। */
+    private void nsSave() {
+        if (nsFound.isEmpty()) { toast("सेव करने के लिए कोई नाम नहीं"); return; }
+        List<PhoneBookStore.Contact> all = store.all();
+        for (java.util.Map.Entry<String, String> e : nsFound.entrySet()) {
+            String key = nsKey(e.getKey());
+            boolean exists = false;
+            for (PhoneBookStore.Contact x : all) {
+                if (!nsKey(x.mobile).equals(key)) continue;
+                exists = true;
+                if (!PhoneBookStore.safe(x.name).matches("(?s).*\\p{L}.*")) x.name = e.getValue();
             }
-            btnRow.addView(nsStopButton(dlg), new LinearLayout.LayoutParams(-1, -2));
-        });
+            if (!exists) {
+                PhoneBookStore.Contact x = new PhoneBookStore.Contact();
+                x.name = e.getValue();
+                x.mobile = key;
+                x.source = "Truecaller";
+                all.add(x);
+            }
+        }
+        store.saveAll(all);
+        reload();
+        toast(nsFound.size() + " नाम Phone Book में सेव ✔");
     }
 
     private TextView nsStopButton(final android.app.Dialog dlg) {
@@ -1228,6 +1348,7 @@ public class PhoneBookActivity extends Activity {
             if (WhatsAppSendService.isEnabled() && WhatsAppSendService.startPhoto(num, text, auto)) return true;
             return sharePhoto(num, f, text);
         }
+        if (!auto && !text.isEmpty() && WhatsAppSendService.isEnabled() && WhatsAppSendService.watchText(num, text)) return true;
         if (text.isEmpty()) {
             toast("पहले मैसेज लिखिए (Message पर डबल क्लिक करें)");
             return false;
