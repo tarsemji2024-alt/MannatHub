@@ -148,6 +148,8 @@ public class JioActivity extends Activity {
         tvSendAll = findViewById(R.id.tvSendAll);
         tvSendAll.setOnClickListener(v -> startAutoSend(false, false));          // 📨 Send all
 
+        slimCountRow();
+
         // गिनती पर टैप = फ़िल्टर हटाकर सारे कस्टमर
         customerCountView.setOnClickListener(v -> {
             if (!listFilter.equals("ALL")) { listFilter = "ALL"; renderHome(); }
@@ -1286,6 +1288,32 @@ public class JioActivity extends Activity {
             renderHome();
         };
         refreshList.run();
+    }
+
+    /** "customers / Message / Send all" वाली लाइन सिर्फ़ अक्षरों जितनी ऊँची रखो */
+    private void slimCountRow() {
+        for (TextView t : new TextView[]{customerCountView, findViewById(R.id.tvMsgEdit), tvSendAll}) {
+            t.setPadding(t.getPaddingLeft(), 0, t.getPaddingRight(), 0);
+            t.setMinHeight(0);
+            t.setMinimumHeight(0);
+            t.setIncludeFontPadding(false);
+            slimHeight(t);
+        }
+        View row = (View) tvSendAll.getParent();
+        if (row != homeRows.getParent()) {   // पूरी स्क्रीन वाले कॉलम को मत छेड़ो
+            row.setPadding(row.getPaddingLeft(), 0, row.getPaddingRight(), 0);
+            row.setMinimumHeight(0);
+            slimHeight(row);
+        }
+    }
+
+    private void slimHeight(View v) {
+        android.view.ViewGroup.MarginLayoutParams lp =
+                (android.view.ViewGroup.MarginLayoutParams) v.getLayoutParams();
+        lp.height = -2;
+        lp.topMargin = dp(2);
+        lp.bottomMargin = dp(2);
+        v.setLayoutParams(lp);
     }
 
     // ---------- गाँव चुनो = उस गाँव के सारे कस्टमर ----------
