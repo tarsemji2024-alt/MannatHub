@@ -3,11 +3,6 @@ package com.mannatcommunication.hub;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
-import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.provider.Settings;
@@ -82,10 +77,6 @@ import java.util.Set;
 
 public class JioActivity extends Activity {
     private static final int REQUEST_CREATE_BACKUP = 743;
-    // Accessibility OFF - sirf 1 baar wala Notification, permanent nahi
-    private static final String ACCESS_OFF_CHANNEL = "accessibility_off";
-    private static final int ACCESS_OFF_NOTIF_ID = 901;
-    private boolean accessOffNotifiedOnce = false; // Jio kholne par sirf 1 baar
     private static final int REQUEST_OPEN_BACKUP = 744;
 
     // Time allowed between taps when counting multi-taps (Save button / photo).
@@ -199,7 +190,6 @@ public class JioActivity extends Activity {
         findViewById(R.id.imgOwner).setOnClickListener(v -> showShareImportSheet());
         TextView accessWarn = findViewById(R.id.tvAccessWarn);
         accessWarn.setBackground(rounded(0xFF4A1F24, 0xFFFF6B6B, 12));
-        accessWarn.setVisibility(View.GONE); // patti kabhi nahi dikhani
         accessWarn.setOnClickListener(v -> showAccessibilityOffDialog());
 
         // न्यू कस्टमर बटन, ← बैक, और कस्टमर की फ़ोटो (दबाओ = कैमरा/गैलरी)
@@ -1140,11 +1130,9 @@ public class JioActivity extends Activity {
     protected void onResume() {
         super.onResume();
         WhatsAppSendService.appVisible = true;
-        OfferPhoto.screen = "jio";
         WhatsAppSendService.returnTo = JioActivity.class;
         if (searchGestures != null) searchGestures.reset();
         updateAccessBanner();
-        checkAccessibilityAndNotify(); // Jio kholne par 1 baar Notification, phir chala jayega
         if (refreshList != null) refreshList.run();
         if (waActive && waOpened) {
             waOpened = false;
@@ -1352,27 +1340,6 @@ public class JioActivity extends Activity {
         villageBtn.setText(label);
     }
 
-    /** उस गाँव के सारे कस्टमर का गाँव नए नाम से बदल दो (बाक़ी सब जानकारी जैसी की तैसी) */
-    private void renameVillage(String key, String newName) {
-        String nv = newName == null ? "" : newName.trim();
-        if (nv.isEmpty()) {
-            Toast.makeText(this, "गाँव का नाम खाली नहीं हो सकता", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        int updated = 0;
-        for (CustomerItem c : new ArrayList<>(homeCustomers)) {
-            if (!vKey(c.location).equals(key)) continue;
-            dbHelper.updateCustomer(c.id, c.name, c.fatherName, c.mobile, nv, c.address,
-                    c.oduSerial, c.iduSerial, c.stbSerial);
-            dbHelper.setLatLng(c.id, c.lat, c.lng);          // लोकेशन वही रहे
-            updated++;
-        }
-        if (key.equals(villageFilter)) villageFilter = vKey(nv);
-        loadCustomers(homeCustomers);
-        renderHome();
-        Toast.makeText(this, updated + " कस्टमर का गाँव \"" + nv + "\" हो गया ✅", Toast.LENGTH_SHORT).show();
-    }
-
     private void showVillagePicker() {
         final Dialog dlg = new Dialog(this, android.R.style.Theme_Material_NoActionBar);
         LinearLayout root = new LinearLayout(this);
@@ -1404,35 +1371,6 @@ public class JioActivity extends Activity {
         sv.addView(list);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        final VillageMulti multi = new VillageMulti(this, new VillageMulti.Actions() {
-            @Override public void onTap(String key, String name) {
-                villageFilter = key;
-                renderHome();
-                dlg.dismiss();
-            }
-
-            @Override public void onDouble(String key, String name, int count, int colorIdx) {   // डबल टैप = नाम सुधारो
-                dlg.dismiss();
-                VillageUi.editName(JioActivity.this, name, count, colorIdx,
-                        nv -> renameVillage(key, nv), JioActivity.this::showVillagePicker);
-            }
-
-            @Override public void onDelete(java.util.List<String> keys) {                       // स्वाइप / चुनकर डिलीट
-                java.util.HashSet<String> ks = new java.util.HashSet<>(keys);
-                int n = 0;
-                for (CustomerItem c : new ArrayList<>(homeCustomers)) {
-                    if (ks.contains(vKey(c.location)) && dbHelper.deleteCustomer(c.id) > 0) n++;
-                }
-                if (ks.contains(villageFilter)) villageFilter = "";
-                loadCustomers(homeCustomers);
-                renderHome();
-                Toast.makeText(JioActivity.this, n + " कस्टमर डिलीट हो गए", Toast.LENGTH_SHORT).show();
-                dlg.dismiss();
-                showVillagePicker();
-            }
-        });
-        multi.attachBar(root);
-
         LinearLayout allRow = VillageUi.card(this, 0, "All Village", String.valueOf(homeCustomers.size()));
         VillageUi.attach(allRow, this, () -> { villageFilter = ""; renderHome(); dlg.dismiss(); }, null, null);
         list.addView(allRow, VillageUi.cardLp(this));
@@ -1440,7 +1378,9 @@ public class JioActivity extends Activity {
         for (final String[] r : rows) {
             idx++;
             LinearLayout row = VillageUi.card(this, idx, r[1], r[2]);
-            list.addView(multi.row(row, r[0], r[1], Integer.parseInt(r[2]), idx), VillageUi.cardLp(this));
+            final String key = r[0];
+            VillageUi.attach(row, this, () -> { villageFilter = key; renderHome(); dlg.dismiss(); }, null, null);
+            list.addView(row, VillageUi.cardLp(this));
         }
         dlg.setContentView(root);
         dlg.show();
@@ -1659,13 +1599,11 @@ public class JioActivity extends Activity {
         return pill;
     }
 
-    // ===== Screenshot वाला Card Design - GA / Jio Activity दोनों में यही लगेगा =====
-    // Card: रंग-बिरंगा Gradient (VillageUi.PALETTE से), लेफ्ट Photo/A, बीच में Name -> Line -> Father -> Mobile -> Village -> Call/Message -> Pill, राइट में 1 Pill में 2 बटन (Call ऊपर Blue, WA नीचे Green)
     private View makeCustomerCard(CustomerItem customer, Dialog dialog, Runnable onDeleted) {
         LinearLayout card = new LinearLayout(this);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(5), dp(5), dp(5), dp(5));
-        card.setMinimumHeight(dp(110));
+        card.setPadding(dp(8), dp(8), dp(8), dp(8));
+        card.setMinimumHeight(dp(130));
         android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
                 new int[]{VillageUi.PALETTE[cardColorIdx % VillageUi.PALETTE.length][0],
@@ -1675,16 +1613,10 @@ public class JioActivity extends Activity {
         cardBg.setStroke(dp(2), 0xCCFFFFFF);
         card.setBackground(cardBg);
 
-        // ---- LEFT: Photo / A ----
-        int avatarSize = dp(72);
+        int avatarSize = dp(92);
         FrameLayout avatarBox = new FrameLayout(this);
-        {
-            GradientDrawable avBg = new GradientDrawable();
-            avBg.setColor(0xFF6658F5);
-            avBg.setCornerRadius(dp(16));
-            avBg.setStroke(dp(2), 0xFFFFFFFF); // सफेद किनारी - screenshot जैसा
-            avatarBox.setBackground(avBg);
-        }
+        avatarBox.setBackground(rounded(0xFF6658F5, 0, 14));
+        avatarBox.setBackground(rounded(0xFF6658F5, 0, 16));
         avatarBox.setClipToOutline(true);
 
         String name = customer.name == null ? "" : customer.name.trim();
@@ -1692,12 +1624,12 @@ public class JioActivity extends Activity {
         TextView initials = new TextView(this);
         initials.setText(badge);
         initials.setTextColor(Color.WHITE);
-        initials.setTextSize(25);
+        initials.setTextSize(24);
         initials.setTypeface(null, android.graphics.Typeface.BOLD);
         initials.setGravity(Gravity.CENTER);
         avatarBox.addView(initials, new FrameLayout.LayoutParams(-1, -1));
 
-        Bitmap thumb = loadSampled(customer.photoPath, avatarSize, dp(120));
+        Bitmap thumb = loadSampled(customer.photoPath, avatarSize, dp(140));
         if (thumb != null) {
             ImageView photoView = new ImageView(this);
             photoView.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -1715,63 +1647,40 @@ public class JioActivity extends Activity {
         avatarBox.setContentDescription("Open " + name);
         card.addView(avatarBox, new LinearLayout.LayoutParams(avatarSize, -1));
 
-        // ---- MIDDLE: Details ----
         LinearLayout details = new LinearLayout(this);
         details.setOrientation(LinearLayout.VERTICAL);
         details.setPadding(0, dp(3), 0, dp(3));
         LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(0, -2, 1);
         detailsParams.leftMargin = dp(12);
 
-        // 1. Name - बड़ा, Cream color, screenshot जैसा
         TextView customerName = new TextView(this);
         customerName.setText(name.isEmpty() ? "Unnamed customer" : name);
-        customerName.setTextColor(0xFFFFE9C4);
+        customerName.setTextColor(Color.WHITE);
         customerName.setTextSize(23);
         customerName.setTypeface(null, android.graphics.Typeface.BOLD);
         customerName.setMaxLines(1);
         customerName.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        details.addView(customerName);
 
-        // 2. Golden Divider Line + Diamond - Name के नीचे वाली designing line
-        details.addView(makeGoldenDividerLine());
-
-        // Device line (जब ODU/IDU/STB filter हो, तब ही)
-        if (!listFilter.equals("ALL") && !listFilter.equals("DUE")) {
-            TextView deviceLine = new TextView(this);
-            deviceLine.setText(listFilter + ": " + serialOf(customer, listFilter));
-            deviceLine.setTextColor(0xFF4FD1AD);
-            deviceLine.setTextSize(15);
-            deviceLine.setTypeface(null, android.graphics.Typeface.BOLD);
-            deviceLine.setMaxLines(1);
-            LinearLayout.LayoutParams deviceParams = new LinearLayout.LayoutParams(-1, -2);
-            deviceParams.topMargin = dp(3);
-            details.addView(deviceLine, deviceParams);
+        TextView father = null;
+        if (!customer.fatherName.trim().isEmpty()) {
+            father = new TextView(this);
+            father.setText("Father: " + customer.fatherName.trim());
+            father.setTextColor(0xE6FFFFFF);
+            father.setTextSize(13);
+            father.setMaxLines(1);
+            father.setEllipsize(android.text.TextUtils.TruncateAt.END);
         }
 
-        // 3. Father - Golden, बड़ा
-        TextView father = new TextView(this);
-        String fName = customer.fatherName == null ? "" : customer.fatherName.trim();
-        father.setText("Father: " + (fName.isEmpty() ? "—" : fName));
-        father.setTextColor(0xFFFFD93B);
-        father.setTextSize(15);
-        father.setTypeface(null, android.graphics.Typeface.BOLD);
-        father.setMaxLines(1);
-        father.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams fatherParams = new LinearLayout.LayoutParams(-1, -2);
-        fatherParams.topMargin = dp(3);
-        details.addView(father, fatherParams);
-
-        // 4. Mobile - हल्का Blue, बड़ा
         TextView mobile = new TextView(this);
         mobile.setText(customer.mobile == null || customer.mobile.trim().isEmpty()
                 ? "Mobile not added" : customer.mobile);
-        mobile.setTextColor(0xFF8ECDF0);
-        mobile.setTextSize(20);
+        mobile.setTextColor(Color.WHITE);
+        mobile.setTextSize(16);
         mobile.setTypeface(null, android.graphics.Typeface.BOLD);
         mobile.setMaxLines(1);
         mobile.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams mobileParams = new LinearLayout.LayoutParams(-2, -2);
-        mobileParams.topMargin = dp(3);
+        mobileParams.topMargin = dp(6);
         if (customer.mobile != null && !customer.mobile.trim().isEmpty()) {
             setupMultiTap(mobile, 2, taps -> {
                 if (taps == 1) {
@@ -1786,112 +1695,74 @@ public class JioActivity extends Activity {
                 return true;
             });
         }
-        details.addView(mobile, mobileParams);
 
-        // 5. Village / Location - White
         TextView location = new TextView(this);
         location.setText(customer.location == null || customer.location.trim().isEmpty()
                 ? "Location not added" : customer.location);
-        location.setTextColor(0xFFFFFFFF);
-        location.setTextSize(16);
-        location.setTypeface(null, android.graphics.Typeface.BOLD);
+        location.setTextColor(0xCCFFFFFF);
+        location.setTextSize(12);
         location.setMaxLines(1);
         location.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams locationParams = new LinearLayout.LayoutParams(-1, -2);
         locationParams.topMargin = dp(3);
+
+        details.addView(customerName);
+        if (!listFilter.equals("ALL") && !listFilter.equals("DUE")) {
+            TextView deviceLine = new TextView(this);
+            deviceLine.setText(listFilter + ": " + serialOf(customer, listFilter));
+            deviceLine.setTextColor(0xFF4FD1AD);
+            deviceLine.setTextSize(15);
+            deviceLine.setTypeface(null, android.graphics.Typeface.BOLD);
+            deviceLine.setMaxLines(1);
+            LinearLayout.LayoutParams deviceParams = new LinearLayout.LayoutParams(-1, -2);
+            deviceParams.topMargin = dp(3);
+            details.addView(deviceLine, deviceParams);
+        }
+        if (father != null) {
+            LinearLayout.LayoutParams fatherParams = new LinearLayout.LayoutParams(-1, -2);
+            fatherParams.topMargin = dp(3);
+            details.addView(father, fatherParams);
+        }
+        details.addView(mobile, mobileParams);
         details.addView(location, locationParams);
-
-        // 6. कॉल • मैसेज - Screenshot में "कॉल 0 • मैसेज 3" जैसा
-        int callCnt = getCallCount(customer.id);
-        int waCnt = getWaCount(customer);
-        TextView counts = new TextView(this);
-        counts.setText("कॉल " + callCnt + " • मैसेज " + waCnt);
-        counts.setTextColor(0xFFFFFFFF);
-        counts.setTextSize(13);
-        counts.setTypeface(null, android.graphics.Typeface.BOLD);
-        counts.setMaxLines(1);
-        LinearLayout.LayoutParams countsParams = new LinearLayout.LayoutParams(-1, -2);
-        countsParams.topMargin = dp(3);
-        details.addView(counts, countsParams);
-
-        // 7. सबसे नीचे Pill - "3 महीना पूरा" / "पहला महीना चल रहा है" जैसा
         String monthLine = Reminder.statusText(customer.startDate, customer.reminded, customer.stages);
         if (!monthLine.isEmpty()) {
             TextView monthView = new TextView(this);
             monthView.setText(monthLine);
             boolean dueNow = Reminder.stageDue(customer.startDate, customer.reminded, customer.stages) != null;
             monthView.setTextColor(dueNow ? 0xFFFDE68A : 0xFFA7F3D0);
-            monthView.setBackground(rounded(0x66000000, 0, 12));
-            monthView.setPadding(dp(12), dp(5), dp(12), dp(5));
+            monthView.setBackground(rounded(0x59000000, 0, 10));
+            monthView.setPadding(dp(8), dp(4), dp(8), dp(4));
             monthView.setTextSize(11);
             monthView.setMaxLines(1);
             monthView.setEllipsize(android.text.TextUtils.TruncateAt.END);
             monthView.setTypeface(null, android.graphics.Typeface.BOLD);
-            monthView.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams monthParams = new LinearLayout.LayoutParams(-1, -2);
+            LinearLayout.LayoutParams monthParams = new LinearLayout.LayoutParams(-2, -2);
             monthParams.topMargin = dp(6);
             details.addView(monthView, monthParams);
         }
         card.addView(details, detailsParams);
 
-        // ---- RIGHT: 1 Pill में 2 बटन - ऊपर Call Blue, नीचे WA Green ----
-        // Golden Line से नीचे शुरू होगा, इसलिए Top Margin दिया है - Name कभी बटन के नीचे नहीं दबेगा
+        // दाईं तरफ़ दो गोल कोनों वाले बटन: ऊपर Call, नीचे WhatsApp (दोनों पर छोटा काउंट)
         if (customer.mobile != null && !customer.mobile.trim().isEmpty()) {
             LinearLayout actionStack = new LinearLayout(this);
             actionStack.setOrientation(LinearLayout.VERTICAL);
-            // बाहर की पतली सफेद किनारी + गोल कोने
-            GradientDrawable stackBg = new GradientDrawable();
-            stackBg.setColor(Color.TRANSPARENT);
-            stackBg.setCornerRadius(dp(16));
-            stackBg.setStroke(dp(1), 0xFFFFFFFF);
-            actionStack.setBackground(stackBg);
-            actionStack.setClipToOutline(true);
 
-            // ऊपर - Call Blue (सफेद फ़ोन आइकन के साथ)
-            FrameLayout callBox = new FrameLayout(this);
-            GradientDrawable callBg = new GradientDrawable();
-            callBg.setColor(0xFF1E6FB8);
-            float r = dp(16);
-            callBg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0}); // ऊपर गोल, नीचे चौरस
-            callBox.setBackground(callBg);
-            ImageView callIcon = new ImageView(this);
-            callIcon.setImageResource(android.R.drawable.sym_action_call);
-            callIcon.setColorFilter(Color.WHITE);
-            callBox.addView(callIcon, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
-            callBox.setClickable(true);
-            callBox.setFocusable(true);
-            callBox.setOnClickListener(v -> callNumber(customer.mobile, customer.id));
-            callBox.setContentDescription("Call " + customer.name);
-            actionStack.addView(callBox, new LinearLayout.LayoutParams(-1, dp(42)));
+            View callPill = makeActionPillButton("📞 Call", getCallCount(customer.id),
+                    0xFF22C55E, 0xFF047857, 0xB3FFFFFF, v -> callNumber(customer.mobile, customer.id));
+            callPill.setContentDescription("Call " + customer.name);
+            LinearLayout.LayoutParams callLp = new LinearLayout.LayoutParams(-1, 0, 1f);
+            actionStack.addView(callPill, callLp);
 
-            // बीच में पतली Golden Line
-            View midLine = new View(this);
-            midLine.setBackgroundColor(0xFFD4AF37);
-            actionStack.addView(midLine, new LinearLayout.LayoutParams(-1, dp(1)));
+            View waPill = makeActionPillButton("💬 WA", getWaCount(customer),
+                    0xFF16A34A, 0xFF0F766E, 0xB3FFFFFF, v -> sendWhatsAppFromList(customer));
+            waPill.setContentDescription("WhatsApp " + customer.name);
+            LinearLayout.LayoutParams waLp = new LinearLayout.LayoutParams(-1, 0, 1f);
+            waLp.topMargin = dp(6);
+            actionStack.addView(waPill, waLp);
 
-            // नीचे - WA Green
-            FrameLayout waBox = new FrameLayout(this);
-            GradientDrawable waBg = new GradientDrawable();
-            waBg.setColor(0xFF22C55E);
-            waBg.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r}); // ऊपर चौरस, नीचे गोल
-            waBox.setBackground(waBg);
-            TextView waText = new TextView(this);
-            waText.setText("WA");
-            waText.setTextColor(Color.WHITE);
-            waText.setTextSize(18);
-            waText.setTypeface(null, android.graphics.Typeface.BOLD);
-            waText.setGravity(Gravity.CENTER);
-            waBox.addView(waText, new FrameLayout.LayoutParams(-1, -1));
-            waBox.setClickable(true);
-            waBox.setFocusable(true);
-            waBox.setOnClickListener(v -> sendWhatsAppFromList(customer));
-            waBox.setContentDescription("WhatsApp " + customer.name);
-            actionStack.addView(waBox, new LinearLayout.LayoutParams(-1, 0, 1f));
-
-            LinearLayout.LayoutParams stackLp = new LinearLayout.LayoutParams(dp(68), -1);
+            LinearLayout.LayoutParams stackLp = new LinearLayout.LayoutParams(dp(64), -1);
             stackLp.leftMargin = dp(8);
-            stackLp.topMargin = dp(28); // Golden Line से नीचे - Line बटन के टॉप से हल्की ऊपर रहेगी
-            stackLp.bottomMargin = dp(2);
             card.addView(actionStack, stackLp);
         }
 
@@ -1910,36 +1781,6 @@ public class JioActivity extends Activity {
         SwipeRow row = new SwipeRow(card, () -> confirmDelete(customer, onDeleted));
         wrapper.addView(row, cardParams);
         return wrapper;
-    }
-
-    // Name के नीचे वाली Golden Line + बीच में Diamond
-    private View makeGoldenDividerLine() {
-        LinearLayout lineRow = new LinearLayout(this);
-        lineRow.setOrientation(LinearLayout.HORIZONTAL);
-        lineRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, dp(12));
-        rowLp.topMargin = dp(4);
-        rowLp.bottomMargin = dp(2);
-        lineRow.setLayoutParams(rowLp);
-
-        View left = new View(this);
-        left.setBackgroundColor(0xFFD4AF37);
-        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(0, dp(2), 1f);
-        lineRow.addView(left, leftLp);
-
-        View diamond = new View(this);
-        diamond.setBackgroundColor(0xFFD4AF37);
-        diamond.setRotation(45);
-        LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(dp(8), dp(8));
-        dLp.leftMargin = dp(6);
-        dLp.rightMargin = dp(6);
-        lineRow.addView(diamond, dLp);
-
-        View right = new View(this);
-        right.setBackgroundColor(0xFFD4AF37);
-        LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0, dp(2), 1f);
-        lineRow.addView(right, rightLp);
-        return lineRow;
     }
 
     private GradientDrawable rounded(int color, int strokeColor, int radiusDp) {
@@ -3009,59 +2850,8 @@ public class JioActivity extends Activity {
 
     // ================= ऐक्सेसिबिलिटी बंद होने की चेतावनी =================
     private void updateAccessBanner() {
-        // Patti kabhi nahi dikhani - hamesha chhupao, sirf 1 baar Notification aayega
         View t = findViewById(R.id.tvAccessWarn);
-        if (t != null) t.setVisibility(View.GONE);
-    }
-
-    // Jio Customer kholne par sirf 1 baar - normal message jaisa Notification, permanent nahi
-    private void checkAccessibilityAndNotify() {
-        if (WhatsAppSendService.isEnabled(this)) {
-            cancelAccessibilityOffNotification();
-            return;
-        }
-        if (accessOffNotifiedOnce) return; // is baar kholne par pehle hi 1 baar aa chuka
-        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return;
-        accessOffNotifiedOnce = true;
-        showAccessibilityOffNotification();
-    }
-
-    private void showAccessibilityOffNotification() {
-        try {
-            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-            if (nm == null) return;
-            if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel ch = new NotificationChannel(ACCESS_OFF_CHANNEL,
-                        "ऐक्सेसिबिलिटी बंद है", NotificationManager.IMPORTANCE_HIGH);
-                ch.setDescription("ऑटो-सेंड के लिए ऐक्सेसिबिलिटी चालू करें");
-                nm.createNotificationChannel(ch);
-            }
-            Intent si = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
-            si.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
-            PendingIntent pi = PendingIntent.getActivity(this, 0, si, flags);
-            NotificationCompat.Builder b = new NotificationCompat.Builder(this, ACCESS_OFF_CHANNEL)
-                    .setSmallIcon(android.R.drawable.ic_dialog_alert)
-                    .setContentTitle("⚠ ऐक्सेसिबिलिटी बंद है")
-                    .setContentText("ऑटो-सेंड के लिए Jio AirFiber को ON करें")
-                    .setStyle(new NotificationCompat.BigTextStyle().bigText("ऑटो-सेंड तभी चलेगा जब फ़ोन की ऐक्सेसिबिलिटी में Jio AirFiber चालू हो। दबाएँ, Setting खुलेगी, वहाँ इसे ON करें।"))
-                    .setPriority(NotificationCompat.PRIORITY_HIGH)
-                    .setContentIntent(pi)
-                    .setAutoCancel(true) // dabate hi gayab, swipe par bhi gayab - normal message jaisa
-                    .setOngoing(false) // PERMANENT NAHI - upar chipka nahi rahega
-                    .setTimeoutAfter(10000) // 10 second baad apne-aap chala jayega
-                    .setOnlyAlertOnce(true)
-                    .addAction(0, "सेटिंग खोलें", pi);
-            nm.notify(ACCESS_OFF_NOTIF_ID, b.build());
-        } catch (Exception ignored) { }
-    }
-
-    private void cancelAccessibilityOffNotification() {
-        try {
-            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-            if (nm != null) nm.cancel(ACCESS_OFF_NOTIF_ID);
-        } catch (Exception ignored) { }
+        if (t != null) t.setVisibility(WhatsAppSendService.isEnabled(this) ? View.GONE : View.VISIBLE);
     }
 
     private void showAccessibilityOffDialog() {
