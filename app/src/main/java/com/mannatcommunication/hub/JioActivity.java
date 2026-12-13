@@ -1863,7 +1863,7 @@ public class JioActivity extends Activity {
             callBox.setFocusable(true);
             callBox.setOnClickListener(v -> callNumber(customer.mobile, customer.id));
             callBox.setContentDescription("Call " + customer.name);
-            actionStack.addView(callBox, new LinearLayout.LayoutParams(-1, dp(40));
+            actionStack.addView(callBox, new LinearLayout.LayoutParams(-1, dp(40)));
 
             // बीच में पतली Golden Line
             View midLine = new View(this);
