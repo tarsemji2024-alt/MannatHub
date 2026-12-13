@@ -827,7 +827,7 @@ public class HubActivity extends Activity {
         bSync.setPadding(dp(16), dp(14), dp(16), dp(14));
         bSync.setBackground(gradRound(0xFF3B82F6, 0xFF1D4ED8, 18));
         box.addView(bSync, lp(-1, -2, 0, 4, 0, 10));
-        TextView bBackup = text("💾  Backup / Restore  (Import • Export)", 16, Color.WHITE, true);
+        TextView bBackup = text("💾  Import / Export", 16, Color.WHITE, true);
         bBackup.setGravity(Gravity.CENTER);
         bBackup.setPadding(dp(16), dp(14), dp(16), dp(14));
         bBackup.setBackground(gradRound(0xFF22C55E, 0xFF15803D, 18));
@@ -837,11 +837,11 @@ public class HubActivity extends Activity {
         bUpd.setPadding(dp(16), dp(14), dp(16), dp(14));
         bUpd.setBackground(gradRound(0xFF8B5CF6, 0xFF6D28D9, 18));
         box.addView(bUpd, lp(-1, -2, 0, 0, 0, 0));
-        TextView bClean = text("🧹  Clean Entry", 16, Color.WHITE, true);
-        bClean.setGravity(Gravity.CENTER);
-        bClean.setPadding(dp(16), dp(14), dp(16), dp(14));
-        bClean.setBackground(gradRound(0xFFEC4899, 0xFFBE185D, 18));
-        box.addView(bClean, lp(-1, -2, 0, 10, 0, 0));
+        TextView bCommonPhoto = text("🖼  WhatsApp Common Photo", 16, Color.WHITE, true);
+        bCommonPhoto.setGravity(Gravity.CENTER);
+        bCommonPhoto.setPadding(dp(16), dp(14), dp(16), dp(14));
+        bCommonPhoto.setBackground(gradRound(0xFFEC4899, 0xFFBE185D, 18));
+        box.addView(bCommonPhoto, lp(-1, -2, 0, 10, 0, 0));
 
         final Dialog d = new Dialog(this);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -850,7 +850,15 @@ public class HubActivity extends Activity {
             d.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
             d.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.88f), WindowManager.LayoutParams.WRAP_CONTENT);
         }
-        bClean.setOnClickListener(v -> { d.dismiss(); profileDlg.dismiss(); CleanEntry.start(this); });
+        bCommonPhoto.setOnClickListener(v -> {
+            try {
+                d.dismiss();
+                profileDlg.dismiss();
+                startActivity(new Intent(this, OfferPhotoPickerActivity.class));
+            } catch (Exception e) {
+                Toast.makeText(this, "फ़ोटो चुनने वाली स्क्रीन नहीं खुली", Toast.LENGTH_SHORT).show();
+            }
+        });
         bSync.setOnClickListener(v -> { d.dismiss(); profileDlg.dismiss(); syncDialog(); });
         bBackup.setOnClickListener(v -> { d.dismiss(); profileDlg.dismiss(); fullBackupMenu(); });
         bUpd.setOnClickListener(v -> { d.dismiss(); profileDlg.dismiss(); AppUpdater.check(this, true); });

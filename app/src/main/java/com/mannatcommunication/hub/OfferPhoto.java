@@ -7,14 +7,12 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 
-/** हर स्क्रीन (jio / reddata / phonebook) की अपनी अलग ऑफ़र फ़ोटो (JPG / PNG). स्क्रीन onResume में OfferPhoto.screen सेट करती है */
+/** एक ही Common WhatsApp फ़ोटो: Jio, Red Data और Phone Book सभी इसी फ़ाइल का उपयोग करते हैं. */
 public final class OfferPhoto {
     private OfferPhoto() { }
 
-    /** अभी कौन-सी स्क्रीन चल रही है: उसी की फ़ोटो पढ़ी / सेव / हटाई जाएगी */
-    public static volatile String screen = "jio";
-
-    private static String base() { return "offer_photo_" + screen; }
+    /** पुराने callers के लिए रखा गया; अब फ़ोटो screen-specific नहीं है. */
+    @Deprecated public static volatile String screen = "common";
 
     private static File dir(Context c) {
         File d = new File(c.getFilesDir(), "offer");
@@ -22,11 +20,22 @@ public final class OfferPhoto {
         return d;
     }
 
-    /** सेव की हुई फ़ोटो, न हो तो null */
+    private static File common(Context c, String ext) {
+        return new File(dir(c), "offer_photo." + ext);
+    }
+
+    /** सेव की हुई common फ़ोटो, न हो तो पुराने किसी screen-specific फोटो से migration fallback. */
     public static File file(Context c) {
         for (String ext : new String[]{"jpg", "png"}) {
-            File f = new File(dir(c), base() + "." + ext);
+            File f = common(c, ext);
             if (f.exists() && f.length() > 0) return f;
+        }
+        // पुराने versions की फ़ोटो अगली बार बची रहे; saveFrom() इसे common नाम में बदल देगा.
+        for (String legacy : new String[]{"jio", "reddata", "phonebook"}) {
+            for (String ext : new String[]{"jpg", "png"}) {
+                File f = new File(dir(c), "offer_photo_" + legacy + "." + ext);
+                if (f.exists() && f.length() > 0) return f;
+            }
         }
         return null;
     }
@@ -38,18 +47,22 @@ public final class OfferPhoto {
     }
 
     public static void remove(Context c) {
-        for (String ext : new String[]{"jpg", "png"}) new File(dir(c), base() + "." + ext).delete();
+        for (String ext : new String[]{"jpg", "png"}) common(c, ext).delete();
+        for (String legacy : new String[]{"jio", "reddata", "phonebook"}) {
+            for (String ext : new String[]{"jpg", "png"})
+                new File(dir(c), "offer_photo_" + legacy + "." + ext).delete();
+        }
     }
 
-    /** बैकअप से लौटी फ़ोटो के bytes सीधे सेव (ext: "jpg" या "png") */
+    /** बैकअप से लौटी common फ़ोटो के bytes सीधे सेव. */
     public static void saveBytes(Context c, byte[] data, String ext) throws Exception {
         remove(c);
-        try (FileOutputStream out = new FileOutputStream(new File(dir(c), base() + "." + ext))) {
+        try (FileOutputStream out = new FileOutputStream(common(c, "png".equalsIgnoreCase(ext) ? "png" : "jpg"))) {
             out.write(data);
         }
     }
 
-    /** चुनी हुई फ़ोटो को जैसी है वैसी (PNG या JPG) ऐप में सेव करता है; पुरानी फ़ोटो हट जाती है */
+    /** चुनी हुई फ़ोटो को common फ़ाइल में सेव करता है; पुरानी फ़ोटो हट जाती है. */
     public static void saveFrom(Context c, Uri uri) throws Exception {
         String type = c.getContentResolver().getType(uri);
         String name = uri.toString().toLowerCase(java.util.Locale.ROOT);
@@ -64,6 +77,6 @@ public final class OfferPhoto {
         }
         if (tmp.length() == 0) { tmp.delete(); throw new Exception("फ़ोटो खाली है"); }
         remove(c);
-        if (!tmp.renameTo(new File(dir(c), base() + "." + ext))) throw new Exception("फ़ोटो सेव नहीं हुई");
+        if (!tmp.renameTo(common(c, ext))) throw new Exception("फ़ोटो सेव नहीं हुई");
     }
 }

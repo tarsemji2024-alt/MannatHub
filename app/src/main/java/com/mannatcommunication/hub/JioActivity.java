@@ -939,7 +939,9 @@ public class JioActivity extends Activity {
     // ---------- मोबाइल नंबर से WhatsApp ----------
     private void sendWhatsAppFromList(CustomerItem c) {
         if (Reminder.waNumber(c.mobile) == null) {
+            dbHelper.markNotOnWhatsApp(c.id);
             Toast.makeText(this, "सही मोबाइल नंबर नहीं है", Toast.LENGTH_SHORT).show();
+            if (refreshList != null) refreshList.run();
             return;
         }
         String stage = Reminder.stageDue(c.startDate, c.reminded, c.stages);
@@ -993,6 +995,7 @@ public class JioActivity extends Activity {
     private void askAndSendWhatsApp(CustomerItem c, String stage) {
         String num = Reminder.waNumber(c.mobile);
         if (num == null) {
+            dbHelper.markNotOnWhatsApp(c.id);
             Toast.makeText(this, "सही मोबाइल नंबर नहीं है", Toast.LENGTH_SHORT).show();
             return;
         }
@@ -1134,7 +1137,6 @@ public class JioActivity extends Activity {
     protected void onResume() {
         super.onResume();
         WhatsAppSendService.appVisible = true;
-        OfferPhoto.screen = "jio";
         WhatsAppSendService.returnTo = JioActivity.class;
         if (searchGestures != null) searchGestures.reset();
         updateAccessBanner();
@@ -1829,7 +1831,6 @@ public class JioActivity extends Activity {
         preview.setPadding(0, 24, 0, 12);
         preview.setOnClickListener(v -> showMessageSample(et.getText().toString()));
         box.addView(preview);
-        box.addView(new OfferPhotoRow(this));
 
         TextView fl = new TextView(this);
         fl.setText("लिस्ट में दिखाएँ:");

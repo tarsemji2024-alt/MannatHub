@@ -1806,6 +1806,9 @@ public class RedDataActivity extends Activity {
     boolean openWhatsApp(Customer c) {
         String num = waNumber(c.mobile);
         if (num == null) {
+            c.waSent = "No mobile number";
+            saveData();
+            applyFilter();
             Toast.makeText(this, "Invalid mobile number", Toast.LENGTH_SHORT).show();
             return false;
         }
@@ -2169,7 +2172,6 @@ public class RedDataActivity extends Activity {
                     .setPositiveButton("OK", null).show();
         });
         box.addView(prev);
-        box.addView(new OfferPhotoRow(this));          // all messages: one offer photo goes after the text
 
         // वेबसाइट का लिंक: हर मैसेज के साथ आख़िर में अपने-आप जुड़कर जाएगा
         TextView linkTitle = new TextView(this);

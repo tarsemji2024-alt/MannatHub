@@ -5,7 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Toast;
 
-/** पारदर्शी स्क्रीन: गैलरी से JPG / PNG फ़ोटो चुनवाकर सेव करती है और तुरंत बंद हो जाती है */
+/** Hub Settings से एक common WhatsApp JPG / PNG फ़ोटो चुनवाकर सेव करती है और तुरंत बंद हो जाती है */
 public class OfferPhotoPickerActivity extends Activity {
     private static final int REQ = 8801;
 
@@ -17,7 +17,7 @@ public class OfferPhotoPickerActivity extends Activity {
         i.setType("image/*");
         i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/jpeg", "image/png"});
         try {
-            startActivityForResult(Intent.createChooser(i, "Select photo (JPG / PNG)"), REQ);
+            startActivityForResult(Intent.createChooser(i, "WhatsApp Common Photo चुनिए"), REQ);
         } catch (Exception e) {
             Toast.makeText(this, "Gallery could not be opened", Toast.LENGTH_SHORT).show();
             finish();

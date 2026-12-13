@@ -9,7 +9,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -37,8 +36,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.core.content.FileProvider;
-
 import java.io.File;
 import java.net.URLEncoder;
 import java.text.SimpleDateFormat;
@@ -53,11 +50,10 @@ import java.util.Locale;
  * Phone Book: गाँव चुनो, रंगीन कार्ड, 📞 कॉल, 💬 WhatsApp.
  * - कार्ड को बाएँ/दाएँ स्वाइप = डिलीट (Red Data जैसा)
  * - कार्ड पर एक क्लिक = एडिट (Back दबाओ तो अपने-आप सेव, Save बटन नहीं); सूची को नीचे खींचो = नया कस्टमर
- * - "Message" एक क्लिक = सबको टाइमिंग के साथ मैसेज (Send all); डबल क्लिक = मैसेज + फ़ोटो बदलना
+ * - "Message" एक क्लिक = सबको टाइमिंग के साथ मैसेज (Send all); Common Photo Hub Settings से बदलती है
  */
 public class PhoneBookActivity extends Activity {
 
-    private static final int REQ_PICK_PHOTO = 7301;
     private static final int REQ_CALL = 7302;
     private static final String OFFER_PREF = "mannat_phone_book_offer";
     private static final String ALL_VILLAGES = "All Village";
@@ -111,8 +107,6 @@ public class PhoneBookActivity extends Activity {
     private long lastTapAt = 0;
 
     // मैसेज/फ़ोटो वाले डायलॉग की फ़ोटो झलक
-    private TextView dlgPhotoStatus;
-    private ImageView dlgPhotoThumb;
 
     // Send all (कतार)
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
@@ -1211,14 +1205,26 @@ public class PhoneBookActivity extends Activity {
 
     private void sendWhatsApp(PhoneBookStore.Contact c) {
         String d = tenDigits(c.mobile);
-        if (d.length() < 10) { toast("इस कस्टमर का सही मोबाइल नंबर नहीं है"); return; }
+        if (d.length() < 10) {
+            store.setSent(c, "No mobile number");
+            c.waSent = "No mobile number";
+            reload();
+            toast("इस कस्टमर का सही मोबाइल नंबर नहीं है");
+            return;
+        }
         openChat(c, false);
     }
 
     /** फ़ोटो हो तो फ़ोटो ऊपर + मैसेज नीचे; फ़ोटो न हो तो सिर्फ़ मैसेज */
     private boolean openChat(PhoneBookStore.Contact c, boolean auto) {
         String d = tenDigits(c.mobile);
-        if (d.length() < 10) { toast("इस कस्टमर का सही मोबाइल नंबर नहीं है"); return false; }
+        if (d.length() < 10) {
+            store.setSent(c, "No mobile number");
+            c.waSent = "No mobile number";
+            reload();
+            toast("इस कस्टमर का सही मोबाइल नंबर नहीं है");
+            return false;
+        }
         String num = "91" + d;
         String text = fillMsg(c);
         File f = OfferPhoto.file(this);
@@ -1253,28 +1259,6 @@ public class PhoneBookActivity extends Activity {
         getSharedPreferences(OFFER_PREF, MODE_PRIVATE).edit().putString("msg", msg).apply();
     }
 
-    private void refreshPhotoStatus() {
-        if (dlgPhotoStatus == null || dlgPhotoThumb == null) return;
-        File f = OfferPhoto.file(this);
-        if (f == null) {
-            dlgPhotoStatus.setText("कोई फ़ोटो नहीं चुनी");
-            dlgPhotoThumb.setVisibility(View.GONE);
-            return;
-        }
-        dlgPhotoStatus.setText("✅ फ़ोटो चुनी हुई है (हटाने के लिए नीचे दबाएँ)");
-        try {
-            BitmapFactory.Options op = new BitmapFactory.Options();
-            op.inSampleSize = 4;
-            Bitmap bm = BitmapFactory.decodeFile(f.getAbsolutePath(), op);
-            if (bm != null) {
-                dlgPhotoThumb.setImageBitmap(bm);
-                dlgPhotoThumb.setVisibility(View.VISIBLE);
-                return;
-            }
-        } catch (Throwable ignored) { }
-        dlgPhotoThumb.setVisibility(View.GONE);
-    }
-
     private void openOfferDialog() {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -1288,42 +1272,8 @@ public class PhoneBookActivity extends Activity {
         mBox.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         col.addView(mBox, new LinearLayout.LayoutParams(-1, -2));
 
-        TextView pBtn = new TextView(this);
-        pBtn.setText("🖼 फ़ोटो चुनें");
-        pBtn.setTextSize(15);
-        pBtn.setTextColor(Color.WHITE);
-        pBtn.setGravity(Gravity.CENTER);
-        pBtn.setPadding(dp(12), dp(10), dp(12), dp(10));
-        pBtn.setBackground(box(0xFF6C5CE7, 12, 0));
-        pBtn.setOnClickListener(v -> pickPhoto());
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
-        plp.topMargin = dp(12);
-        col.addView(pBtn, plp);
-
-        dlgPhotoThumb = new ImageView(this);
-        dlgPhotoThumb.setAdjustViewBounds(true);
-        dlgPhotoThumb.setMaxHeight(dp(140));
-        dlgPhotoThumb.setVisibility(View.GONE);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
-        tlp.topMargin = dp(10);
-        col.addView(dlgPhotoThumb, tlp);
-
-        dlgPhotoStatus = new TextView(this);
-        dlgPhotoStatus.setTextSize(13);
-        dlgPhotoStatus.setOnClickListener(v -> {
-            if (OfferPhoto.has(this)) {
-                OfferPhoto.remove(this);
-                refreshPhotoStatus();
-                toast("फ़ोटो हटा दी");
-            }
-        });
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-2, -2);
-        slp.topMargin = dp(6);
-        col.addView(dlgPhotoStatus, slp);
-        refreshPhotoStatus();
-
         TextView hint = new TextView(this);
-        hint.setText("मैसेज के साथ यही फ़ोटो जाएगी।\n\"Message\" बटन पर एक क्लिक = सब कस्टमर को भेजना (टाइमिंग चुनकर)।");
+        hint.setText("Hub Settings में चुनी गई Common Photo मैसेज के साथ जाएगी।\n\"Message\" बटन पर एक क्लिक = सब कस्टमर को भेजना (टाइमिंग चुनकर)।");
         hint.setTextSize(12);
         hint.setTextColor(0xFF777777);
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-2, -2);
@@ -1341,31 +1291,7 @@ public class PhoneBookActivity extends Activity {
                     toast("सेव हो गया");
                 })
                 .setNegativeButton("Close", null)
-                .setOnDismissListener(d -> { dlgPhotoStatus = null; dlgPhotoThumb = null; })
                 .show();
-    }
-
-    private void pickPhoto() {
-        try {
-            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-            i.setType("image/*");
-            startActivityForResult(Intent.createChooser(i, "फ़ोटो चुनिए"), REQ_PICK_PHOTO);
-        } catch (Exception e) {
-            toast("फ़ोटो चुनने वाली ऐप नहीं खुली");
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int req, int res, Intent data) {
-        super.onActivityResult(req, res, data);
-        if (req != REQ_PICK_PHOTO || res != RESULT_OK || data == null || data.getData() == null) return;
-        try {
-            OfferPhoto.saveFrom(this, data.getData());
-            refreshPhotoStatus();
-            toast("फ़ोटो चुन ली गई");
-        } catch (Exception e) {
-            toast("फ़ोटो सेव नहीं हुई: " + e.getMessage());
-        }
     }
 
     // ---------------------------------------------------------------- "+ Add" डबल क्लिक: सबको मैसेज (टाइमिंग के साथ)

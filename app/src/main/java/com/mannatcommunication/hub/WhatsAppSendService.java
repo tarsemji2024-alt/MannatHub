@@ -422,6 +422,13 @@ public class WhatsAppSendService extends AccessibilityService {
         if (!p.equals("com.whatsapp") && !p.equals("com.whatsapp.w4b")) return;
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return;
+        // Photo share can also open WhatsApp's "number is not on WhatsApp" dialog.
+        // Handle it here as well as in the text-chat flow; otherwise photoArmed
+        // stayed true until timeout and the owning screen never got a result.
+        if (handleNotOnWhatsApp(root)) {
+            photoArmed = false;
+            return;
+        }
         AccessibilityNodeInfo send = findSend(root, p);
         if (send == null) return;
         if (click(send)) {
