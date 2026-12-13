@@ -1130,6 +1130,7 @@ public class JioActivity extends Activity {
     protected void onResume() {
         super.onResume();
         WhatsAppSendService.appVisible = true;
+        OfferPhoto.screen = "jio";
         WhatsAppSendService.returnTo = JioActivity.class;
         if (searchGestures != null) searchGestures.reset();
         updateAccessBanner();
@@ -1340,6 +1341,27 @@ public class JioActivity extends Activity {
         villageBtn.setText(label);
     }
 
+    /** उस गाँव के सारे कस्टमर का गाँव नए नाम से बदल दो (बाक़ी सब जानकारी जैसी की तैसी) */
+    private void renameVillage(String key, String newName) {
+        String nv = newName == null ? "" : newName.trim();
+        if (nv.isEmpty()) {
+            Toast.makeText(this, "गाँव का नाम खाली नहीं हो सकता", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int updated = 0;
+        for (CustomerItem c : new ArrayList<>(homeCustomers)) {
+            if (!vKey(c.location).equals(key)) continue;
+            dbHelper.updateCustomer(c.id, c.name, c.fatherName, c.mobile, nv, c.address,
+                    c.oduSerial, c.iduSerial, c.stbSerial);
+            dbHelper.setLatLng(c.id, c.lat, c.lng);          // लोकेशन वही रहे
+            updated++;
+        }
+        if (key.equals(villageFilter)) villageFilter = vKey(nv);
+        loadCustomers(homeCustomers);
+        renderHome();
+        Toast.makeText(this, updated + " कस्टमर का गाँव \"" + nv + "\" हो गया ✅", Toast.LENGTH_SHORT).show();
+    }
+
     private void showVillagePicker() {
         final Dialog dlg = new Dialog(this, android.R.style.Theme_Material_NoActionBar);
         LinearLayout root = new LinearLayout(this);
@@ -1371,6 +1393,35 @@ public class JioActivity extends Activity {
         sv.addView(list);
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
 
+        final VillageMulti multi = new VillageMulti(this, new VillageMulti.Actions() {
+            @Override public void onTap(String key, String name) {
+                villageFilter = key;
+                renderHome();
+                dlg.dismiss();
+            }
+
+            @Override public void onDouble(String key, String name, int count, int colorIdx) {   // डबल टैप = नाम सुधारो
+                dlg.dismiss();
+                VillageUi.editName(JioActivity.this, name, count, colorIdx,
+                        nv -> renameVillage(key, nv), JioActivity.this::showVillagePicker);
+            }
+
+            @Override public void onDelete(java.util.List<String> keys) {                       // स्वाइप / चुनकर डिलीट
+                java.util.HashSet<String> ks = new java.util.HashSet<>(keys);
+                int n = 0;
+                for (CustomerItem c : new ArrayList<>(homeCustomers)) {
+                    if (ks.contains(vKey(c.location)) && dbHelper.deleteCustomer(c.id) > 0) n++;
+                }
+                if (ks.contains(villageFilter)) villageFilter = "";
+                loadCustomers(homeCustomers);
+                renderHome();
+                Toast.makeText(JioActivity.this, n + " कस्टमर डिलीट हो गए", Toast.LENGTH_SHORT).show();
+                dlg.dismiss();
+                showVillagePicker();
+            }
+        });
+        multi.attachBar(root);
+
         LinearLayout allRow = VillageUi.card(this, 0, "All Village", String.valueOf(homeCustomers.size()));
         VillageUi.attach(allRow, this, () -> { villageFilter = ""; renderHome(); dlg.dismiss(); }, null, null);
         list.addView(allRow, VillageUi.cardLp(this));
@@ -1378,9 +1429,7 @@ public class JioActivity extends Activity {
         for (final String[] r : rows) {
             idx++;
             LinearLayout row = VillageUi.card(this, idx, r[1], r[2]);
-            final String key = r[0];
-            VillageUi.attach(row, this, () -> { villageFilter = key; renderHome(); dlg.dismiss(); }, null, null);
-            list.addView(row, VillageUi.cardLp(this));
+            list.addView(multi.row(row, r[0], r[1], Integer.parseInt(r[2]), idx), VillageUi.cardLp(this));
         }
         dlg.setContentView(root);
         dlg.show();
@@ -1599,187 +1648,34 @@ public class JioActivity extends Activity {
         return pill;
     }
 
+    // कार्ड का डिज़ाइन CustomerCard.java में है
     private View makeCustomerCard(CustomerItem customer, Dialog dialog, Runnable onDeleted) {
-        LinearLayout card = new LinearLayout(this);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(8), dp(8), dp(8), dp(8));
-        card.setMinimumHeight(dp(130));
-        android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                new int[]{VillageUi.PALETTE[cardColorIdx % VillageUi.PALETTE.length][0],
-                          VillageUi.PALETTE[cardColorIdx % VillageUi.PALETTE.length][1]});
-        cardColorIdx++;
-        cardBg.setCornerRadius(dp(22));
-        cardBg.setStroke(dp(2), 0xCCFFFFFF);
-        card.setBackground(cardBg);
+        String deviceLine = listFilter.equals("ALL") || listFilter.equals("DUE")
+                ? null : listFilter + ": " + serialOf(customer, listFilter);
+        View card = CustomerCard.build(this, customer, cardColorIdx++,
+                loadSampled(customer.photoPath, dp(96), dp(160)), deviceLine,
+                getCallCount(customer.id), getWaCount(customer), new CustomerCard.Actions() {
+                    @Override
+                    public void edit() {
+                        if (dialog != null) dialog.dismiss();
+                        loadCustomer(customer.id);
+                    }
 
-        int avatarSize = dp(92);
-        FrameLayout avatarBox = new FrameLayout(this);
-        avatarBox.setBackground(rounded(0xFF6658F5, 0, 14));
-        avatarBox.setBackground(rounded(0xFF6658F5, 0, 16));
-        avatarBox.setClipToOutline(true);
+                    @Override
+                    public void call() {
+                        callNumber(customer.mobile, customer.id);
+                    }
 
-        String name = customer.name == null ? "" : customer.name.trim();
-        String badge = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase(Locale.ROOT);
-        TextView initials = new TextView(this);
-        initials.setText(badge);
-        initials.setTextColor(Color.WHITE);
-        initials.setTextSize(24);
-        initials.setTypeface(null, android.graphics.Typeface.BOLD);
-        initials.setGravity(Gravity.CENTER);
-        avatarBox.addView(initials, new FrameLayout.LayoutParams(-1, -1));
-
-        Bitmap thumb = loadSampled(customer.photoPath, avatarSize, dp(140));
-        if (thumb != null) {
-            ImageView photoView = new ImageView(this);
-            photoView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            photoView.setImageBitmap(thumb);
-            avatarBox.addView(photoView, new FrameLayout.LayoutParams(-1, -1));
-        }
-        avatarBox.setOnClickListener(v -> {
-            if (dialog != null) dialog.dismiss();
-            loadCustomer(customer.id);
-        });
-        avatarBox.setOnLongClickListener(v -> {
-            callNumber(customer.mobile, customer.id);
-            return true;
-        });
-        avatarBox.setContentDescription("Open " + name);
-        card.addView(avatarBox, new LinearLayout.LayoutParams(avatarSize, -1));
-
-        LinearLayout details = new LinearLayout(this);
-        details.setOrientation(LinearLayout.VERTICAL);
-        details.setPadding(0, dp(3), 0, dp(3));
-        LinearLayout.LayoutParams detailsParams = new LinearLayout.LayoutParams(0, -2, 1);
-        detailsParams.leftMargin = dp(12);
-
-        TextView customerName = new TextView(this);
-        customerName.setText(name.isEmpty() ? "Unnamed customer" : name);
-        customerName.setTextColor(Color.WHITE);
-        customerName.setTextSize(23);
-        customerName.setTypeface(null, android.graphics.Typeface.BOLD);
-        customerName.setMaxLines(1);
-        customerName.setEllipsize(android.text.TextUtils.TruncateAt.END);
-
-        TextView father = null;
-        if (!customer.fatherName.trim().isEmpty()) {
-            father = new TextView(this);
-            father.setText("Father: " + customer.fatherName.trim());
-            father.setTextColor(0xE6FFFFFF);
-            father.setTextSize(13);
-            father.setMaxLines(1);
-            father.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        }
-
-        TextView mobile = new TextView(this);
-        mobile.setText(customer.mobile == null || customer.mobile.trim().isEmpty()
-                ? "Mobile not added" : customer.mobile);
-        mobile.setTextColor(Color.WHITE);
-        mobile.setTextSize(16);
-        mobile.setTypeface(null, android.graphics.Typeface.BOLD);
-        mobile.setMaxLines(1);
-        mobile.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams mobileParams = new LinearLayout.LayoutParams(-2, -2);
-        mobileParams.topMargin = dp(6);
-        if (customer.mobile != null && !customer.mobile.trim().isEmpty()) {
-            setupMultiTap(mobile, 2, taps -> {
-                if (taps == 1) {
-                    if (dialog != null) dialog.dismiss();
-                    loadCustomer(customer.id);
-                } else {
-                    sendWhatsAppFromList(customer);
-                }
-            });
-            mobile.setOnLongClickListener(v -> {
-                callNumber(customer.mobile, customer.id);
-                return true;
-            });
-        }
-
-        TextView location = new TextView(this);
-        location.setText(customer.location == null || customer.location.trim().isEmpty()
-                ? "Location not added" : customer.location);
-        location.setTextColor(0xCCFFFFFF);
-        location.setTextSize(12);
-        location.setMaxLines(1);
-        location.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams locationParams = new LinearLayout.LayoutParams(-1, -2);
-        locationParams.topMargin = dp(3);
-
-        details.addView(customerName);
-        if (!listFilter.equals("ALL") && !listFilter.equals("DUE")) {
-            TextView deviceLine = new TextView(this);
-            deviceLine.setText(listFilter + ": " + serialOf(customer, listFilter));
-            deviceLine.setTextColor(0xFF4FD1AD);
-            deviceLine.setTextSize(15);
-            deviceLine.setTypeface(null, android.graphics.Typeface.BOLD);
-            deviceLine.setMaxLines(1);
-            LinearLayout.LayoutParams deviceParams = new LinearLayout.LayoutParams(-1, -2);
-            deviceParams.topMargin = dp(3);
-            details.addView(deviceLine, deviceParams);
-        }
-        if (father != null) {
-            LinearLayout.LayoutParams fatherParams = new LinearLayout.LayoutParams(-1, -2);
-            fatherParams.topMargin = dp(3);
-            details.addView(father, fatherParams);
-        }
-        details.addView(mobile, mobileParams);
-        details.addView(location, locationParams);
-        String monthLine = Reminder.statusText(customer.startDate, customer.reminded, customer.stages);
-        if (!monthLine.isEmpty()) {
-            TextView monthView = new TextView(this);
-            monthView.setText(monthLine);
-            boolean dueNow = Reminder.stageDue(customer.startDate, customer.reminded, customer.stages) != null;
-            monthView.setTextColor(dueNow ? 0xFFFDE68A : 0xFFA7F3D0);
-            monthView.setBackground(rounded(0x59000000, 0, 10));
-            monthView.setPadding(dp(8), dp(4), dp(8), dp(4));
-            monthView.setTextSize(11);
-            monthView.setMaxLines(1);
-            monthView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            monthView.setTypeface(null, android.graphics.Typeface.BOLD);
-            LinearLayout.LayoutParams monthParams = new LinearLayout.LayoutParams(-2, -2);
-            monthParams.topMargin = dp(6);
-            details.addView(monthView, monthParams);
-        }
-        card.addView(details, detailsParams);
-
-        // दाईं तरफ़ दो गोल कोनों वाले बटन: ऊपर Call, नीचे WhatsApp (दोनों पर छोटा काउंट)
-        if (customer.mobile != null && !customer.mobile.trim().isEmpty()) {
-            LinearLayout actionStack = new LinearLayout(this);
-            actionStack.setOrientation(LinearLayout.VERTICAL);
-
-            View callPill = makeActionPillButton("📞 Call", getCallCount(customer.id),
-                    0xFF22C55E, 0xFF047857, 0xB3FFFFFF, v -> callNumber(customer.mobile, customer.id));
-            callPill.setContentDescription("Call " + customer.name);
-            LinearLayout.LayoutParams callLp = new LinearLayout.LayoutParams(-1, 0, 1f);
-            actionStack.addView(callPill, callLp);
-
-            View waPill = makeActionPillButton("💬 WA", getWaCount(customer),
-                    0xFF16A34A, 0xFF0F766E, 0xB3FFFFFF, v -> sendWhatsAppFromList(customer));
-            waPill.setContentDescription("WhatsApp " + customer.name);
-            LinearLayout.LayoutParams waLp = new LinearLayout.LayoutParams(-1, 0, 1f);
-            waLp.topMargin = dp(6);
-            actionStack.addView(waPill, waLp);
-
-            LinearLayout.LayoutParams stackLp = new LinearLayout.LayoutParams(dp(64), -1);
-            stackLp.leftMargin = dp(8);
-            card.addView(actionStack, stackLp);
-        }
-
+                    @Override
+                    public void whatsApp() {
+                        sendWhatsAppFromList(customer);
+                    }
+                });
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
         cardParams.bottomMargin = dp(10);
-        card.setOnClickListener(v -> {
-            if (dialog != null) dialog.dismiss();
-            loadCustomer(customer.id);
-        });
-        card.setClickable(true);
-        card.setFocusable(true);
-        card.setContentDescription("Edit " + customer.name);
-        card.setElevation(dp(2));
         LinearLayout wrapper = new LinearLayout(this);
         wrapper.setOrientation(LinearLayout.VERTICAL);
-        SwipeRow row = new SwipeRow(card, () -> confirmDelete(customer, onDeleted));
-        wrapper.addView(row, cardParams);
+        wrapper.addView(new SwipeRow(card, () -> confirmDelete(customer, onDeleted)), cardParams);
         return wrapper;
     }
 
@@ -1795,7 +1691,7 @@ public class JioActivity extends Activity {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    private static class CustomerItem {
+    static class CustomerItem {
         final long id;
         final String name;
         final String mobile;
