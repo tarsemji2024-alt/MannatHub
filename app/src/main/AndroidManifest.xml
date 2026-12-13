@@ -91,7 +91,7 @@
         <!-- WhatsApp ऑटो-सेंड: Red Data और Jio दोनों के लिए सिर्फ़ यही एक Accessibility सर्विस -->
         <service
             android:name=".WhatsAppSendService"
-            android:exported="false"
+            android:exported="true"
             android:label="Mannat - WhatsApp ऑटो-सेंड"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
