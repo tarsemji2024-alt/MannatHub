@@ -2500,8 +2500,8 @@ public class RedDataActivity extends Activity {
                 if (auto) {
                     WhatsAppSendService.begin(waNumber(c.mobile));
                     singleSend = c;
-                } else if (WhatsAppSendService.isEnabled(this)) {
-                    Toast.makeText(this, "ऑटो-सेंड सर्विस रुकी हुई है: Accessibility में बंद करके फिर चालू करें", Toast.LENGTH_LONG).show();
+                } else if (WhatsAppSendService.isEnabled(RedDataActivity.this)) {
+                    Toast.makeText(RedDataActivity.this, "ऑटो-सेंड सर्विस रुकी हुई है: Accessibility में बंद करके फिर चालू करें", Toast.LENGTH_LONG).show();
                 }
                 if (openWhatsApp(c, auto)) {
                     if (!auto) markSent(c);      // ऑटो में Send दबने के बाद ही निशान लगेगा
