@@ -838,29 +838,6 @@ public class HubActivity extends Activity {
         bUpd.setPadding(dp(16), dp(14), dp(16), dp(14));
         bUpd.setBackground(gradRound(0xFF8B5CF6, 0xFF6D28D9, 18));
         box.addView(bUpd, lp(-1, -2, 0, 0, 0, 0));
-        boolean hasPhoto = OfferPhoto.has(this);
-        TextView bCommonPhoto = text(hasPhoto ? "✅  Common Photo सेव है" : "🖼  WhatsApp Common Photo", 16, Color.WHITE, true);
-        bCommonPhoto.setGravity(Gravity.CENTER);
-        bCommonPhoto.setPadding(dp(16), dp(14), dp(16), dp(14));
-        bCommonPhoto.setBackground(hasPhoto ? gradRound(0xFF22C55E, 0xFF15803D, 18) : gradRound(0xFFEC4899, 0xFFBE185D, 18));
-        box.addView(bCommonPhoto, lp(-1, -2, 0, 10, 0, 0));
-
-        final Dialog d = new Dialog(this);
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        d.setContentView(box);
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            d.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.88f), WindowManager.LayoutParams.WRAP_CONTENT);
-        }
-        bCommonPhoto.setOnClickListener(v -> {
-            try {
-                d.dismiss();
-                profileDlg.dismiss();
-                startActivity(new Intent(this, OfferPhotoPickerActivity.class));
-            } catch (Exception e) {
-                Toast.makeText(this, "फ़ोटो चुनने वाली स्क्रीन नहीं खुली", Toast.LENGTH_SHORT).show();
-            }
-        });
         bSync.setOnClickListener(v -> { d.dismiss(); profileDlg.dismiss(); syncDialog(); });
         bBackup.setOnClickListener(v -> { d.dismiss(); profileDlg.dismiss(); fullBackupMenu(); });
         bUpd.setOnClickListener(v -> { d.dismiss(); profileDlg.dismiss(); AppUpdater.check(this, true); });

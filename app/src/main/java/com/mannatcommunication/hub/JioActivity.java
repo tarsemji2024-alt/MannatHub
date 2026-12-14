@@ -939,9 +939,7 @@ public class JioActivity extends Activity {
     // ---------- मोबाइल नंबर से WhatsApp ----------
     private void sendWhatsAppFromList(CustomerItem c) {
         if (Reminder.waNumber(c.mobile) == null) {
-            dbHelper.markNotOnWhatsApp(c.id);
             Toast.makeText(this, "सही मोबाइल नंबर नहीं है", Toast.LENGTH_SHORT).show();
-            if (refreshList != null) refreshList.run();
             return;
         }
         String stage = Reminder.stageDue(c.startDate, c.reminded, c.stages);
@@ -995,18 +993,17 @@ public class JioActivity extends Activity {
     private void askAndSendWhatsApp(CustomerItem c, String stage) {
         String num = Reminder.waNumber(c.mobile);
         if (num == null) {
-            dbHelper.markNotOnWhatsApp(c.id);
             Toast.makeText(this, "सही मोबाइल नंबर नहीं है", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (WhatsAppSendService.isEnabled()) {      // सर्विस सच में चल रही हो तभी
+        if (WhatsAppSendService.isEnabled(this)) {
             openWhatsApp(c, num, true, stage);
             return;
         }
         new AlertDialog.Builder(this)
                 .setTitle("ऑटो-सेंड चालू नहीं है")
                 .setMessage("WhatsApp में \"भेजें\" बटन अपने-आप दबाने के लिए फ़ोन की ऐक्सेसिबिलिटी "
-                        + "सेटिंग में \"Mannat - WhatsApp ऑटो-सेंड\" चालू करें (चालू दिखे तो बंद करके फिर चालू करें)।\n\nचाहें तो अभी बिना ऑटो-सेंड के भी "
+                        + "सेटिंग में \"Jio AirFiber\" चालू करें।\n\nचाहें तो अभी बिना ऑटो-सेंड के भी "
                         + "भेज सकते हैं (भेजें बटन खुद दबाना होगा)।")
                 .setPositiveButton("सेटिंग खोलें",
                         (d, w) -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
@@ -1025,9 +1022,7 @@ public class JioActivity extends Activity {
         Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(msg));
         if (OfferPhoto.has(this)) {              // पहले फ़ोटो, उसके नीचे मैसेज: एक ही WhatsApp मैसेज में
             if (auto) WhatsAppSendService.armCaption(c.id, stage, num);
-            else WhatsAppSendService.useCaption();
-            if ((WhatsAppSendService.isEnabled() && WhatsAppSendService.startPhoto(num, msg, auto))
-                    || WhatsAppSendService.launchPhoto(this, num, msg)) {
+            if (WhatsAppSendService.launchPhoto(this, num, msg)) {
                 incrementWaCount(c.id);
                 if (!auto) markStageDone(c.id, stage);
                 if (refreshList != null) refreshList.run();
@@ -1137,8 +1132,8 @@ public class JioActivity extends Activity {
     protected void onResume() {
         super.onResume();
         WhatsAppSendService.appVisible = true;
+        OfferPhoto.screen = "jio";
         WhatsAppSendService.returnTo = JioActivity.class;
-        WhatsAppSendService.warnIfOff(this);
         if (searchGestures != null) searchGestures.reset();
         updateAccessBanner();
         if (refreshList != null) refreshList.run();
@@ -1832,6 +1827,7 @@ public class JioActivity extends Activity {
         preview.setPadding(0, 24, 0, 12);
         preview.setOnClickListener(v -> showMessageSample(et.getText().toString()));
         box.addView(preview);
+        box.addView(new OfferPhotoRow(this));
 
         TextView fl = new TextView(this);
         fl.setText("लिस्ट में दिखाएँ:");
@@ -2241,8 +2237,7 @@ public class JioActivity extends Activity {
         Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(msg));
         if (OfferPhoto.has(this)) {              // पहले फ़ोटो, उसके नीचे मैसेज: एक ही WhatsApp मैसेज में
             WhatsAppSendService.armCaption(c.id, stage, num);
-            if ((WhatsAppSendService.isEnabled() && WhatsAppSendService.startPhoto(num, msg, true))
-                    || WhatsAppSendService.launchPhoto(this, num, msg)) {
+            if (WhatsAppSendService.launchPhoto(this, num, msg)) {
                 incrementWaCount(c.id);
                 return true;
             }
@@ -2786,7 +2781,7 @@ public class JioActivity extends Activity {
     private void showAccessibilityOffDialog() {
         new AlertDialog.Builder(this)
                 .setTitle("⚠ ऐक्सेसिबिलिटी बंद है")
-                .setMessage("ऑटो-सेंड तभी चलेगा जब फ़ोन की ऐक्सेसिबिलिटी में \"Mannat - WhatsApp ऑटो-सेंड\" चालू हो। "
+                .setMessage("ऑटो-सेंड तभी चलेगा जब फ़ोन की ऐक्सेसिबिलिटी में \"Jio AirFiber - WhatsApp ऑटो-सेंड\" चालू हो। "
                         + "अभी वह बंद है, इसलिए मैसेज अपने-आप नहीं जाएँगे।\n\n"
                         + "चालू करने का तरीका:\n"
                         + "1. नीचे \"सेटिंग खोलें\" दबाएँ\n"

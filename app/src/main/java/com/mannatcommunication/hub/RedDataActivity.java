@@ -117,6 +117,9 @@ public class RedDataActivity extends Activity {
 
     static final String PREFS = "customer_list", KEY = "data";
     static final int REQ_CALL = 101;
+    static final int REQ_OFFER_PHOTO = 404;
+    private android.widget.ImageView rdOfferThumb;
+    private TextView rdOfferStatus;
 
     ArrayList<Customer> all = new ArrayList<>();
     ArrayList<Customer> shown = new ArrayList<>();
@@ -420,6 +423,19 @@ public class RedDataActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_OFFER_PHOTO) {
+            if (res == RESULT_OK && data != null && data.getData() != null) {
+                try {
+                    OfferPhoto.screen = "red";
+                    OfferPhoto.saveFrom(this, data.getData());
+                    refreshRdOfferPhoto();
+                    Toast.makeText(this, "फ़ोटो सेव हो गई ✅", Toast.LENGTH_SHORT).show();
+                } catch (Exception e) {
+                    Toast.makeText(this, "फ़ोटो सेव नहीं हुई: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            }
+            return;
+        }
         if (req == REQ_SAVE) {
             if (res == RESULT_OK && data != null && data.getData() != null && pendingExport != null) {
                 try {
@@ -1805,6 +1821,53 @@ public class RedDataActivity extends Activity {
 
     private Customer singleSend;   // अकेले बटन से भेजा गया, नतीजे का इंतज़ार
 
+    private void refreshRdOfferPhoto() {
+        if (rdOfferStatus == null || rdOfferThumb == null) return;
+        OfferPhoto.screen = "red";
+        File f = OfferPhoto.file(this);
+        if (f == null || !f.exists()) {
+            rdOfferStatus.setText("कोई फ़ोटो सेव नहीं है (अभी सिर्फ़ टेक्स्ट मैसेज जाएगा)");
+            rdOfferThumb.setVisibility(View.GONE);
+            return;
+        }
+        rdOfferStatus.setText("✅ फ़ोटो सेव है: ऊपर फ़ोटो + नीचे मैसेज जाएगा (हटाने के लिए यहाँ दबाएँ)");
+        try {
+            android.graphics.BitmapFactory.Options op = new android.graphics.BitmapFactory.Options();
+            op.inSampleSize = 4;
+            android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath(), op);
+            if (bm != null) {
+                rdOfferThumb.setImageBitmap(bm);
+                rdOfferThumb.setVisibility(View.VISIBLE);
+                return;
+            }
+        } catch (Throwable ignored) { }
+        rdOfferThumb.setVisibility(View.GONE);
+    }
+
+    private boolean sendDirectPhotoCaption(String num, String text) {
+        OfferPhoto.screen = "red";
+        File f = OfferPhoto.file(this);
+        if (f == null || !f.exists()) return false;
+        try {
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", f);
+            for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+                try {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType(OfferPhoto.mime(f));
+                    i.putExtra(Intent.EXTRA_STREAM, uri);
+                    if (text != null && !text.trim().isEmpty()) i.putExtra(Intent.EXTRA_TEXT, text.trim());
+                    i.putExtra("jid", num + "@s.whatsapp.net");
+                    i.setPackage(pkg);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(i);
+                    return true;
+                } catch (Exception ignored) { }
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
     boolean openWhatsApp(Customer c, boolean auto) {
         String num = waNumber(c.mobile);
         if (num == null) {
@@ -1815,12 +1878,16 @@ public class RedDataActivity extends Activity {
             return false;
         }
         try {
+            OfferPhoto.screen = "red";
             String text = fillTemplate(template(), c);
-            if (OfferPhoto.has(this)) {          // पहले फ़ोटो, उसके नीचे मैसेज: एक ही WhatsApp मैसेज में
+            if (OfferPhoto.has(this)) {          // एक ही WhatsApp मैसेज: ऊपर फ़ोटो, नीचे मैसेज
                 WhatsAppSendService.useCaption();
+                if (auto) WhatsAppSendService.begin(num);
                 if (WhatsAppSendService.isEnabled() && WhatsAppSendService.startPhoto(num, text, auto)) return true;
                 if (WhatsAppSendService.launchPhoto(this, num, text)) return true;
+                if (sendDirectPhotoCaption(num, text)) return true;
             }
+            if (auto) WhatsAppSendService.begin(num);
             Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(text));
             for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
                 try {
@@ -2027,6 +2094,7 @@ public class RedDataActivity extends Activity {
     protected void onResume() {
         super.onResume();
         WhatsAppSendService.appVisible = true;
+        OfferPhoto.screen = "red";
         WhatsAppSendService.returnTo = RedDataActivity.class;
         WhatsAppSendService.warnIfOff(this);
         if (singleSend != null) {
@@ -2192,6 +2260,55 @@ public class RedDataActivity extends Activity {
                     .setPositiveButton("OK", null).show();
         });
         box.addView(prev);
+
+        // मैसेज बटन के अंदर ही फ़ोटो चुनने, देखने और हटाने का सीधा फंक्शन
+        LinearLayout photoBox = new LinearLayout(this);
+        photoBox.setOrientation(LinearLayout.VERTICAL);
+        photoBox.setBackground(roundBg(0xFF242636, dpx(14)));
+        photoBox.setPadding(dpx(12), dpx(10), dpx(12), dpx(10));
+
+        TextView pickPhotoBtn = new TextView(this);
+        pickPhotoBtn.setText("🖼  मैसेज के साथ जाने वाली फ़ोटो चुनें / बदलें");
+        pickPhotoBtn.setTextSize(14);
+        pickPhotoBtn.setTypeface(null, android.graphics.Typeface.BOLD);
+        pickPhotoBtn.setTextColor(Color.WHITE);
+        pickPhotoBtn.setGravity(Gravity.CENTER);
+        pickPhotoBtn.setBackground(roundBg(0xFF2563EB, dpx(12)));
+        pickPhotoBtn.setPadding(dpx(12), dpx(10), dpx(12), dpx(10));
+        pickPhotoBtn.setOnClickListener(v -> {
+            try {
+                OfferPhoto.screen = "red";
+                Intent pi = new Intent(Intent.ACTION_GET_CONTENT);
+                pi.setType("image/*");
+                pi.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/jpeg", "image/png"});
+                startActivityForResult(Intent.createChooser(pi, "फ़ोटो चुनिए"), REQ_OFFER_PHOTO);
+            } catch (Exception ex) {
+                Toast.makeText(this, "गैलरी नहीं खुल सकी", Toast.LENGTH_SHORT).show();
+            }
+        });
+        photoBox.addView(pickPhotoBtn, new LinearLayout.LayoutParams(-1, -2));
+
+        rdOfferThumb = new android.widget.ImageView(this);
+        rdOfferThumb.setAdjustViewBounds(true);
+        rdOfferThumb.setMaxHeight(dpx(150));
+        rdOfferThumb.setVisibility(View.GONE);
+        photoBox.addView(rdOfferThumb, shLp(-2, -2, 0, dpx(8), 0, 0));
+
+        rdOfferStatus = new TextView(this);
+        rdOfferStatus.setTextSize(13);
+        rdOfferStatus.setTextColor(0xFFB9BCD0);
+        rdOfferStatus.setPadding(dpx(2), dpx(6), dpx(2), dpx(2));
+        rdOfferStatus.setOnClickListener(v -> {
+            OfferPhoto.screen = "red";
+            if (OfferPhoto.has(this)) {
+                OfferPhoto.remove(this);
+                refreshRdOfferPhoto();
+                Toast.makeText(this, "फ़ोटो हटा दी गई (अब सिर्फ़ मैसेज जाएगा)", Toast.LENGTH_SHORT).show();
+            }
+        });
+        photoBox.addView(rdOfferStatus, new LinearLayout.LayoutParams(-1, -2));
+        refreshRdOfferPhoto();
+        box.addView(photoBox, shLp(-1, -2, 0, dpx(10), 0, dpx(4)));
 
         // वेबसाइट का लिंक: हर मैसेज के साथ आख़िर में अपने-आप जुड़कर जाएगा
         TextView linkTitle = new TextView(this);
