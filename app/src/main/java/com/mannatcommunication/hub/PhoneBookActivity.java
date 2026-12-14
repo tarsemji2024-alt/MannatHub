@@ -271,6 +271,7 @@ public class PhoneBookActivity extends Activity {
         super.onResume();
         WhatsAppSendService.appVisible = true;
         WhatsAppSendService.returnTo = PhoneBookActivity.class;
+        OfferPhoto.screen = "phone";                 // Phone Book की अपनी मैसेज वाली फ़ोटो
         if (singleSend != null) {
             if (WhatsAppSendService.result == 1) markSent(singleSend);
             else if (WhatsAppSendService.result == 3) {
@@ -1254,7 +1255,7 @@ public class PhoneBookActivity extends Activity {
         File f = OfferPhoto.file(this);
         if (f != null && f.exists()) {
             WhatsAppSendService.useCaption();                // फ़ोटो + कैप्शन एक ही मैसेज: अलग से दूसरी फ़ोटो न जाए
-            if (WhatsAppSendService.isEnabled() && WhatsAppSendService.startPhoto(num, text, auto)) return true;
+            // Jio स्क्रीन जैसा तरीका: फ़ोटो + कैप्शन सीधे इसी नंबर की चैट में भेजो
             return sharePhoto(num, f, text);
         }
         if (text.isEmpty()) {
@@ -1304,8 +1305,12 @@ public class PhoneBookActivity extends Activity {
         mBox.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         col.addView(mBox, new LinearLayout.LayoutParams(-1, -2));
 
+        // Jio स्क्रीन जैसा: यहीं से फ़ोटो जोड़ो / बदलो; भेजते समय फ़ोटो + नीचे कैप्शन में मैसेज
+        OfferPhoto.screen = "phone";
+        col.addView(new OfferPhotoRow(this));
+
         TextView hint = new TextView(this);
-        hint.setText("Hub Settings में चुनी गई Common Photo मैसेज के साथ जाएगी।\n\"Message\" बटन पर एक क्लिक = सब कस्टमर को भेजना (टाइमिंग चुनकर)।");
+        hint.setText("ऊपर चुनी हुई फ़ोटो जाएगी और यह मैसेज उसके नीचे कैप्शन में।\n\"Message\" बटन पर एक क्लिक = सब कस्टमर को भेजना (टाइमिंग चुनकर)।");
         hint.setTextSize(12);
         hint.setTextColor(0xFF777777);
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-2, -2);

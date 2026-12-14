@@ -1881,9 +1881,9 @@ public class RedDataActivity extends Activity {
             OfferPhoto.screen = "red";
             String text = fillTemplate(template(), c);
             if (OfferPhoto.has(this)) {          // एक ही WhatsApp मैसेज: ऊपर फ़ोटो, नीचे मैसेज
-                WhatsAppSendService.useCaption();
                 if (auto) WhatsAppSendService.begin(num);
-                if (WhatsAppSendService.isEnabled() && WhatsAppSendService.startPhoto(num, text, auto)) return true;
+                WhatsAppSendService.useCaption();
+                // Jio स्क्रीन जैसा तरीका: फ़ोटो + कैप्शन सीधे इसी नंबर की चैट में भेजो
                 if (WhatsAppSendService.launchPhoto(this, num, text)) return true;
                 if (sendDirectPhotoCaption(num, text)) return true;
             }
