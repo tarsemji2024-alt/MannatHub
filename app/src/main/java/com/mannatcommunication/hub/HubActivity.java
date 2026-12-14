@@ -838,6 +838,14 @@ public class HubActivity extends Activity {
         bUpd.setPadding(dp(16), dp(14), dp(16), dp(14));
         bUpd.setBackground(gradRound(0xFF8B5CF6, 0xFF6D28D9, 18));
         box.addView(bUpd, lp(-1, -2, 0, 0, 0, 0));
+
+        final Dialog d = new Dialog(this);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        d.setContentView(box);
+        if (d.getWindow() != null) {
+            d.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            d.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.88f), WindowManager.LayoutParams.WRAP_CONTENT);
+        }
         bSync.setOnClickListener(v -> { d.dismiss(); profileDlg.dismiss(); syncDialog(); });
         bBackup.setOnClickListener(v -> { d.dismiss(); profileDlg.dismiss(); fullBackupMenu(); });
         bUpd.setOnClickListener(v -> { d.dismiss(); profileDlg.dismiss(); AppUpdater.check(this, true); });
