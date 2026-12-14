@@ -160,6 +160,7 @@ public class WhatsAppSendService extends AccessibilityService {
         preparing = true;
         reportPhotoFail = auto;
         if (auto) armedCaption = true;
+        else { armed = false; armedId = -1; }   // खुद भेजने वाले मोड में Send कभी अपने-आप न दबे
         s.handler.post(() -> {
             s.handler.removeCallbacksAndMessages(null);
             s.waitForChat(num, caption, auto, System.currentTimeMillis() + CHAT_WAIT_MS);

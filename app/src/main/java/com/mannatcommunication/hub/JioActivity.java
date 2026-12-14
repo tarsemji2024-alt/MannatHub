@@ -999,14 +999,14 @@ public class JioActivity extends Activity {
             Toast.makeText(this, "सही मोबाइल नंबर नहीं है", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (WhatsAppSendService.isEnabled(this)) {
+        if (WhatsAppSendService.isEnabled()) {      // सर्विस सच में चल रही हो तभी
             openWhatsApp(c, num, true, stage);
             return;
         }
         new AlertDialog.Builder(this)
                 .setTitle("ऑटो-सेंड चालू नहीं है")
                 .setMessage("WhatsApp में \"भेजें\" बटन अपने-आप दबाने के लिए फ़ोन की ऐक्सेसिबिलिटी "
-                        + "सेटिंग में \"Jio AirFiber\" चालू करें।\n\nचाहें तो अभी बिना ऑटो-सेंड के भी "
+                        + "सेटिंग में \"Mannat - WhatsApp ऑटो-सेंड\" चालू करें (चालू दिखे तो बंद करके फिर चालू करें)।\n\nचाहें तो अभी बिना ऑटो-सेंड के भी "
                         + "भेज सकते हैं (भेजें बटन खुद दबाना होगा)।")
                 .setPositiveButton("सेटिंग खोलें",
                         (d, w) -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
@@ -2786,7 +2786,7 @@ public class JioActivity extends Activity {
     private void showAccessibilityOffDialog() {
         new AlertDialog.Builder(this)
                 .setTitle("⚠ ऐक्सेसिबिलिटी बंद है")
-                .setMessage("ऑटो-सेंड तभी चलेगा जब फ़ोन की ऐक्सेसिबिलिटी में \"Jio AirFiber - WhatsApp ऑटो-सेंड\" चालू हो। "
+                .setMessage("ऑटो-सेंड तभी चलेगा जब फ़ोन की ऐक्सेसिबिलिटी में \"Mannat - WhatsApp ऑटो-सेंड\" चालू हो। "
                         + "अभी वह बंद है, इसलिए मैसेज अपने-आप नहीं जाएँगे।\n\n"
                         + "चालू करने का तरीका:\n"
                         + "1. नीचे \"सेटिंग खोलें\" दबाएँ\n"

@@ -271,6 +271,15 @@ public class PhoneBookActivity extends Activity {
         super.onResume();
         WhatsAppSendService.appVisible = true;
         WhatsAppSendService.returnTo = PhoneBookActivity.class;
+        if (singleSend != null) {
+            if (WhatsAppSendService.result == 1) markSent(singleSend);
+            else if (WhatsAppSendService.result == 3) {
+                store.setSent(singleSend, "Not on WhatsApp");
+                singleSend.waSent = "Not on WhatsApp";
+                reload();
+            }
+            singleSend = null;
+        }
         WhatsAppSendService.warnIfOff(this);
         reload();
         if (waActive && waOpened) {
@@ -1215,8 +1224,20 @@ public class PhoneBookActivity extends Activity {
             toast("इस कस्टमर का सही मोबाइल नंबर नहीं है");
             return;
         }
-        openChat(c, false);
+        final boolean auto = WhatsAppSendService.isEnabled();
+        if (auto) {
+            WhatsAppSendService.begin("91" + d);
+            singleSend = c;
+        } else if (WhatsAppSendService.isEnabled(this)) {
+            toast("ऑटो-सेंड सर्विस रुकी हुई है: Accessibility में बंद करके फिर चालू करें");
+        }
+        if (!openChat(c, auto) && auto) {
+            WhatsAppSendService.cancel();
+            singleSend = null;
+        }
     }
+
+    private PhoneBookStore.Contact singleSend;   // अकेले बटन से भेजा गया, नतीजे का इंतज़ार
 
     /** फ़ोटो हो तो फ़ोटो ऊपर + मैसेज नीचे; फ़ोटो न हो तो सिर्फ़ मैसेज */
     private boolean openChat(PhoneBookStore.Contact c, boolean auto) {
@@ -1398,7 +1419,7 @@ public class PhoneBookActivity extends Activity {
         } else {
             info.setText(skipNote
                     + "Manual मोड: हर कस्टमर के लिए WhatsApp मैसेज तैयार करके खुलेगा। Send दबाइए और वापस आइए।\n\n"
-                    + "अपने-आप भेजने के लिए फ़ोन की Accessibility सेटिंग में \"Red Data - WhatsApp Auto Send\" चालू करें।");
+                    + "अपने-आप भेजने के लिए फ़ोन की Accessibility सेटिंग में \"Mannat - WhatsApp ऑटो-सेंड\" चालू करें।");
             box.addView(info);
         }
         ScrollView sv = new ScrollView(this);

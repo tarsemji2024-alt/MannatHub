@@ -1803,7 +1803,9 @@ public class RedDataActivity extends Activity {
         return d.length() == 10 ? "91" + d : null;
     }
 
-    boolean openWhatsApp(Customer c) {
+    private Customer singleSend;   // अकेले बटन से भेजा गया, नतीजे का इंतज़ार
+
+    boolean openWhatsApp(Customer c, boolean auto) {
         String num = waNumber(c.mobile);
         if (num == null) {
             c.waSent = "No mobile number";
@@ -1816,7 +1818,7 @@ public class RedDataActivity extends Activity {
             String text = fillTemplate(template(), c);
             if (OfferPhoto.has(this)) {          // पहले फ़ोटो, उसके नीचे मैसेज: एक ही WhatsApp मैसेज में
                 WhatsAppSendService.useCaption();
-                if (WhatsAppSendService.isEnabled() && WhatsAppSendService.startPhoto(num, text, waAuto)) return true;
+                if (WhatsAppSendService.isEnabled() && WhatsAppSendService.startPhoto(num, text, auto)) return true;
                 if (WhatsAppSendService.launchPhoto(this, num, text)) return true;
             }
             Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(text));
@@ -1934,7 +1936,7 @@ public class RedDataActivity extends Activity {
             box.addView(mins);
         } else {
             info.setText(skipNote + "Manual mode: WhatsApp opens for each customer with the message ready. Tap Send, then come back here for the next one.\n\n"
-                    + "For automatic sending, turn on \"Red Data - WhatsApp Auto Send\" in Accessibility settings.");
+                    + "For automatic sending, turn on \"Mannat - WhatsApp ऑटो-सेंड\" in Accessibility settings.");
             box.addView(info);
         }
         ScrollView sv = new ScrollView(this);
@@ -1978,7 +1980,7 @@ public class RedDataActivity extends Activity {
         waIndex++;
         waOpened = true;
         if (waAuto) WhatsAppSendService.begin(waNumber(c.mobile));
-        if (!openWhatsApp(c)) {                 // WhatsApp खुला ही नहीं: onResume कभी नहीं आएगा, इसलिए यहीं रोको
+        if (!openWhatsApp(c, waAuto)) {         // WhatsApp खुला ही नहीं: onResume कभी नहीं आएगा, इसलिए यहीं रोको
             if (waAuto) WhatsAppSendService.cancel();
             finishQueue();
             Toast.makeText(this, "WhatsApp could not be opened - sending stopped", Toast.LENGTH_LONG).show();
@@ -2027,6 +2029,15 @@ public class RedDataActivity extends Activity {
         WhatsAppSendService.appVisible = true;
         WhatsAppSendService.returnTo = RedDataActivity.class;
         WhatsAppSendService.warnIfOff(this);
+        if (singleSend != null) {
+            if (WhatsAppSendService.result == 1) markSent(singleSend);
+            else if (WhatsAppSendService.result == 3) {
+                singleSend.waSent = "Not on WhatsApp";
+                saveData();
+                applyFilter();
+            }
+            singleSend = null;
+        }
         rebuildDevIndex();
         if (searchGestures != null) searchGestures.reset();
         if (adapter != null) adapter.notifyDataSetChanged();
@@ -2485,9 +2496,18 @@ public class RedDataActivity extends Activity {
             boolean hasWa = waNumber(c.mobile) != null;
             wa.setVisibility(hasWa ? View.VISIBLE : View.GONE);
             wa.setOnClickListener(x -> {
-                if (WhatsAppSendService.isEnabled()) WhatsAppSendService.begin(waNumber(c.mobile));
-                if (openWhatsApp(c)) {
-                    markSent(c);
+                final boolean auto = WhatsAppSendService.isEnabled();
+                if (auto) {
+                    WhatsAppSendService.begin(waNumber(c.mobile));
+                    singleSend = c;
+                } else if (WhatsAppSendService.isEnabled(this)) {
+                    Toast.makeText(this, "ऑटो-सेंड सर्विस रुकी हुई है: Accessibility में बंद करके फिर चालू करें", Toast.LENGTH_LONG).show();
+                }
+                if (openWhatsApp(c, auto)) {
+                    if (!auto) markSent(c);      // ऑटो में Send दबने के बाद ही निशान लगेगा
+                } else if (auto) {
+                    WhatsAppSendService.cancel();
+                    singleSend = null;
                 }
             });
 
