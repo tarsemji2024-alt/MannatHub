@@ -47,7 +47,7 @@ public class WhatsAppSendService extends AccessibilityService {
     /** कैप्शन बहुत लंबा हो तो: पहले फ़ोटो जाती है, फिर यह पूरा मैसेज अलग से */
     private static volatile String twoPartText = null;
     private static volatile long ignoreUntil = 0;
-    private static final int CAPTION_MAX = 1000;
+    private static final int CAPTION_MAX = 4000;
 
     /** फ़ेल होने का कारण (result = 2 होने पर) */
     public static volatile String failReason = "";
@@ -277,7 +277,7 @@ public class WhatsAppSendService extends AccessibilityService {
             twoPartText = cap;
             cap = "";
         }
-        for (String p : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+        for (String p : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) y{
             try {
                 Intent i = new Intent(Intent.ACTION_SEND);
                 i.setType(OfferPhoto.mime(f));
