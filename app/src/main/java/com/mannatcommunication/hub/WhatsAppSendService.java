@@ -277,7 +277,7 @@ public class WhatsAppSendService extends AccessibilityService {
             twoPartText = cap;
             cap = "";
         }
-        for (String p : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) y{
+        for (String p : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
             try {
                 Intent i = new Intent(Intent.ACTION_SEND);
                 i.setType(OfferPhoto.mime(f));
