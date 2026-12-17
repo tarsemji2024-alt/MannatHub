@@ -1226,8 +1226,13 @@ public class PhoneBookActivity extends Activity {
             return;
         }
         final boolean auto = WhatsAppSendService.isEnabled();
-        if (auto) {
+        waActive = false;
+        waAuto = false;
+        waOpened = false;
+        if (auto && (OfferPhoto.file(this) == null || !OfferPhoto.file(this).exists())) {
             WhatsAppSendService.begin("91" + d);
+        }
+        if (auto) {
             singleSend = c;
         } else if (WhatsAppSendService.isEnabled(this)) {
             toast("ऑटो-सेंड सर्विस रुकी हुई है: Accessibility में बंद करके फिर चालू करें");
@@ -1253,10 +1258,16 @@ public class PhoneBookActivity extends Activity {
         String num = "91" + d;
         String text = fillMsg(c);
         File f = OfferPhoto.file(this);
+        if (f == null || !f.exists()) {
+            toast("फ़ोटो नहीं लगी है — कृपया Message पर डबल क्लिक करके फ़ोटो लगा लें");
+        }
         if (f != null && f.exists()) {
-            WhatsAppSendService.useCaption();                // फ़ोटो + कैप्शन एक ही मैसेज: अलग से दूसरी फ़ोटो न जाए
-            // Jio स्क्रीन जैसा तरीका: फ़ोटो + कैप्शन सीधे इसी नंबर की चैट में भेजो
-            return sharePhoto(num, f, text);
+            if (auto) {
+                WhatsAppSendService.armPhotoThenText(0L, "PB", num, text);
+            } else {
+                WhatsAppSendService.useCaption();
+            }
+            return sharePhoto(num, f, "");
         }
         if (text.isEmpty()) {
             toast("पहले मैसेज लिखिए (Message पर डबल क्लिक करें)");
@@ -1482,7 +1493,9 @@ public class PhoneBookActivity extends Activity {
         PhoneBookStore.Contact c = waQueue.get(waIndex);
         waIndex++;
         waOpened = true;
-        if (waAuto) WhatsAppSendService.begin("91" + tenDigits(c.mobile));
+        if (waAuto && (OfferPhoto.file(this) == null || !OfferPhoto.file(this).exists())) {
+            WhatsAppSendService.begin("91" + tenDigits(c.mobile));
+        }
         if (!openChat(c, waAuto)) {
             if (waAuto) WhatsAppSendService.cancel();
             finishQueue();
@@ -1522,8 +1535,9 @@ public class PhoneBookActivity extends Activity {
         } else if (r == 3) {
             c.waSent = "Not on WhatsApp";
             store.setSent(c, "Not on WhatsApp");
+            waFailed.add(PhoneBookStore.safe(c.name) + " (" + c.mobile + "): यह नंबर WhatsApp पर नहीं है");
             reload();
-            toast(PhoneBookStore.safe(c.name) + ": WhatsApp पर नहीं, छोड़ा");
+            toast(PhoneBookStore.safe(c.name) + " (" + c.mobile + "): यह नंबर WhatsApp पर नहीं है");
         } else if (r == 4) {
             markSent(c);
             waFailed.add(PhoneBookStore.safe(c.name) + " (" + c.mobile + "): मैसेज गया, फ़ोटो नहीं");
