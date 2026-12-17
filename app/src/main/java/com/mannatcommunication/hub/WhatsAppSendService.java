@@ -49,18 +49,18 @@ public class WhatsAppSendService extends AccessibilityService {
     /** कैप्शन बहुत लंबा हो तो: पहले फ़ोटो जाती है, फिर यह पूरा मैसेज अलग से */
     private static volatile String twoPartText = null;
     private static volatile long ignoreUntil = 0;
-    private static final int CAPTION_MAX = 1000;
+    private static final int CAPTION_MAX = 4096;
 
     /** फ़ेल होने का कारण (result = 2 होने पर) */
     public static volatile String failReason = "";
     private static volatile String fallbackText = null;   // फ़ोटो+कैप्शन न जा सके तो पहले यह मैसेज, फिर फ़ोटो
     private static volatile boolean preparing = false;    // बिना सेव नंबर की चैट खुलने का इंतज़ार
     private static volatile boolean reportPhotoFail = false;
-    private static final long CHAT_WAIT_MS = 12000;
-    private static final long PHOTO_WAIT_MS = 9000;
+    private static final long CHAT_WAIT_MS = 10000;
+    private static final long PHOTO_WAIT_MS = 10000;
 
-    private static final long BEFORE_BACK_MS = 1500;  // मैसेज जाने का इंतज़ार
-    private static final long BETWEEN_BACK_MS = 900;  // दो Back के बीच का अंतर
+    private static final long BEFORE_BACK_MS = 3000;  // मैसेज जाने का इंतज़ार
+    private static final long BETWEEN_BACK_MS = 1000;  // दो Back के बीच का अंतर
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private int backTries = 0;
