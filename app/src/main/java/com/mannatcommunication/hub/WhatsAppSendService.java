@@ -65,6 +65,9 @@ public class WhatsAppSendService extends AccessibilityService {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private int backTries = 0;
     private boolean photoArmed = false;                 // फ़ोटो वाली स्क्रीन पर "भेजें" का इंतज़ार
+    private static volatile String followUpTextAfterPhoto = null;
+    private static volatile String followUpNumAfterPhoto = "";
+    private static volatile String followUpWaPkg = "com.whatsapp";
 
     /** हर कस्टमर का WhatsApp खोलने से ठीक पहले बुलाओ */
     public static void arm(long customerId) {
@@ -87,6 +90,8 @@ public class WhatsAppSendService extends AccessibilityService {
         preparing = false;
         reportPhotoFail = false;
         failReason = "";
+        followUpTextAfterPhoto = null;
+        followUpNumAfterPhoto = "";
         if (instance != null) instance.photoArmed = false;
         armedStage = stage == null ? "4" : stage;
         armedId = customerId;
@@ -382,9 +387,34 @@ public class WhatsAppSendService extends AccessibilityService {
             Toast.makeText(getApplicationContext(),
                     captionSent ? "फ़ोटो व मैसेज भेज दिया गया" : "मैसेज भेज दिया गया",
                     Toast.LENGTH_SHORT).show();
-            // फ़ाइल/फ़ोटो+कैप्शन सेंड होने दें, फिर 2 बार Back दबाकर WhatsApp बंद करें और मेन ऐप पर लौटें
-            handler.postDelayed(this::closeWhatsApp, BEFORE_BACK_MS);
+            if (followUpTextAfterPhoto != null && !followUpTextAfterPhoto.isEmpty() && !followUpNumAfterPhoto.isEmpty()) {
+                final String nextTxt = followUpTextAfterPhoto;
+                final String nextNum = followUpNumAfterPhoto;
+                final String nextPkg = followUpWaPkg;
+                followUpTextAfterPhoto = null;
+                followUpNumAfterPhoto = "";
+                handler.postDelayed(() -> sendFollowUpText(nextNum, nextTxt, nextPkg), 1200);
+            } else {
+                handler.postDelayed(this::closeWhatsApp, BEFORE_BACK_MS);
+            }
         }
+    }
+
+    /** पहले फ़ोटो भेजने के बाद उसी नंबर पर मैसेज अलग से भेजने के लिए सेट करें */
+    public static void armPhotoThenText(long customerId, String stage, String num, String text) {
+        arm(customerId, stage, num);
+        followUpTextAfterPhoto = text == null ? "" : text;
+        followUpNumAfterPhoto = num == null ? "" : num;
+        followUpWaPkg = "com.whatsapp";
+    }
+
+    private void sendFollowUpText(String num, String text, String pkg) {
+        armed = true;
+        result = 0;
+        ignoreUntil = System.currentTimeMillis() + 900;
+        openTextChat(num, text, pkg);
+        handler.postDelayed(this::scan, 1400);
+        handler.postDelayed(this::scan, 2800);
     }
 
     private void openTextChat(String num, String text, String pkg) {
@@ -449,7 +479,16 @@ public class WhatsAppSendService extends AccessibilityService {
             photoArmed = false;
             handler.removeCallbacksAndMessages(null);
             Toast.makeText(getApplicationContext(), "फ़ोटो भेज दी गई", Toast.LENGTH_SHORT).show();
-            handler.postDelayed(this::closeWhatsApp, 2500);   // फ़ोटो अपलोड होने का थोड़ा समय
+            if (followUpTextAfterPhoto != null && !followUpTextAfterPhoto.isEmpty() && !followUpNumAfterPhoto.isEmpty()) {
+                final String nextTxt = followUpTextAfterPhoto;
+                final String nextNum = followUpNumAfterPhoto;
+                final String nextPkg = followUpWaPkg;
+                followUpTextAfterPhoto = null;
+                followUpNumAfterPhoto = "";
+                handler.postDelayed(() -> sendFollowUpText(nextNum, nextTxt, nextPkg), 1500);
+            } else {
+                handler.postDelayed(this::closeWhatsApp, 2500);
+            }
         }
     }
 

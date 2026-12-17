@@ -12,7 +12,7 @@ import java.util.Locale;
 
 public class DBHelper extends SQLiteOpenHelper {
     private static final String DATABASE_NAME = "customers.db";
-    private static final int DATABASE_VERSION = 7;
+    private static final int DATABASE_VERSION = 8;
 
     private final Context appContext;
 
@@ -39,7 +39,8 @@ public class DBHelper extends SQLiteOpenHelper {
                 "stages TEXT, " +
                 "lat TEXT, " +
                 "lng TEXT, " +
-                "uid TEXT)");
+                "uid TEXT, " +
+                "plan_months INTEGER DEFAULT 1)");
     }
 
     @Override
@@ -63,6 +64,9 @@ public class DBHelper extends SQLiteOpenHelper {
         }
         if (oldVersion < 7) {
             db.execSQL("ALTER TABLE customers ADD COLUMN uid TEXT");       // सब फ़ोन में एक ही ग्राहक की पहचान (Sync)
+        }
+        if (oldVersion < 8) {
+            db.execSQL("ALTER TABLE customers ADD COLUMN plan_months INTEGER DEFAULT 1"); // रिचार्ज प्लान अवधि (1-12 महीने)
         }
     }
 
@@ -153,6 +157,12 @@ public class DBHelper extends SQLiteOpenHelper {
                         extra.put("reminded", r[9]);
                         if (r.length > 10) extra.put("stages", r[10]);
                         if (r.length > 12) { extra.put("lat", r[11]); extra.put("lng", r[12]); }
+                        if (r.length > 14) {
+                            try {
+                                int pm = Integer.parseInt(r[14].trim());
+                                if (pm >= 1 && pm <= 12) extra.put("plan_months", pm);
+                            } catch (Exception ignored) { }
+                        }
                         db.update("customers", extra, "_id=?", new String[]{String.valueOf(id)});
                     }
                     restorePhoto(db, id, photo, true);
@@ -249,6 +259,25 @@ public class DBHelper extends SQLiteOpenHelper {
             }
         }
         return out;
+    }
+
+    /** रिचार्ज प्लान की अवधि (1 से 12 महीने) सेव करता है */
+    public void setPlanMonths(long id, int months) {
+        int safe = Math.max(1, Math.min(12, months));
+        ContentValues v = new ContentValues();
+        v.put("plan_months", safe);
+        getWritableDatabase().update("customers", v, "_id=?", new String[]{String.valueOf(id)});
+    }
+
+    public int getPlanMonths(long id) {
+        try (Cursor c = getReadableDatabase().query("customers", new String[]{"plan_months"},
+                "_id=?", new String[]{String.valueOf(id)}, null, null, null)) {
+            if (c.moveToFirst() && !c.isNull(0)) {
+                int v = c.getInt(0);
+                if (v >= 1 && v <= 12) return v;
+            }
+        }
+        return 1;
     }
 
     /** कनेक्शन लगने की तारीख (DD-MM-YYYY) सेव करता है; खाली = तारीख नहीं */

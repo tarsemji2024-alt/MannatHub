@@ -100,6 +100,8 @@ public class JioActivity extends Activity {
     private EditText etIduSerial;
     private EditText etStbSerial;
     private EditText etStartDate;
+    private Button btnPlanMonths;
+    private int formPlanMonths = 1;
     private Runnable refreshList;
     private long editingCustomerId = -1;
     private TextView customerCountView;
@@ -134,6 +136,7 @@ public class JioActivity extends Activity {
         etStbSerial = findViewById(R.id.etStbSerial);
         etStartDate = findViewById(R.id.etStartDate);
         etStartDate.setText(Reminder.today());
+        buildPlanMonthsButton();
 
         homeScroll = findViewById(R.id.homeScroll);
         formScroll = findViewById(R.id.formScroll);
@@ -277,6 +280,52 @@ public class JioActivity extends Activity {
         findViewById(R.id.rowStb).setVisibility(text(etStbSerial).isEmpty() ? View.GONE : View.VISIBLE);
     }
 
+    private void buildPlanMonthsButton() {
+        btnPlanMonths = new Button(this);
+        updatePlanMonthsLabel();
+        btnPlanMonths.setTextColor(Color.WHITE);
+        btnPlanMonths.setTextSize(13);
+        btnPlanMonths.setTypeface(null, android.graphics.Typeface.BOLD);
+        btnPlanMonths.setAllCaps(false);
+        btnPlanMonths.setBackground(rounded(0xFF4F46E5, 0xFF818CF8, 12));
+        btnPlanMonths.setPadding(dp(12), dp(8), dp(12), dp(8));
+        btnPlanMonths.setOnClickListener(v -> showPlanMonthsDialog());
+        if (etStartDate != null && etStartDate.getParent() instanceof android.view.ViewGroup) {
+            android.view.ViewGroup parent = (android.view.ViewGroup) etStartDate.getParent();
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = dp(8);
+            int idx = parent.indexOfChild(etStartDate);
+            parent.addView(btnPlanMonths, idx >= 0 ? idx + 1 : -1, lp);
+        }
+    }
+
+    private void updatePlanMonthsLabel() {
+        if (btnPlanMonths != null) {
+            int m = Reminder.clampMonths(formPlanMonths);
+            btnPlanMonths.setText("📅 प्लान अवधि: " + m + (m == 1 ? " महीना" : " महीने") + " (1-12 चुनें)");
+        }
+    }
+
+    private void showPlanMonthsDialog() {
+        final String[] labels = new String[12];
+        for (int i = 0; i < 12; i++) {
+            int m = i + 1;
+            labels[i] = m + (m == 1 ? " महीना (30 दिन)" : " महीने") + " — 5 दिन पहले रिमाइंडर";
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("रिचार्ज कितने महीने का है? (1 से 12)")
+                .setSingleChoiceItems(labels, Reminder.clampMonths(formPlanMonths) - 1, (d, which) -> {
+                    formPlanMonths = which + 1;
+                    updatePlanMonthsLabel();
+                    if (editingCustomerId > 0) {
+                        dbHelper.setPlanMonths(editingCustomerId, formPlanMonths);
+                    }
+                    d.dismiss();
+                })
+                .setNegativeButton("बंद करें", null)
+                .show();
+    }
+
     private void pickStartDate() {
         hideKeyboard(etStartDate);
         java.util.Calendar c = java.util.Calendar.getInstance();
@@ -319,6 +368,8 @@ public class JioActivity extends Activity {
     private void removeLocation() {
         formLat = "";
         formLng = "";
+        formPlanMonths = 1;
+        updatePlanMonthsLabel();
         updateMapIcon();
         if (editingCustomerId != -1) dbHelper.setLatLng(editingCustomerId, "", "");
     }
@@ -942,7 +993,7 @@ public class JioActivity extends Activity {
             Toast.makeText(this, "सही मोबाइल नंबर नहीं है", Toast.LENGTH_SHORT).show();
             return;
         }
-        String stage = Reminder.stageDue(c.startDate, c.reminded, c.stages);
+        String stage = Reminder.stageDue(c.startDate, c.reminded, c.stages, c.planMonths);
         if (stage != null) {
             askAndSendWhatsApp(c, stage);
             return;
@@ -1013,16 +1064,18 @@ public class JioActivity extends Activity {
     }
 
     private void markStageDone(long id, String stage) {
-        if ("4".equals(stage)) dbHelper.markReminded(id);
+        if ("4".equals(stage) || (stage != null && stage.startsWith("P"))) dbHelper.markReminded(id);
         else dbHelper.markStageSent(id, stage);
     }
 
     private void openWhatsApp(CustomerItem c, String num, boolean auto, String stage) {
-        String msg = Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate);
+        String msg = Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate, c.planMonths);
         Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(msg));
-        if (OfferPhoto.has(this)) {              // पहले फ़ोटो, उसके नीचे मैसेज: एक ही WhatsApp मैसेज में
-            if (auto) WhatsAppSendService.armCaption(c.id, stage, num);
-            if (WhatsAppSendService.launchPhoto(this, num, msg)) {
+        if (OfferPhoto.has(this)) {              // पहले फ़ोटो, उसके बाद मैसेज अलग से
+            if (auto) {
+                WhatsAppSendService.armPhotoThenText(c.id, stage, num, msg);
+            }
+            if (WhatsAppSendService.launchPhoto(this, num, "")) {
                 incrementWaCount(c.id);
                 if (!auto) markStageDone(c.id, stage);
                 if (refreshList != null) refreshList.run();
@@ -1251,6 +1304,7 @@ public class JioActivity extends Activity {
             if (leave) Toast.makeText(this, "Customer saved", Toast.LENGTH_SHORT).show();
         }
         dbHelper.setLatLng(id, formLat, formLng);
+        dbHelper.setPlanMonths(id, formPlanMonths);
         if (leave) leaveEditMode();
     }
 
@@ -1263,7 +1317,8 @@ public class JioActivity extends Activity {
                         cursor.getString(5), cursor.getString(6), cursor.getString(7),
                         cursor.getString(8), cursor.getString(9), cursor.getString(10),
                         cursor.getString(11), cursor.getString(12),
-                        cursor.getString(13), cursor.getString(14)));
+                        cursor.getString(13), cursor.getString(14),
+                        dbHelper.getPlanMonths(cursor.getLong(0))));
             }
         }
     }
@@ -1735,11 +1790,20 @@ public class JioActivity extends Activity {
         final String stages;
         final String lat;
         final String lng;
+        final int planMonths;
 
         CustomerItem(long id, String name, String mobile, String location, String address,
                      String oduSerial, String iduSerial, String stbSerial, String fatherName,
                      String startDate, String reminded, String photoPath, String stages,
                      String lat, String lng) {
+            this(id, name, mobile, location, address, oduSerial, iduSerial, stbSerial,
+                    fatherName, startDate, reminded, photoPath, stages, lat, lng, 1);
+        }
+
+        CustomerItem(long id, String name, String mobile, String location, String address,
+                     String oduSerial, String iduSerial, String stbSerial, String fatherName,
+                     String startDate, String reminded, String photoPath, String stages,
+                     String lat, String lng, int planMonths) {
             this.id = id;
             this.name = name == null ? "" : name;
             this.mobile = mobile == null ? "" : mobile;
@@ -1755,6 +1819,7 @@ public class JioActivity extends Activity {
             this.stages = stages == null ? "" : stages;
             this.lat = lat == null ? "" : lat;
             this.lng = lng == null ? "" : lng;
+            this.planMonths = Reminder.clampMonths(planMonths);
         }
     }
 
@@ -1767,7 +1832,7 @@ public class JioActivity extends Activity {
         if (tvSendAll != null) {
             int n = 0;
             for (CustomerItem c : homeCustomers) {
-                if (Reminder.stageDue(c.startDate, c.reminded, c.stages) != null && Reminder.waNumber(c.mobile) != null) n++;
+                if (Reminder.stageDue(c.startDate, c.reminded, c.stages, c.planMonths) != null && Reminder.waNumber(c.mobile) != null) n++;
             }
             tvSendAll.setText("📨 Send all (" + n + ")");
         }
@@ -2046,7 +2111,7 @@ public class JioActivity extends Activity {
         final java.util.LinkedHashMap<String, Integer> perStage = new java.util.LinkedHashMap<>();
         for (String s : MSG_STAGES) perStage.put(s, 0);
         for (CustomerItem c : homeCustomers) {
-            String s = Reminder.stageDue(c.startDate, c.reminded, c.stages);
+            String s = Reminder.stageDue(c.startDate, c.reminded, c.stages, c.planMonths);
             if (s != null && Reminder.waNumber(c.mobile) != null) {
                 q.add(c);
                 st.add(s);
@@ -2233,11 +2298,11 @@ public class JioActivity extends Activity {
     private boolean waOpenWhatsApp(CustomerItem c, String stage) {
         String num = Reminder.waNumber(c.mobile);
         if (num == null) return false;
-        String msg = Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate);
+        String msg = Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate, c.planMonths);
         Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(msg));
-        if (OfferPhoto.has(this)) {              // पहले फ़ोटो, उसके नीचे मैसेज: एक ही WhatsApp मैसेज में
-            WhatsAppSendService.armCaption(c.id, stage, num);
-            if (WhatsAppSendService.launchPhoto(this, num, msg)) {
+        if (OfferPhoto.has(this)) {              // पहले फ़ोटो, उसके बाद मैसेज अलग से
+            WhatsAppSendService.armPhotoThenText(c.id, stage, num, msg);
+            if (WhatsAppSendService.launchPhoto(this, num, "")) {
                 incrementWaCount(c.id);
                 return true;
             }
@@ -2380,7 +2445,9 @@ public class JioActivity extends Activity {
             showPhotoPreview(cursor.getString(11));
             formLat = cursor.getString(13) == null ? "" : cursor.getString(13);
             formLng = cursor.getString(14) == null ? "" : cursor.getString(14);
+            formPlanMonths = dbHelper.getPlanMonths(id);
         }
+        updatePlanMonthsLabel();
         updateMapIcon();
         refreshDeviceRows();
 
@@ -2404,6 +2471,8 @@ public class JioActivity extends Activity {
         etCustomerName.setError(null);
         formLat = "";
         formLng = "";
+        formPlanMonths = 1;
+        updatePlanMonthsLabel();
         updateMapIcon();
         refreshDeviceRows();
         showPhotoPreview(null);
@@ -2956,7 +3025,7 @@ public class JioActivity extends Activity {
             addDetailLine(more, "IDU", cust.iduSerial);
             addDetailLine(more, "STB", cust.stbSerial);
             addDetailLine(more, "Connection date", cust.startDate);
-            addDetailLine(more, "Status", Reminder.statusText(cust.startDate, cust.reminded, cust.stages));
+            addDetailLine(more, "Status", Reminder.statusText(cust.startDate, cust.reminded, cust.stages, cust.planMonths));
             if (more.getChildCount() > 0) {
                 LinearLayout.LayoutParams mp2 = new LinearLayout.LayoutParams(-1, -2);
                 mp2.topMargin = dp(10);

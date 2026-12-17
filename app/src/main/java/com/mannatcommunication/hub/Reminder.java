@@ -7,18 +7,29 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 
-/** कनेक्शन की तारीख से महीने गिनना और WhatsApp का मैसेज बनाना (मैसेज-एजेंट) */
+/** कनेक्शन की तारीख और चुने गए प्लान (1-12 महीने) से महीने गिनना व WhatsApp मैसेज बनाना */
 public class Reminder {
 
+    public static final int MIN_MONTHS = 1;
+    public static final int MAX_MONTHS = 12;
     public static final int TARGET_MONTHS = 4;
-    /** हर महीना पूरा होने से इतने दिन पहले उस महीने का मैसेज भेजना शुरू */
+    /** प्लान पूरा होने से इतने दिन पहले मुख्य रिमाइंडर शुरू */
     public static final int NOTICE_DAYS = 5;
     private static final String FMT = "dd-MM-yyyy";
 
     private static final String[] WEEKDAYS = {"रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"};
     private static final String[] MONTHS = {"जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई",
             "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"};
-    private static final String[] ORDINAL = {"", "पहला", "दूसरा", "तीसरा", "चौथा"};
+    private static final String[] ORDINAL = {
+            "", "पहला", "दूसरा", "तीसरा", "चौथा", "पाँचवाँ", "छठा",
+            "सातवाँ", "आठवाँ", "नौवाँ", "दसवाँ", "ग्यारहवाँ", "बारहवाँ"
+    };
+
+    public static int clampMonths(int months) {
+        if (months < MIN_MONTHS) return MIN_MONTHS;
+        if (months > MAX_MONTHS) return MAX_MONTHS;
+        return months;
+    }
 
     public static Date parseDate(String s) {
         if (s == null || s.trim().isEmpty()) return null;
@@ -49,92 +60,148 @@ public class Reminder {
     }
 
     /** k-वाँ महीना पूरा होने की तारीख */
-    private static Calendar dueDate(Date start, int k) {
+    public static Calendar dueDate(Date start, int k) {
         Calendar c = Calendar.getInstance();
         c.setTime(start);
-        c.add(Calendar.MONTH, k);
+        c.add(Calendar.MONTH, Math.max(1, k));
+        c.set(Calendar.HOUR_OF_DAY, 0);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
         return c;
     }
 
-    private static long daysBetween(Calendar from, Calendar to) {
-        return Math.round((to.getTimeInMillis() - from.getTimeInMillis()) / 86400000.0);
+    public static long daysBetween(Calendar from, Calendar to) {
+        long diffMs = to.getTimeInMillis() - from.getTimeInMillis();
+        return Math.round(diffMs / 86400000.0);
     }
 
     /** पूरे हो चुके महीने; तारीख न हो तो -1 */
     public static int monthsCompleted(String start) {
         Date s = parseDate(start);
         if (s == null) return -1;
-        Date today = midnight().getTime();
+        Calendar today = midnight();
         int m = 0;
         while (m < 1200) {
-            Calendar c = Calendar.getInstance();
-            c.setTime(s);
-            c.add(Calendar.MONTH, m + 1);
-            if (c.getTime().after(today)) break;
+            Calendar c = dueDate(s, m + 1);
+            if (c.after(today)) break;
             m++;
         }
         return m;
     }
 
     public static boolean isDue(String start) {
-        return monthsCompleted(start) >= TARGET_MONTHS;
+        return isDue(start, TARGET_MONTHS);
     }
 
-    /** पुराना नाम: सिर्फ़ 4 महीने वाला मैसेज बाक़ी है? */
+    public static boolean isDue(String start, int planMonths) {
+        int pm = clampMonths(planMonths);
+        return monthsCompleted(start) >= pm;
+    }
+
     public static boolean isPending(String start, String reminded) {
         return isDue(start) && (reminded == null || reminded.trim().isEmpty());
     }
 
-    /** भेजे जा चुके स्टेज की सूची ("1,2") में यह स्टेज है? */
+    /** भेजे जा चुके स्टेज की सूची ("1,2,P3") में यह स्टेज है? */
     public static boolean hasStage(String stages, String s) {
         return stages != null && ("," + stages + ",").contains("," + s + ",");
     }
 
-    /**
-     * अभी भेजने लायक मैसेज: "1", "2", "3", "4" (यानी उतने महीने वाला) या null।
-     * k-वाँ महीना पूरा होने से NOTICE_DAYS (5) दिन पहले से उसका मैसेज बनता है। हमेशा सबसे ताज़ा महीना देखा जाता है,
-     * पुराने छूटे महीनों के मैसेज नहीं भेजे जाते। 4 वाला मैसेज "reminded" में दर्ज होता है, बाक़ी "stages" में।
-     */
     public static String stageDue(String start, String reminded, String stages) {
+        return stageDue(start, reminded, stages, TARGET_MONTHS);
+    }
+
+    /**
+     * प्लान समाप्ति (start + planMonths) से NOTICE_DAYS (5) दिन पहले से प्लान रिमाइंडर ड्यू माना जाता है।
+     * यदि प्लान के बीच का कोई महीना भी 5 दिन में पूरा हो रहा हो, तो मासिक याद स्टेज ("M1".."M12") भी देता है।
+     */
+    public static String stageDue(String start, String reminded, String stages, int planMonths) {
         Date s = parseDate(start);
         if (s == null) return null;
         String rem = reminded == null ? "" : reminded.trim();
-        if (rem.equals("NO-WA")) return null;                   // नंबर WhatsApp पर नहीं
+        if (rem.equals("NO-WA")) return null;
+        int pm = clampMonths(planMonths);
         Calendar today = midnight();
-        int top = 0;
-        for (int k = 1; k <= TARGET_MONTHS; k++) {
-            if (daysBetween(today, dueDate(s, k)) <= NOTICE_DAYS) top = k;
+
+        Calendar planEnd = dueDate(s, pm);
+        long daysToPlanEnd = daysBetween(today, planEnd);
+        String planKey = "P" + pm;
+        if (daysToPlanEnd <= NOTICE_DAYS) {
+            if (!rem.isEmpty() || hasStage(stages, planKey)) return null;
+            return planKey;
         }
-        if (top == 0) return null;
-        if (top == TARGET_MONTHS) return rem.isEmpty() ? "4" : null;
-        return hasStage(stages, String.valueOf(top)) ? null : String.valueOf(top);
+
+        int topMonthNotice = 0;
+        for (int k = 1; k < pm; k++) {
+            long left = daysBetween(today, dueDate(s, k));
+            if (left <= NOTICE_DAYS && left >= 0) {
+                topMonthNotice = k;
+            }
+        }
+        if (topMonthNotice > 0) {
+            String mKey = "M" + topMonthNotice;
+            return hasStage(stages, mKey) ? null : mKey;
+        }
+        return null;
     }
 
     public static String statusText(String start, String reminded) {
-        return statusText(start, reminded, null);
+        return statusText(start, reminded, null, TARGET_MONTHS);
     }
 
     public static String statusText(String start, String reminded, String stages) {
-        int m = monthsCompleted(start);
-        if (m < 0) return "";
+        return statusText(start, reminded, stages, TARGET_MONTHS);
+    }
+
+    public static String statusText(String start, String reminded, String stages, int planMonths) {
+        Date s = parseDate(start);
+        if (s == null) return "";
+        int pm = clampMonths(planMonths);
+        int m = Math.max(0, monthsCompleted(start));
+        Calendar today = midnight();
+        Calendar planEnd = dueDate(s, pm);
+        long planDaysLeft = daysBetween(today, planEnd);
         boolean noWa = reminded != null && reminded.trim().equals("NO-WA");
-        if (m >= TARGET_MONTHS) {
-            String done = m + " महीने पूरे";
-            if (noWa) return "⚠ " + done + "  •  नंबर WhatsApp पर नहीं है";
-            if (reminded != null && !reminded.trim().isEmpty()) {
-                return "✔ " + done + "  •  मैसेज भेजा " + reminded.trim();
-            }
-            return "⏰ " + done + " — मैसेज बाक़ी";
+
+        String planInfo = pm + "M प्लान (" + format(planEnd.getTime()) + ")";
+        String dayInfo;
+        if (planDaysLeft > 0) {
+            dayInfo = "समाप्ति में " + planDaysLeft + " दिन बाक़ी";
+        } else if (planDaysLeft == 0) {
+            dayInfo = "आज प्लान पूरा हो रहा है";
+        } else {
+            dayInfo = Math.abs(planDaysLeft) + " दिन पहले पूरा हुआ";
         }
-        String base = m == 0 ? "पहला महीना चल रहा है" : m + " महीना पूरा  •  महीना " + (m + 1) + " चल रहा है";
-        if (noWa) return base + "  •  ⚠ WhatsApp पर नहीं";
-        if (stageDue(start, reminded, stages) != null) return base + "  •  ⏰ मैसेज बाक़ी";
-        if (stages != null && !stages.trim().isEmpty()) return base + "  •  ✔ मैसेज भेजा";
+
+        String base = "महीना " + Math.min(pm, m + 1) + "/" + pm + " • " + planInfo + " • " + dayInfo;
+        if (noWa) return base + " • ⚠ WhatsApp पर नहीं";
+        if (reminded != null && !reminded.trim().isEmpty()) {
+            return base + " • ✔ मैसेज भेजा " + reminded.trim();
+        }
+        if (stageDue(start, reminded, stages, pm) != null) {
+            return base + " • ⏰ 5-दिन अलर्ट बाक़ी";
+        }
+        if (stages != null && !stages.trim().isEmpty()) {
+            return base + " • ✔ याद भेजी गई";
+        }
         return base;
     }
 
-    // ---------- मैसेज-एजेंट: एक ही टेम्पलेट, बाक़ी सब अपने-आप भरता है ----------
     public static String stageShort(String stage) {
+        if (stage == null) return "रिमाइंडर";
+        if (stage.startsWith("P")) {
+            try {
+                int m = clampMonths(Integer.parseInt(stage.substring(1)));
+                return m + " महीने का प्लान (5 दिन पहले)";
+            } catch (Exception ignored) { }
+        }
+        if (stage.startsWith("M")) {
+            try {
+                int m = clampMonths(Integer.parseInt(stage.substring(1)));
+                return ORDINAL[m] + " महीना (मासिक याद)";
+            } catch (Exception ignored) { }
+        }
         switch (stage) {
             case "1": return "पहला महीना";
             case "2": return "दूसरा महीना";
@@ -146,10 +213,10 @@ public class Reminder {
     public static String defaultTemplate() {
         return "नमस्ते {name} जी,\n\n"
                 + "आज {today} है।\n"
-                + "आपके Jio AirFiber कनेक्शन का विवरण: मोबाइल {mobile}, जगह {village}।\n\n"
+                + "आपके Jio AirFiber कनेक्शन का विवरण: मोबाइल {mobile}, जगह {village}, प्लान {plan}।\n\n"
                 + "{status}\n"
                 + "{recharge}\n\n"
-                + "नया कनेक्शन या ऑफ़र लेना हो तो तरसेम जी (मन्नत कम्युनिकेशन, मूनक) के नंबर 9988863580 पर संपर्क करें।\n\n"
+                + "नया कनेक्शन या रिचार्ज करवाना हो तो तरसेम जी (मन्नत कम्युनिकेशन, मूनक) के नंबर 9988863580 पर संपर्क करें।\n\n"
                 + "धन्यवाद।";
     }
 
@@ -157,7 +224,6 @@ public class Reminder {
         return c.getSharedPreferences("msg_templates", Context.MODE_PRIVATE);
     }
 
-    /** सेव किया हुआ टेम्पलेट, नहीं तो डिफ़ॉल्ट */
     public static String template(Context c) {
         String t = tp(c).getString("t_main", null);
         return (t == null || t.trim().isEmpty()) ? defaultTemplate() : t;
@@ -176,36 +242,68 @@ public class Reminder {
                 + MONTHS[c.get(Calendar.MONTH)] + " " + c.get(Calendar.YEAR);
     }
 
-    /** इसी टेम्पलेट में कस्टमर का डेटा, आज की तारीख़/वार और महीने की स्थिति भर देता है */
     public static String fill(String template, String stage, String name, String mobile,
                               String village, String father, String start) {
+        return fill(template, stage, name, mobile, village, father, start, TARGET_MONTHS);
+    }
+
+    public static String fill(String template, String stage, String name, String mobile,
+                              String village, String father, String start, int planMonths) {
+        int pm = clampMonths(planMonths);
         int k = 1;
-        try { k = Math.max(1, Math.min(TARGET_MONTHS, Integer.parseInt(stage))); } catch (Exception ignored) { }
+        if (stage != null) {
+            String digits = stage.replaceAll("[^0-9]", "");
+            if (!digits.isEmpty()) {
+                try { k = clampMonths(Integer.parseInt(digits)); } catch (Exception ignored) { }
+            }
+        }
         String n = (name == null || name.trim().isEmpty()) ? "ग्राहक" : name.trim();
         Calendar today = midnight();
         String status = "";
         String recharge = "";
         Date s = parseDate(start);
         if (s != null) {
-            // हिसाब भेजने वाले दिन (आज) के हिसाब से: कितने महीने-दिन हुए, अगला महीना/रिचार्ज कब, कितने दिन बाक़ी
             int m = Math.max(0, monthsCompleted(start));
-            Calendar base = dueDate(s, m);                       // m महीने पूरे होने की तारीख
-            long d = Math.max(0, daysBetween(base, today));      // उसके बाद के दिन
-            int j = (m >= 1 && d == 0) ? m : m + 1;              // आज ही महीना पूरा हो रहा हो तो वही दिन रिचार्ज का
-            Calendar due = dueDate(s, j);
-            long left = daysBetween(today, due);
+            Calendar base = dueDate(s, m);
+            long d = Math.max(0, daysBetween(base, today));
+            int nextCycleMonth = Math.min(pm, m + 1);
+            Calendar nextDue = dueDate(s, nextCycleMonth);
+            long nextLeft = daysBetween(today, nextDue);
+
+            Calendar planEnd = dueDate(s, pm);
+            long planLeft = daysBetween(today, planEnd);
+
             String elapsed;
             if (m > 0 && d > 0) elapsed = m + " महीने " + d + " दिन";
             else if (m > 0) elapsed = m + " महीने";
             else elapsed = d + " दिन";
-            status = "आपका कनेक्शन " + start.trim() + " को लगा था। आज तक " + elapsed + " हो चुके हैं।";
-            String dueTxt = dateText(due);
-            if (left > 0) {
-                recharge = "आपका अगला महीना " + dueTxt + " को पूरा होगा। इसी तारीख़ को आपको अपना रिचार्ज करवाना है (अब "
-                        + left + " दिन बाक़ी)।";
+
+            status = "आपका कनेक्शन " + start.trim() + " को लगा था (" + pm + " महीने का प्लान)। आज तक " + elapsed + " हो चुके हैं।";
+
+            StringBuilder rec = new StringBuilder();
+            if (nextLeft > 0) {
+                rec.append("वर्तमान महीने/चक्र की समाप्ति ").append(dateText(nextDue))
+                        .append(" को है (").append(nextLeft).append(" दिन बाक़ी)। ");
+            } else if (nextLeft == 0) {
+                rec.append("आज (").append(dateText(nextDue)).append(") वर्तमान महीना पूरा हो रहा है। ");
             } else {
-                recharge = "आज (" + dueTxt + ") आपका महीना पूरा हो रहा है। कृपया आज ही अपना रिचार्ज करवा लें।";
+                rec.append("वर्तमान महीना ").append(Math.abs(nextLeft)).append(" दिन पहले पूरा हो चुका है। ");
             }
+
+            if (planLeft > 0) {
+                rec.append("आपका ").append(pm).append(" महीने का प्लान ").append(dateText(planEnd))
+                        .append(" को समाप्त होगा (प्लान में ").append(planLeft).append(" दिन बाक़ी");
+                if (planLeft <= NOTICE_DAYS) rec.append(" — 5 दिन पहले रिचार्ज अलर्ट");
+                rec.append(")।");
+            } else if (planLeft == 0) {
+                rec.append("आज (").append(dateText(planEnd)).append(") आपका ").append(pm)
+                        .append(" महीने का प्लान पूरा हो रहा है। कृपया आज रिचार्ज करवा लें।");
+            } else {
+                rec.append("आपका ").append(pm).append(" महीने का प्लान ").append(dateText(planEnd))
+                        .append(" को पूरा हो चुका है (").append(Math.abs(planLeft))
+                        .append(" दिन निकल चुके हैं)। कृपया तुरंत रिचार्ज करवा लें।");
+            }
+            recharge = rec.toString();
         }
         String out = template
                 .replace("{name}", n)
@@ -213,6 +311,7 @@ public class Reminder {
                 .replace("{village}", village == null || village.trim().isEmpty() ? "-" : village.trim())
                 .replace("{father}", father == null || father.trim().isEmpty() ? "-" : father.trim())
                 .replace("{start}", start == null || start.trim().isEmpty() ? "-" : start.trim())
+                .replace("{plan}", pm + (pm == 1 ? " महीना" : " महीने"))
                 .replace("{today}", dateText(today))
                 .replace("{month}", ORDINAL[k] + " महीना")
                 .replace("{status}", status)
@@ -220,10 +319,14 @@ public class Reminder {
         return out.replaceAll("\n{3,}", "\n\n").trim();
     }
 
-    /** भेजने के लिए तैयार मैसेज */
     public static String message(Context c, String stage, String name, String mobile,
                                  String village, String father, String start) {
-        return fill(template(c), stage, name, mobile, village, father, start);
+        return message(c, stage, name, mobile, village, father, start, TARGET_MONTHS);
+    }
+
+    public static String message(Context c, String stage, String name, String mobile,
+                                 String village, String father, String start, int planMonths) {
+        return fill(template(c), stage, name, mobile, village, father, start, planMonths);
     }
 
     /** WhatsApp के लिए नंबर: 10 अंक हो तो आगे 91 जोड़ता है, वरना null */
