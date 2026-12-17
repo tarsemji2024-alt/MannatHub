@@ -103,10 +103,14 @@ public class RedDataActivity extends Activity {
             if (l.startsWith("not") || l.equals("no") || l.contains("switch")) return 0xFFFF4D4D; // red
             return 0;
         }
-        // customers who need a WhatsApp reminder: Call Not Picked (yellow) only; Not Returning excluded
+        // "Send all": सब कस्टमर को मैसेज जाए, सिवाय उनके जो Done / Not Returning हैं
         boolean needsWhatsApp() {
-            int c = statusColor();
-            return c == 0xFFFFD600;
+            String l = status == null ? "" : status.toLowerCase(Locale.ROOT).trim();
+            if (isDone()) return false;
+            if (l.startsWith("not") || l.equals("no") || l.contains("switch") || l.contains("not return")) {
+                return false;
+            }
+            return true;
         }
 
         String all() {
@@ -1880,6 +1884,9 @@ public class RedDataActivity extends Activity {
         try {
             OfferPhoto.screen = "red";
             String text = fillTemplate(template(), c);
+            if (!OfferPhoto.has(this)) {
+                Toast.makeText(this, "फ़ोटो सेलेक्ट नहीं है — कृपया पहले मैसेज मेन्यू में जाकर फ़ोटो सेलेक्ट कर लें", Toast.LENGTH_LONG).show();
+            }
             if (OfferPhoto.has(this)) {          // एक ही WhatsApp मैसेज: ऊपर फ़ोटो, नीचे मैसेज
                 if (auto) WhatsAppSendService.begin(num);
                 WhatsAppSendService.useCaption();
@@ -2614,6 +2621,9 @@ public class RedDataActivity extends Activity {
             wa.setVisibility(hasWa ? View.VISIBLE : View.GONE);
             wa.setOnClickListener(x -> {
                 final boolean auto = WhatsAppSendService.isEnabled();
+                waActive = false;
+                waAuto = false;
+                waOpened = false;
                 if (auto) {
                     WhatsAppSendService.begin(waNumber(c.mobile));
                     singleSend = c;
@@ -2621,7 +2631,7 @@ public class RedDataActivity extends Activity {
                     Toast.makeText(RedDataActivity.this, "ऑटो-सेंड सर्विस रुकी हुई है: Accessibility में बंद करके फिर चालू करें", Toast.LENGTH_LONG).show();
                 }
                 if (openWhatsApp(c, auto)) {
-                    if (!auto) markSent(c);      // ऑटो में Send दबने के बाद ही निशान लगेगा
+                    if (!auto) markSent(c);
                 } else if (auto) {
                     WhatsAppSendService.cancel();
                     singleSend = null;
