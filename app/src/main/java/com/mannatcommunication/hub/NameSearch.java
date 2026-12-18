@@ -46,6 +46,10 @@ final class NameSearch {
     private static final Handler H = new Handler(Looper.getMainLooper());
     private static volatile boolean running;
     static volatile String lastDump = "";
+    /** इस बार जिनके नाम मिले: {नंबर, नाम} — "नाम मिले" की सूची के लिए */
+    static final List<String[]> foundList = new ArrayList<>();
+    private static boolean submitted;
+    private static long submitAt;
 
     private static Context app;
     private static Class<?> returnTo;
@@ -77,6 +81,7 @@ final class NameSearch {
             originals.add(n);
         }
         if (queue.isEmpty()) return false;
+        foundList.clear();
         idx = 0;
         found = 0;
         failStreak = 0;
@@ -106,6 +111,7 @@ final class NameSearch {
         typedAt = 0;
         candText = "";
         candSince = 0;
+        submitted = false;
     }
 
     private static void launchTruecaller() {
@@ -158,6 +164,7 @@ final class NameSearch {
         }
 
         AccessibilityNodeInfo et = findEditable(root);
+        if (et == null && TcHistory.closeAd(root)) return;      // विज्ञापन का कांटी/Close दबाओ
 
         if (state == FIND) {
             if (et != null) { state = TYPE; }
@@ -178,6 +185,8 @@ final class NameSearch {
             if (et == null) { state = FIND; return; }
             setText(et, queue.get(idx));
             typedAt = now;
+            submitAt = now + 900;
+            submitted = false;
             candText = "";
             candSince = 0;
             state = WAIT;
@@ -187,6 +196,11 @@ final class NameSearch {
         if (state == WAIT) {
             if (et == null) { state = FIND; return; }
             long waited = now - typedAt;
+            if (!submitted && now >= submitAt) {                 // सिर्फ़ नंबर लिखने से इंटरनेट सर्च नहीं होती: सर्च दबाओ
+                submitted = true;
+                submitSearch(root, et, queue.get(idx));
+                return;
+            }
             if (waited < MIN_WAIT_MS) return;
             String cand = extractName(root, et, queue.get(idx));      // null = अभी कुछ नहीं, "" = नतीजा नहीं
             if (cand != null && cand.isEmpty() && waited >= MIN_WAIT_MS + 600) {
@@ -219,6 +233,7 @@ final class NameSearch {
             found++;
             prevName = name;
             try {
+                foundList.add(new String[]{originals.get(idx), name});
                 PhoneBookStore.Contact c = new PhoneBookStore.Contact();
                 c.name = name;
                 c.mobile = originals.get(idx);
@@ -261,6 +276,31 @@ final class NameSearch {
     }
 
     // ------------------------------------------------------------------ स्क्रीन पढ़ने के टुकड़े
+
+    /** "नंबर के लिए सर्च" वाला बटन दबाओ, न मिले तो कीबोर्ड का Search/Enter */
+    private static void submitSearch(AccessibilityNodeInfo root, AccessibilityNodeInfo et, String number) {
+        AccessibilityNodeInfo hit = findSearchOnline(root, number);
+        if (hit != null && click(hit)) return;
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            et.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId());
+        }
+    }
+
+    private static AccessibilityNodeInfo findSearchOnline(AccessibilityNodeInfo n, String number) {
+        if (n == null) return null;
+        if (n.isVisibleToUser() && !n.isEditable()) {
+            String tx = n.getText() == null ? "" : n.getText().toString().toLowerCase(Locale.ROOT);
+            String cd = n.getContentDescription() == null ? "" : n.getContentDescription().toString().toLowerCase(Locale.ROOT);
+            String all = tx + " " + cd;
+            String last = number.length() > 6 ? number.substring(number.length() - 6) : number;
+            if ((all.contains("search") || all.contains("खोज")) && all.replace(" ", "").contains(last)) return n;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo r = findSearchOnline(n.getChild(i), number);
+            if (r != null) return r;
+        }
+        return null;
+    }
 
     private static AccessibilityNodeInfo findEditable(AccessibilityNodeInfo n) {
         if (n == null) return null;

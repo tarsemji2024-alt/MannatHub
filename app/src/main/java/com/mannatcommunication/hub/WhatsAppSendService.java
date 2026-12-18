@@ -111,8 +111,12 @@ public class WhatsAppSendService extends AccessibilityService {
         final String pkg = s.openChatScreen(num);
         if (pkg == null) { disarm(); return false; }
         // पहले 1.5 सेकंड रुको, ताकि पिछली खुली चैट को नई चैट न समझ लें
-        s.handler.post(() -> s.handler.postDelayed(
-                () -> s.waitForChat(num, pkg, System.currentTimeMillis() + CHAT_WAIT_MS), 1500));
+        // startWatch() पुराने सारे काम मिटा देता है, इसलिए पहले वही चलाओ, उसके बाद चैट का इंतज़ार लगाओ
+        s.handler.post(() -> {
+            s.startWatch();
+            s.handler.postDelayed(
+                    () -> s.waitForChat(num, pkg, System.currentTimeMillis() + CHAT_WAIT_MS), 1500);
+        });
         return true;
     }
 
@@ -134,7 +138,8 @@ public class WhatsAppSendService extends AccessibilityService {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root != null && root.getPackageName() != null && pkg.contentEquals(root.getPackageName())) {
             List<AccessibilityNodeInfo> entry = root.findAccessibilityNodeInfosByViewId(pkg + ":id/entry");
-            if (entry != null && !entry.isEmpty()) {
+            boolean late = System.currentTimeMillis() > until - CHAT_WAIT_MS + 3500;
+            if ((entry != null && !entry.isEmpty()) || (late && findEditable(root, 0) != null)) {
                 sharePhotoToChat(num, pkg);
                 return;
             }
