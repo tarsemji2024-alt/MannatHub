@@ -237,7 +237,8 @@ final class UnifiedSearch {
                         if (k.get(java.util.Calendar.YEAR) == now.get(java.util.Calendar.YEAR)
                                 && k.get(java.util.Calendar.MONTH) == now.get(java.util.Calendar.MONTH)) month++;
                     }
-                    if (Reminder.stageDue(start, col(c, "reminded"), col(c, "stages")) != null) due++;
+                    if (Reminder.stageDue(start, col(c, "reminded"), col(c, "stages"),
+                            db.getPlanMonths(c.getLong(0))) != null) due++;
                 }
             } finally { c.close(); }
         } catch (Exception ignored) {

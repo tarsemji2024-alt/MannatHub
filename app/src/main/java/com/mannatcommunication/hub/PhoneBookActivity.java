@@ -1149,6 +1149,11 @@ public class PhoneBookActivity extends Activity {
                 if (c.waSent.equals("Not on WhatsApp")) d.append("WhatsApp: नंबर WhatsApp पर नहीं");
                 else d.append("WhatsApp: भेजा ").append(c.waSent);
             }
+            String note = SendNotes.get(PhoneBookActivity.this, c.mobile);
+            if (!note.isEmpty() && !"Not on WhatsApp".equals(c.waSent)) {
+                if (d.length() > 0) d.append("\n");
+                d.append("⚠ ").append(note);
+            }
             h.info.setText(d.toString());
 
             h.call.setOnClickListener(v -> callNumber(c.mobile));
@@ -1217,6 +1222,7 @@ public class PhoneBookActivity extends Activity {
     }
 
     private void sendWhatsApp(PhoneBookStore.Contact c) {
+        if (WhatsAppSendService.needPhoto(this)) return;
         String d = tenDigits(c.mobile);
         if (d.length() < 10) {
             store.setSent(c, "No mobile number");
@@ -1229,13 +1235,10 @@ public class PhoneBookActivity extends Activity {
         waActive = false;
         waAuto = false;
         waOpened = false;
-        if (auto && (OfferPhoto.file(this) == null || !OfferPhoto.file(this).exists())) {
-            WhatsAppSendService.begin("91" + d);
-        }
         if (auto) {
             singleSend = c;
-        } else if (WhatsAppSendService.isEnabled(this)) {
-            toast("ऑटो-सेंड सर्विस रुकी हुई है: Accessibility में बंद करके फिर चालू करें");
+        } else {
+            WhatsAppSendService.warnIfOff(this);
         }
         if (!openChat(c, auto) && auto) {
             WhatsAppSendService.cancel();
@@ -1257,44 +1260,10 @@ public class PhoneBookActivity extends Activity {
         }
         String num = "91" + d;
         String text = fillMsg(c);
-        File f = OfferPhoto.file(this);
-        if (f == null || !f.exists()) {
-            toast("फ़ोटो नहीं लगी है — कृपया Message पर डबल क्लिक करके फ़ोटो लगा लें");
-        }
-        if (f != null && f.exists()) {
-            if (auto) {
-                WhatsAppSendService.armPhotoThenText(0L, "PB", num, text);
-            } else {
-                WhatsAppSendService.useCaption();
-            }
-            return sharePhoto(num, f, "");
-        }
-        if (text.isEmpty()) {
-            toast("पहले मैसेज लिखिए (Message पर डबल क्लिक करें)");
-            return false;
-        }
-        try {
-            String url = "https://wa.me/" + num + "?text=" + URLEncoder.encode(text, "UTF-8").replace("+", "%20");
-            for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
-                try {
-                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                    i.setPackage(pkg);
-                    startActivity(i);
-                    return true;
-                } catch (Exception ignored) { }
-            }
-            toast("WhatsApp नहीं मिला");
-            return false;
-        } catch (Exception e) {
-            toast("WhatsApp नहीं खुला");
-            return false;
-        }
-    }
-
-    private boolean sharePhoto(String num, File f, String caption) {
-        if (WhatsAppSendService.launchPhoto(this, num, caption)) return true;
-        toast("WhatsApp या फ़ोटो नहीं मिली");
-        return false;
+        boolean ok = auto ? WhatsAppSendService.send(-1, "PB", num, text)
+                : WhatsAppSendService.launchPhoto(this, num, text);
+        if (!ok) toast("WhatsApp नहीं खुला");
+        return ok;
     }
 
     // ---------------------------------------------------------------- "+ Add" एक क्लिक: मैसेज और फ़ोटो जोड़ना
@@ -1382,6 +1351,7 @@ public class PhoneBookActivity extends Activity {
 
     private void startQueue() {
         if (waActive) { toast("भेजना पहले से चल रहा है"); return; }
+        if (WhatsAppSendService.needPhoto(this)) return;
         final ArrayList<PhoneBookStore.Contact> q = eligible();
         final ArrayList<PhoneBookStore.Contact> sent = sentOnes();
         if (q.isEmpty()) {
@@ -1394,7 +1364,7 @@ public class PhoneBookActivity extends Activity {
                     .setMessage(sent.size() + " कस्टमर को पहले ही मैसेज जा चुका है (या नंबर WhatsApp पर नहीं है).\n\n"
                             + "नया राउंड शुरू करें? इससे निशान हट जाएँगे और मैसेज सबको दोबारा जा सकेगा (जैसे 2-4 दिन बाद).")
                     .setPositiveButton("नया राउंड", (d, w) -> {
-                        for (PhoneBookStore.Contact c : sent) store.setSent(c, "");
+                        for (PhoneBookStore.Contact c : sent) if (!"Not on WhatsApp".equals(c.waSent)) store.setSent(c, "");
                         reload();
                         startQueue();
                     })
@@ -1493,9 +1463,6 @@ public class PhoneBookActivity extends Activity {
         PhoneBookStore.Contact c = waQueue.get(waIndex);
         waIndex++;
         waOpened = true;
-        if (waAuto && (OfferPhoto.file(this) == null || !OfferPhoto.file(this).exists())) {
-            WhatsAppSendService.begin("91" + tenDigits(c.mobile));
-        }
         if (!openChat(c, waAuto)) {
             if (waAuto) WhatsAppSendService.cancel();
             finishQueue();

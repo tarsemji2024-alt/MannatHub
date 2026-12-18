@@ -1848,30 +1848,6 @@ public class RedDataActivity extends Activity {
         rdOfferThumb.setVisibility(View.GONE);
     }
 
-    private boolean sendDirectPhotoCaption(String num, String text) {
-        OfferPhoto.screen = "red";
-        File f = OfferPhoto.file(this);
-        if (f == null || !f.exists()) return false;
-        try {
-            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", f);
-            for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
-                try {
-                    Intent i = new Intent(Intent.ACTION_SEND);
-                    i.setType(OfferPhoto.mime(f));
-                    i.putExtra(Intent.EXTRA_STREAM, uri);
-                    if (text != null && !text.trim().isEmpty()) i.putExtra(Intent.EXTRA_TEXT, text.trim());
-                    i.putExtra("jid", num + "@s.whatsapp.net");
-                    i.setPackage(pkg);
-                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    startActivity(i);
-                    return true;
-                } catch (Exception ignored) { }
-            }
-        } catch (Exception ignored) { }
-        return false;
-    }
-
     boolean openWhatsApp(Customer c, boolean auto) {
         String num = waNumber(c.mobile);
         if (num == null) {
@@ -1881,35 +1857,11 @@ public class RedDataActivity extends Activity {
             Toast.makeText(this, "Invalid mobile number", Toast.LENGTH_SHORT).show();
             return false;
         }
-        try {
-            OfferPhoto.screen = "red";
-            String text = fillTemplate(template(), c);
-            if (!OfferPhoto.has(this)) {
-                Toast.makeText(this, "फ़ोटो सेलेक्ट नहीं है — कृपया पहले मैसेज मेन्यू में जाकर फ़ोटो सेलेक्ट कर लें", Toast.LENGTH_LONG).show();
-            }
-            if (OfferPhoto.has(this)) {          // एक ही WhatsApp मैसेज: ऊपर फ़ोटो, नीचे मैसेज
-                if (auto) WhatsAppSendService.begin(num);
-                WhatsAppSendService.useCaption();
-                // Jio स्क्रीन जैसा तरीका: फ़ोटो + कैप्शन सीधे इसी नंबर की चैट में भेजो
-                if (WhatsAppSendService.launchPhoto(this, num, text)) return true;
-                if (sendDirectPhotoCaption(num, text)) return true;
-            }
-            if (auto) WhatsAppSendService.begin(num);
-            Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(text));
-            for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
-                try {
-                    Intent i = new Intent(Intent.ACTION_VIEW, u);
-                    i.setPackage(pkg);
-                    startActivity(i);
-                    return true;
-                } catch (Exception ignored) { }
-            }
-            Toast.makeText(this, "WhatsApp नहीं मिला", Toast.LENGTH_LONG).show();
-            return false;
-        } catch (Exception e) {
-            Toast.makeText(this, "Could not open WhatsApp", Toast.LENGTH_LONG).show();
-            return false;
-        }
+        String text = fillTemplate(template(), c);
+        boolean ok = auto ? WhatsAppSendService.send(-1, "4", num, text)
+                : WhatsAppSendService.launchPhoto(this, num, text);
+        if (!ok) Toast.makeText(this, "WhatsApp नहीं खुला", Toast.LENGTH_LONG).show();
+        return ok;
     }
 
     // customers in the current list who need a reminder and have a valid number
@@ -1963,6 +1915,7 @@ public class RedDataActivity extends Activity {
     }
 
     void startQueue() {
+        if (WhatsAppSendService.needPhoto(this)) return;
         final ArrayList<Customer> q = eligible();
         final ArrayList<Customer> sent = sentOnes();
         if (q.isEmpty()) {
@@ -1975,7 +1928,7 @@ public class RedDataActivity extends Activity {
                     .setMessage(sent.size() + " customers in this list were already handled (message sent, or number not on WhatsApp).\n\n"
                             + "Start a new round? This clears those marks so the message can go to all of them again (for example 2-4 days later).")
                     .setPositiveButton("New round", (d, w) -> {
-                        for (Customer c : sent) c.waSent = "";
+                        for (Customer c : sent) if (!"Not on WhatsApp".equals(c.waSent)) c.waSent = "";
                         saveData();
                         applyFilter();
                         startQueue();
@@ -2154,7 +2107,7 @@ public class RedDataActivity extends Activity {
     void autoNext() {
         Customer c = waQueue.get(waIndex - 1);
         int r = WhatsAppSendService.result;
-        if (r == 1) {                                    // भेजें दब गया: याद रखो कि इसे भेज दिया
+        if (r == 1 || r == 4) {                          // भेजें दब गया: याद रखो कि इसे भेज दिया
             markSent(c);
         } else if (r == 3) {                             // नंबर WhatsApp पर नहीं है: Cancel दब चुका, इसे याद रखो और आगे बढ़ो
             c.waSent = "Not on WhatsApp";
@@ -2604,8 +2557,14 @@ public class RedDataActivity extends Activity {
             // ---- All Devices में जो डिवाइस मिले उनका काउंटिंग नंबर ----
             final String have = haveText(c);
             TextView tn = v.findViewById(R.id.tvNear);
-            tn.setText(have.isEmpty() ? "" : "✔ " + have);
-            tn.setVisibility(have.isEmpty() ? View.GONE : View.VISIBLE);
+            String note = SendNotes.get(RedDataActivity.this, c.mobile);
+            if (note.isEmpty() && "Not on WhatsApp".equals(c.waSent)) note = SendNotes.NOT_ON_WA;
+            String below = have.isEmpty() ? "" : "✔ " + have;
+            if (!note.isEmpty()) below += (below.isEmpty() ? "" : "\n") + "⚠ " + note;
+            tn.setSingleLine(false);
+            tn.setMaxLines(4);
+            tn.setText(below);
+            tn.setVisibility(below.isEmpty() ? View.GONE : View.VISIBLE);
 
             // ---- Call और WhatsApp: बटन पर उनकी गिनती भी ----
             View callBtn = v.findViewById(R.id.btnCall);
@@ -2620,6 +2579,7 @@ public class RedDataActivity extends Activity {
             boolean hasWa = waNumber(c.mobile) != null;
             wa.setVisibility(hasWa ? View.VISIBLE : View.GONE);
             wa.setOnClickListener(x -> {
+                if (WhatsAppSendService.needPhoto(RedDataActivity.this)) return;
                 final boolean auto = WhatsAppSendService.isEnabled();
                 waActive = false;
                 waAuto = false;
@@ -2627,8 +2587,8 @@ public class RedDataActivity extends Activity {
                 if (auto) {
                     WhatsAppSendService.begin(waNumber(c.mobile));
                     singleSend = c;
-                } else if (WhatsAppSendService.isEnabled(RedDataActivity.this)) {
-                    Toast.makeText(RedDataActivity.this, "ऑटो-सेंड सर्विस रुकी हुई है: Accessibility में बंद करके फिर चालू करें", Toast.LENGTH_LONG).show();
+                } else {
+                    WhatsAppSendService.warnIfOff(RedDataActivity.this);
                 }
                 if (openWhatsApp(c, auto)) {
                     if (!auto) markSent(c);

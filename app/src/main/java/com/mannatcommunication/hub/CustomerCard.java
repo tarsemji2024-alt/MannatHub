@@ -104,15 +104,14 @@ final class CustomerCard {
         }
         TextView mobile = text(hasMobile ? mobileText : "Mobile not added", hasMobile ? 20 : 14,
                 MOBILE_COLOR, true);
-        if (hasMobile) mobile.setOnClickListener(v -> actions.call());
         info.addView(mobile);
         info.addView(text(c.location.trim().isEmpty() ? "Location not added" : c.location.trim(),
                 14, Color.WHITE, true));
         info.addView(text("कॉल " + callCount + " • मैसेज " + waCount, 11, Color.WHITE, true));
 
-        String month = Reminder.statusText(c.startDate, c.reminded, c.stages);
+        String month = Reminder.statusText(c.startDate, c.reminded, c.stages, c.planMonths);
         if (!month.isEmpty()) {
-            boolean due = Reminder.stageDue(c.startDate, c.reminded, c.stages) != null;
+            boolean due = Reminder.stageDue(c.startDate, c.reminded, c.stages, c.planMonths) != null;
             TextView pill = text(month, 11, due ? 0xFFFDE68A : 0xFFA7F3D0, true);
             pill.setGravity(Gravity.CENTER);
             pill.setPadding(dp(8), dp(3), dp(8), dp(3));
@@ -121,6 +120,9 @@ final class CustomerCard {
             pillLp.topMargin = dp(5);
             info.addView(pill, pillLp);
         }
+
+        String note = SendNotes.get(ctx, c.mobile);
+        if (!note.isEmpty()) info.addView(text("⚠ " + note, 12, 0xFFFDE68A, true));
 
         // ---------- दाईं तरफ़: ऊपर कॉल, नीचे WhatsApp ----------
         if (hasMobile) {
@@ -146,8 +148,6 @@ final class CustomerCard {
             bLp.leftMargin = dp(6);
             lower.addView(buttons, bLp);
 
-            card.setOnClickListener(v -> actions.call());
-            card.setContentDescription("Call " + name);
         }
         return card;
     }

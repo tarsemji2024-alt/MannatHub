@@ -35,7 +35,8 @@ public class ReminderWorker extends Worker {
             // cursor order: id, name, mobile, location, address, odu, idu, stb, father, start_date, reminded, photo, stages
             while (c.moveToNext()) {
                 String start = c.getString(9);
-                String stage = Reminder.stageDue(start, c.getString(10), c.getString(12));
+                String stage = Reminder.stageDue(start, c.getString(10), c.getString(12),
+                        db.getPlanMonths(c.getLong(0)));
                 if (stage != null) {
                     count++;
                     if (lines.size() < 8) {

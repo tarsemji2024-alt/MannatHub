@@ -12,7 +12,7 @@ import java.util.Locale;
 
 public class DBHelper extends SQLiteOpenHelper {
     private static final String DATABASE_NAME = "customers.db";
-    private static final int DATABASE_VERSION = 8;
+    private static final int DATABASE_VERSION = 9;
 
     private final Context appContext;
 
@@ -40,7 +40,7 @@ public class DBHelper extends SQLiteOpenHelper {
                 "lat TEXT, " +
                 "lng TEXT, " +
                 "uid TEXT, " +
-                "plan_months INTEGER DEFAULT 1)");
+                "plan_months INTEGER DEFAULT 4)");
     }
 
     @Override
@@ -66,7 +66,11 @@ public class DBHelper extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE customers ADD COLUMN uid TEXT");       // सब फ़ोन में एक ही ग्राहक की पहचान (Sync)
         }
         if (oldVersion < 8) {
-            db.execSQL("ALTER TABLE customers ADD COLUMN plan_months INTEGER DEFAULT 1"); // रिचार्ज प्लान अवधि (1-12 महीने)
+            db.execSQL("ALTER TABLE customers ADD COLUMN plan_months INTEGER DEFAULT 4"); // रिचार्ज प्लान अवधि (1-12 महीने)
+        }
+        if (oldVersion < 9) {
+            // अब तक सबका प्लान 4 महीने माना जाता था; बटन से कोई महीना चुना ही नहीं गया था
+            db.execSQL("UPDATE customers SET plan_months = 4");
         }
     }
 
@@ -264,6 +268,7 @@ public class DBHelper extends SQLiteOpenHelper {
     /** रिचार्ज प्लान की अवधि (1 से 12 महीने) सेव करता है */
     public void setPlanMonths(long id, int months) {
         int safe = Math.max(1, Math.min(12, months));
+        if (safe != getPlanMonths(id)) clearSentMarks(id);
         ContentValues v = new ContentValues();
         v.put("plan_months", safe);
         getWritableDatabase().update("customers", v, "_id=?", new String[]{String.valueOf(id)});
@@ -277,14 +282,31 @@ public class DBHelper extends SQLiteOpenHelper {
                 if (v >= 1 && v <= 12) return v;
             }
         }
-        return 1;
+        return Reminder.TARGET_MONTHS;
     }
 
     /** कनेक्शन लगने की तारीख (DD-MM-YYYY) सेव करता है; खाली = तारीख नहीं */
     public void setStartDate(long id, String date) {
+        String next = date == null ? "" : date;
+        try (Cursor c = getReadableDatabase().query("customers", new String[]{"start_date"},
+                "_id=?", new String[]{String.valueOf(id)}, null, null, null)) {
+            if (c.moveToFirst() && c.getString(0) != null && !c.getString(0).isEmpty()
+                    && !c.getString(0).equals(next)) clearSentMarks(id);
+        }
         ContentValues v = new ContentValues();
         v.put("start_date", date == null ? "" : date);
         getWritableDatabase().update("customers", v, "_id=?", new String[]{String.valueOf(id)});
+    }
+
+    /** नया रिचार्ज: रिमाइंडर दोबारा चालू हों ("WhatsApp पर नहीं" वाला निशान रहने दो) */
+    private void clearSentMarks(long id) {
+        ContentValues v = new ContentValues();
+        v.put("stages", "");
+        getWritableDatabase().update("customers", v, "_id=?", new String[]{String.valueOf(id)});
+        v = new ContentValues();
+        v.put("reminded", "");
+        getWritableDatabase().update("customers", v, "_id=? AND IFNULL(reminded,'')<>'NO-WA'",
+                new String[]{String.valueOf(id)});
     }
 
     /** WhatsApp मैसेज भेजने के बाद आज की तारीख दर्ज करता है */

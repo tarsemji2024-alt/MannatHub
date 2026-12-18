@@ -52,7 +52,8 @@ public class AutoSendReceiver extends BroadcastReceiver {
         DBHelper db = new DBHelper(ctx);
         try (Cursor c = db.getAllCustomers()) {
             while (c.moveToNext()) {
-                if (Reminder.stageDue(c.getString(9), c.getString(10), c.getString(12)) != null
+                if (Reminder.stageDue(c.getString(9), c.getString(10), c.getString(12),
+                        db.getPlanMonths(c.getLong(0))) != null
                         && Reminder.waNumber(c.getString(2)) != null) count++;
             }
         } catch (Exception ignored) {

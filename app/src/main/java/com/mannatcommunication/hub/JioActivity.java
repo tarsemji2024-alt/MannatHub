@@ -101,7 +101,7 @@ public class JioActivity extends Activity {
     private EditText etStbSerial;
     private EditText etStartDate;
     private Button btnPlanMonths;
-    private int formPlanMonths = 1;
+    private int formPlanMonths = Reminder.TARGET_MONTHS;
     private Runnable refreshList;
     private long editingCustomerId = -1;
     private TextView customerCountView;
@@ -288,21 +288,33 @@ public class JioActivity extends Activity {
         btnPlanMonths.setTypeface(null, android.graphics.Typeface.BOLD);
         btnPlanMonths.setAllCaps(false);
         btnPlanMonths.setBackground(rounded(0xFF4F46E5, 0xFF818CF8, 12));
-        btnPlanMonths.setPadding(dp(12), dp(8), dp(12), dp(8));
+        btnPlanMonths.setPadding(dp(10), 0, dp(10), 0);
+        btnPlanMonths.setMinWidth(0);
+        btnPlanMonths.setMinimumWidth(0);
         btnPlanMonths.setOnClickListener(v -> showPlanMonthsDialog());
-        if (etStartDate != null && etStartDate.getParent() instanceof android.view.ViewGroup) {
-            android.view.ViewGroup parent = (android.view.ViewGroup) etStartDate.getParent();
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.topMargin = dp(8);
-            int idx = parent.indexOfChild(etStartDate);
-            parent.addView(btnPlanMonths, idx >= 0 ? idx + 1 : -1, lp);
+        // फ़ोटो के दाईं तरफ़ छोटा बटन
+        View photoBox = findViewById(R.id.photoBox);
+        if (photoBox != null && photoBox.getParent() instanceof LinearLayout) {
+            LinearLayout parent = (LinearLayout) photoBox.getParent();
+            int idx = parent.indexOfChild(photoBox);
+            parent.removeView(photoBox);
+            android.widget.FrameLayout row = new android.widget.FrameLayout(this);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+            rlp.topMargin = dp(12);
+            parent.addView(row, idx, rlp);
+            row.addView(photoBox, new android.widget.FrameLayout.LayoutParams(dp(120), dp(160),
+                    android.view.Gravity.CENTER_HORIZONTAL));
+            android.widget.FrameLayout.LayoutParams blp = new android.widget.FrameLayout.LayoutParams(
+                    -2, dp(46), android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL);
+            blp.rightMargin = dp(16);
+            row.addView(btnPlanMonths, blp);
         }
     }
 
     private void updatePlanMonthsLabel() {
         if (btnPlanMonths != null) {
             int m = Reminder.clampMonths(formPlanMonths);
-            btnPlanMonths.setText("📅 प्लान अवधि: " + m + (m == 1 ? " महीना" : " महीने") + " (1-12 चुनें)");
+            btnPlanMonths.setText("प्लान\n" + m + (m == 1 ? " महीना" : " महीने") + " ▾");
         }
     }
 
@@ -310,7 +322,7 @@ public class JioActivity extends Activity {
         final String[] labels = new String[12];
         for (int i = 0; i < 12; i++) {
             int m = i + 1;
-            labels[i] = m + (m == 1 ? " महीना (30 दिन)" : " महीने") + " — 5 दिन पहले रिमाइंडर";
+            labels[i] = m + (m == 1 ? " महीना" : " महीने");
         }
         new AlertDialog.Builder(this)
                 .setTitle("रिचार्ज कितने महीने का है? (1 से 12)")
@@ -368,7 +380,7 @@ public class JioActivity extends Activity {
     private void removeLocation() {
         formLat = "";
         formLng = "";
-        formPlanMonths = 1;
+        formPlanMonths = Reminder.TARGET_MONTHS;
         updatePlanMonthsLabel();
         updateMapIcon();
         if (editingCustomerId != -1) dbHelper.setLatLng(editingCustomerId, "", "");
@@ -998,17 +1010,12 @@ public class JioActivity extends Activity {
             askAndSendWhatsApp(c, stage);
             return;
         }
-        final String last = lastSentStage(c);
-        if (last == null) {
-            incrementWaCount(c.id);
-            openWhatsAppPlain(Reminder.waNumber(c.mobile));
-            if (refreshList != null) refreshList.run();
-            return;
-        }
+        // कोई रिमाइंडर बाक़ी न हो तब भी हाथ से भेज सकते हैं; "X" स्टेज अगले रिमाइंडर को नहीं रोकता
+        final String now = "X" + Reminder.clampMonths(Reminder.monthsCompleted(c.startDate) + 1);
         new AlertDialog.Builder(this)
-                .setTitle("मैसेज पहले भेजा जा चुका है")
-                .setMessage(c.name + " को " + Reminder.stageShort(last) + " वाला मैसेज पहले भेजा गया है।\n\nवही मैसेज फिर से भेजना है?")
-                .setPositiveButton("फिर से भेजें", (d, w) -> askAndSendWhatsApp(c, last))
+                .setTitle("अभी मैसेज भेजें?")
+                .setMessage(c.name + " को आज के हिसाब से प्लान का मैसेज जाएगा।")
+                .setPositiveButton("भेजें", (d, w) -> askAndSendWhatsApp(c, now))
                 .setNeutralButton("खाली चैट खोलें", (d, w) -> {
                     incrementWaCount(c.id);
                     openWhatsAppPlain(Reminder.waNumber(c.mobile));
@@ -1016,16 +1023,6 @@ public class JioActivity extends Activity {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
-    }
-
-    private String lastSentStage(CustomerItem c) {
-        String rem = c.reminded == null ? "" : c.reminded.trim();
-        if (rem.equals("NO-WA")) return null;
-        if (!rem.isEmpty()) return "4";
-        for (int k = 3; k >= 1; k--) {
-            if (Reminder.hasStage(c.stages, String.valueOf(k))) return String.valueOf(k);
-        }
-        return null;
     }
 
     private void openWhatsAppPlain(String num) {
@@ -1042,6 +1039,7 @@ public class JioActivity extends Activity {
     }
 
     private void askAndSendWhatsApp(CustomerItem c, String stage) {
+        if (WhatsAppSendService.needPhoto(this)) return;
         String num = Reminder.waNumber(c.mobile);
         if (num == null) {
             Toast.makeText(this, "सही मोबाइल नंबर नहीं है", Toast.LENGTH_SHORT).show();
@@ -1070,33 +1068,15 @@ public class JioActivity extends Activity {
 
     private void openWhatsApp(CustomerItem c, String num, boolean auto, String stage) {
         String msg = Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate, c.planMonths);
-        Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(msg));
-        if (OfferPhoto.has(this)) {              // पहले फ़ोटो, उसके बाद मैसेज अलग से
-            if (auto) {
-                WhatsAppSendService.armPhotoThenText(c.id, stage, num, msg);
-            }
-            if (WhatsAppSendService.launchPhoto(this, num, "")) {
-                incrementWaCount(c.id);
-                if (!auto) markStageDone(c.id, stage);
-                if (refreshList != null) refreshList.run();
-                return;
-            }
-            if (auto) WhatsAppSendService.disarm();
+        boolean ok = auto ? WhatsAppSendService.send(c.id, stage, num, msg)
+                : WhatsAppSendService.launchPhoto(this, num, msg);
+        if (!ok) {
+            Toast.makeText(this, "WhatsApp नहीं खुला", Toast.LENGTH_SHORT).show();
+            return;
         }
-        if (auto) WhatsAppSendService.arm(c.id, stage, num);
-        for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
-            try {
-                Intent i = new Intent(Intent.ACTION_VIEW, u);
-                i.setPackage(pkg);
-                startActivity(i);
-                incrementWaCount(c.id);
-                if (!auto) markStageDone(c.id, stage);
-                if (refreshList != null) refreshList.run();
-                return;
-            } catch (Exception ignored) { }
-        }
-        WhatsAppSendService.disarm();
-        Toast.makeText(this, "WhatsApp नहीं मिला", Toast.LENGTH_SHORT).show();
+        incrementWaCount(c.id);
+        if (!auto) markStageDone(c.id, stage);
+        if (refreshList != null) refreshList.run();
     }
 
     // ---------- रोज़ सुबह 9 बजे 4 महीने वाले कस्टमर की जाँच ----------
@@ -1645,7 +1625,7 @@ public class JioActivity extends Activity {
         if (listFilter.equals("DUE")) {
             visible.clear();
             for (CustomerItem c : customers) {
-                if (Reminder.stageDue(c.startDate, c.reminded, c.stages) != null) visible.add(c);
+                if (Reminder.stageDue(c.startDate, c.reminded, c.stages, c.planMonths) != null) visible.add(c);
             }
             Collections.sort(visible, (a, b) -> {
                 java.util.Date da = Reminder.parseDate(a.startDate);
@@ -1969,7 +1949,7 @@ public class JioActivity extends Activity {
         start = Reminder.format(c.getTime());
         for (CustomerItem it : homeCustomers) {
             if (Reminder.parseDate(it.startDate) == null) continue;
-            String s = Reminder.stageDue(it.startDate, it.reminded, it.stages);
+            String s = Reminder.stageDue(it.startDate, it.reminded, it.stages, it.planMonths);
             if (s != null) {
                 stage = s; name = it.name; mobile = it.mobile; village = it.location;
                 father = it.fatherName; start = it.startDate;
@@ -2115,7 +2095,8 @@ public class JioActivity extends Activity {
             if (s != null && Reminder.waNumber(c.mobile) != null) {
                 q.add(c);
                 st.add(s);
-                perStage.put(s, perStage.get(s) + 1);
+                Integer old = perStage.get(s);
+                perStage.put(s, old == null ? 1 : old + 1);
             }
         }
         StringBuilder split = new StringBuilder();
@@ -2279,6 +2260,7 @@ public class JioActivity extends Activity {
     }
 
     private void beginQueue(ArrayList<CustomerItem> q, ArrayList<String> st, int gap, int mins, int preDelaySec) {
+        if (WhatsAppSendService.needPhoto(this)) return;
         waQueue = q;
         waStageList = st;
         waIndex = 0;
@@ -2299,27 +2281,9 @@ public class JioActivity extends Activity {
         String num = Reminder.waNumber(c.mobile);
         if (num == null) return false;
         String msg = Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate, c.planMonths);
-        Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(msg));
-        if (OfferPhoto.has(this)) {              // पहले फ़ोटो, उसके बाद मैसेज अलग से
-            WhatsAppSendService.armPhotoThenText(c.id, stage, num, msg);
-            if (WhatsAppSendService.launchPhoto(this, num, "")) {
-                incrementWaCount(c.id);
-                return true;
-            }
-            WhatsAppSendService.disarm();
-        }
-        WhatsAppSendService.arm(c.id, stage, num);
-        for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
-            try {
-                Intent i = new Intent(Intent.ACTION_VIEW, u);
-                i.setPackage(pkg);
-                startActivity(i);
-                incrementWaCount(c.id);
-                return true;
-            } catch (Exception ignored) { }
-        }
-        WhatsAppSendService.disarm();
-        return false;
+        if (!WhatsAppSendService.send(c.id, stage, num, msg)) return false;
+        incrementWaCount(c.id);
+        return true;
     }
 
     private void waOpenNext() {
@@ -2339,7 +2303,9 @@ public class JioActivity extends Activity {
     private void waAfterSend() {
         CustomerItem c = waQueue.get(waIndex - 1);
         int r = WhatsAppSendService.result;
-        if (r == 3) {
+        if (r == 4) {
+            Toast.makeText(this, c.name + ": फ़ोटो गई, मैसेज नहीं", Toast.LENGTH_SHORT).show();
+        } else if (r == 3) {
             Toast.makeText(this, c.name + ": नंबर WhatsApp पर नहीं है, छोड़ दिया", Toast.LENGTH_SHORT).show();
         } else if (r != 1) {
             Toast.makeText(this, c.name + ": भेजें बटन नहीं मिला, छोड़ दिया", Toast.LENGTH_SHORT).show();
@@ -2471,7 +2437,7 @@ public class JioActivity extends Activity {
         etCustomerName.setError(null);
         formLat = "";
         formLng = "";
-        formPlanMonths = 1;
+        formPlanMonths = Reminder.TARGET_MONTHS;
         updatePlanMonthsLabel();
         updateMapIcon();
         refreshDeviceRows();
