@@ -43,12 +43,11 @@ public class WhatsAppSendService extends AccessibilityService {
     private static volatile long armedId = -1;
     private static volatile String armedStage = "4";
     private static volatile String armedNum = "";      // इसी नंबर पर मैसेज के बाद ऑफ़र फ़ोटो जाएगी
-    private static final long WAIT_MS = 25000;
+    private static final long WAIT_MS = 45000;
     /** true = फ़ोटो और मैसेज एक ही WhatsApp मैसेज (फ़ोटो ऊपर, कैप्शन नीचे) में जा रहे हैं, अलग से फ़ोटो नहीं जाएगी */
     private static volatile boolean armedCaption = false;
     /** कैप्शन बहुत लंबा हो तो: पहले फ़ोटो जाती है, फिर यह पूरा मैसेज अलग से */
     private static volatile String twoPartText = null;
-    private static volatile File activeCardFile = null;
     private static volatile long ignoreUntil = 0;
 
     /** फ़ेल होने का कारण (result = 2 होने पर) */
@@ -103,8 +102,41 @@ public class WhatsAppSendService extends AccessibilityService {
      * false = शुरू ही नहीं हो पाया।
      */
     public static boolean send(long id, String stage, String num, String text) {
+        sendImage = null;
+        return sendInternal(id, stage, num, text);
+    }
+
+    /** कस्टमर का बना हुआ कार्ड (JPG) भेजो: सिर्फ़ फ़ोटो, कैप्शन नहीं */
+    public static boolean sendCard(long id, String stage, String num, File card) {
+        sendImage = card;
+        boolean ok = sendInternal(id, stage, num, "");
+        if (!ok) deleteCard();
+        return ok;
+    }
+
+    /** ऑटो-सेंड बंद हो तब: कार्ड वाली फ़ोटो शेयर होकर खुलेगी, "भेजें" खुद दबाना होगा */
+    public static boolean launchCard(Context ctx, String num, File card) {
+        sendImage = card;
+        return launchPhoto(ctx, num, "");
+    }
+
+    private static volatile File sendImage = null;
+
+    private static File imageFor(Context c) {
+        File f = sendImage;
+        return (f != null && f.exists()) ? f : OfferPhoto.file(c);
+    }
+
+    /** भेजने के बाद कार्ड की अस्थायी फ़ाइल मिटा दो */
+    private static void deleteCard() {
+        File f = sendImage;
+        sendImage = null;
+        try { if (f != null && f.getName().startsWith("card_")) f.delete(); } catch (Exception ignored) { }
+    }
+
+    private static boolean sendInternal(long id, String stage, String num, String text) {
         final WhatsAppSendService s = instance;
-        if (s == null || OfferPhoto.file(s) == null) return false;
+        if (s == null || imageFor(s) == null) return false;
         arm(id, stage, num);
         captionText = text == null ? "" : text.trim();
         needPreview = true;
@@ -117,37 +149,6 @@ public class WhatsAppSendService extends AccessibilityService {
             s.startWatch();
             s.handler.postDelayed(
                     () -> s.waitForChat(num, pkg, System.currentTimeMillis() + CHAT_WAIT_MS), 1500);
-        });
-        return true;
-    }
-
-    /**
-     * नया 50-50 कार्ड ऑटो-सेंड तरीका (Red Data, Jio और Phone Book तीनों के लिए):
-     * 1) एक तरफ़ wa.me से चैट खोलो  2) दूसरी तरफ़ CustomerCardBuilder से 50-50 फ़ोटो बनाओ
-     * 3) चैट खुलते ही नई फ़ोटो भेज दो  4) सेंड होते ही पुरानी फ़ोटो डिलीट।
-     */
-    public static boolean sendWithCard(long id, String stage, String num, CustomerCardBuilder.CardData data) {
-        final WhatsAppSendService s = instance;
-        File poster = s == null ? null : OfferPhoto.file(s);
-        if (s == null || poster == null || !poster.exists()) return false;
-        arm(id, stage, num);
-        captionText = "";
-        needPreview = true;
-        preparing = true;
-        final String pkg = s.openChatScreen(num);
-        if (pkg == null) { disarm(); return false; }
-        CustomerCardBuilder.buildAsync(s, poster, num, data, new CustomerCardBuilder.Callback() {
-            @Override public void onReady(File cardFile) {
-                activeCardFile = cardFile;
-                s.handler.post(() -> {
-                    s.startWatch();
-                    s.handler.postDelayed(
-                            () -> s.waitForChat(num, pkg, System.currentTimeMillis() + CHAT_WAIT_MS), 1200);
-                });
-            }
-            @Override public void onError(String reason) {
-                s.handler.post(() -> s.fail(reason));
-            }
         });
         return true;
     }
@@ -184,34 +185,76 @@ public class WhatsAppSendService extends AccessibilityService {
         handler.postDelayed(() -> waitForChat(num, pkg, until), 500);
     }
 
+    private static volatile String fullText = "";
+    private static volatile String triedModes = "";
+    private static volatile int modeNow = 0;
+    private int[] order = {0, 1, 2};
+    private int orderIdx = 0;
+    private static final String[] MODE_NAME = {"चैट में फ़ोटो paste", "फ़ोटो+कैप्शन शेयर", "पहले फ़ोटो फिर मैसेज"};
+
     private void sharePhotoToChat(final String num, final String pkg) {
         preparing = false;
-        ignoreUntil = System.currentTimeMillis() + 1200;
-        startWatch();
-        // इस फ़ोन पर पिछली बार जो तरीका चला, वही पहले आज़माओ
-        boolean split = getSharedPreferences("wa_send", MODE_PRIVATE).getInt("mode", 0) == 1;
-        attempt = split ? 1 : 0;
-        if (split) {
-            twoPartText = captionText;
-            captionText = "";
-        }
-        if (!launch(this, num, captionText, pkg)) {
-            fail("फ़ोटो नहीं खुली");
+        fullText = captionText;
+        triedModes = "";
+        // इस फ़ोन पर पिछली बार जो तरीका चला, वही सबसे पहले
+        int first = getSharedPreferences("wa_send", MODE_PRIVATE).getInt("mode3", 0);
+        order = new int[]{first, (first + 1) % 3, (first + 2) % 3};
+        orderIdx = 0;
+        nextMode(num, pkg);
+    }
+
+    private void nextMode(final String num, final String pkg) {
+        if (orderIdx >= order.length) {
+            fail("फ़ोटो चैट में नहीं जा सकी (तीनों तरीके आज़माए: " + triedModes + ")");
             return;
         }
+        final int mode = order[orderIdx++];
+        modeNow = mode;
+        triedModes += (triedModes.isEmpty() ? "" : ", ") + MODE_NAME[mode];
+        captionText = fullText;
+        twoPartText = null;
+        ignoreUntil = System.currentTimeMillis() + 1200;
+        startWatch();
+        boolean ok;
+        if (mode == 0) {
+            ok = pasteImageIntoChat(pkg);
+        } else if (mode == 1) {
+            ok = launch(this, num, fullText, pkg);
+        } else {
+            twoPartText = fullText;
+            captionText = "";
+            ok = launch(this, num, "", pkg);
+        }
+        if (!ok) { nextMode(num, pkg); return; }
         poll();
-        if (!split) {
-            // कैप्शन वाली फ़ोटो चैट में नहीं खुली (WhatsApp लिस्ट/होम पर रुका) तो दूसरा तरीका
-            handler.postDelayed(() -> {
-                if (!armed || result != 0 || !needPreview || attempt != 0) return;
-                attempt = 1;
-                twoPartText = captionText;
-                captionText = "";
-                ignoreUntil = System.currentTimeMillis() + 1200;
-                startWatch();
-                if (!launch(this, num, "", pkg)) { fail("फ़ोटो नहीं खुली"); return; }
-                poll();
-            }, 9000);
+        final int mine = orderIdx;
+        // इस तरीके से फ़ोटो वाली स्क्रीन न आई तो अगला तरीका
+        handler.postDelayed(() -> {
+            if (!armed || result != 0 || !needPreview || photoSent || orderIdx != mine) return;
+            nextMode(num, pkg);
+        }, mode == 0 ? 5000 : 9000);
+    }
+
+    /** फ़ोटो को क्लिपबोर्ड पर रखकर चैट के मैसेज-बॉक्स में Paste करवाता है (सेव न किए नंबर पर भी चलता है) */
+    private boolean pasteImageIntoChat(String pkg) {
+        try {
+            File f = imageFor(this);
+            if (f == null) return false;
+            Uri uri = androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", f);
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm == null) return false;
+            cm.setPrimaryClip(android.content.ClipData.newUri(getContentResolver(), "photo", uri));
+            grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            AccessibilityNodeInfo root = getRootInActiveWindow();
+            if (root == null) return false;
+            List<AccessibilityNodeInfo> entry = root.findAccessibilityNodeInfosByViewId(pkg + ":id/entry");
+            AccessibilityNodeInfo box = (entry != null && !entry.isEmpty()) ? entry.get(0) : findEditable(root, 0);
+            if (box == null) return false;
+            box.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+            box.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            return box.performAction(AccessibilityNodeInfo.ACTION_PASTE);
+        } catch (Exception e) {
+            return false;
         }
     }
 
@@ -232,8 +275,25 @@ public class WhatsAppSendService extends AccessibilityService {
         failReason = half ? "फ़ोटो गई, मैसेज नहीं गया" : why;
         result = half ? 4 : 2;
         SendNotes.set(this, lastNum, failReason);
+        copyReport(why);
+        deleteCard();
         handler.removeCallbacksAndMessages(null);
         closeWhatsApp();
+    }
+
+    /** फ़ेल होने पर: कारण + WhatsApp की स्क्रीन की जानकारी क्लिपबोर्ड पर, ताकि सीधे पेस्ट करके भेजी जा सके */
+    private void copyReport(String why) {
+        try {
+            AccessibilityNodeInfo root = getRootInActiveWindow();
+            String screen = root == null ? "(स्क्रीन नहीं मिली)" : TcHistory.dump(root);
+            String rep = "SEND FAIL: " + why + "\nmode tried: " + triedModes + "\nnum: " + lastNum
+                    + "\ncaptionLen: " + fullText.length() + "\nandroid: " + android.os.Build.VERSION.SDK_INT
+                    + " " + android.os.Build.MANUFACTURER + "\n---screen---\n" + screen;
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("send-debug", rep));
+            Toast.makeText(getApplicationContext(), "नहीं गया: " + why + "\n(डिटेल कॉपी हो गई, चैट में पेस्ट करके भेज दें)",
+                    Toast.LENGTH_LONG).show();
+        } catch (Exception ignored) { }
     }
 
     /** ऑटो-सेंड बंद हो तब: फ़ोटो + पूरा मैसेज कैप्शन में, "भेजें" आप खुद दबाएँ */
@@ -242,7 +302,7 @@ public class WhatsAppSendService extends AccessibilityService {
     }
 
     private static boolean launch(Context ctx, String num, String caption, String pkg) {
-        File f = (activeCardFile != null && activeCardFile.exists()) ? activeCardFile : OfferPhoto.file(ctx);
+        File f = imageFor(ctx);
         if (f == null || !f.exists()) return false;
         try {
             Uri uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", f);
@@ -412,8 +472,7 @@ public class WhatsAppSendService extends AccessibilityService {
 
         if (!click(send)) return;
         if (needPreview) {
-            getSharedPreferences("wa_send", MODE_PRIVATE).edit()
-                    .putInt("mode", attempt == 1 ? 1 : 0).apply();
+            getSharedPreferences("wa_send", MODE_PRIVATE).edit().putInt("mode3", modeNow).apply();
         }
         if (needPreview && twoPartText != null) {
             final String text = twoPartText;
@@ -436,6 +495,7 @@ public class WhatsAppSendService extends AccessibilityService {
         result = 1;
         handler.removeCallbacksAndMessages(null);
         SendNotes.set(this, lastNum, "");
+        deleteCard();
         if (id >= 0) {
             DBHelper db = new DBHelper(getApplicationContext());
             try {
@@ -548,8 +608,6 @@ public class WhatsAppSendService extends AccessibilityService {
 
     // ---------- भेजने के बाद: 2 बार Back, फिर ऐप ----------
     private void closeWhatsApp() {
-        CustomerCardBuilder.deleteFile(activeCardFile);
-        activeCardFile = null;
         pressBackIfWhatsApp();                       // पहला Back (कीबोर्ड / चैट)
         handler.postDelayed(() -> {
             pressBackIfWhatsApp();                   // दूसरा Back (WhatsApp बंद)

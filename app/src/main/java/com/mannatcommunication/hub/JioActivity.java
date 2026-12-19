@@ -1066,21 +1066,26 @@ public class JioActivity extends Activity {
         else dbHelper.markStageSent(id, stage);
     }
 
+    /** इस कस्टमर का कार्ड (JPG): जानकारी कार्ड में, मैसेज (प्लान/दिन वाला हिस्सा) डिब्बों में */
+    private File jioCard(CustomerItem c, String stage) {
+        CardMaker.Data d = new CardMaker.Data();
+        d.name = c.name; d.father = c.fatherName; d.mobile = c.mobile; d.village = c.location; d.address = c.address;
+        if (!c.iduSerial.trim().isEmpty()) d.devs.add(new String[]{"IDU SR", c.iduSerial});
+        if (!c.stbSerial.trim().isEmpty()) d.devs.add(new String[]{"STB SR", c.stbSerial});
+        if (!c.oduSerial.trim().isEmpty()) d.devs.add(new String[]{"ODU SR", c.oduSerial});
+        String tpl = RedDataActivity.stripLines(Reminder.template(this), "{name}", "{mobile}", "{village}", "{father}", "{start}");
+        String msg = Reminder.fill(tpl, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate, c.planMonths);
+        return CardMaker.make(this, d, msg);
+    }
+
     private void openWhatsApp(CustomerItem c, String num, boolean auto, String stage) {
-        CustomerCardBuilder.CardData cd = new CustomerCardBuilder.CardData();
-        cd.name = c.name;
-        cd.father = c.fatherName;
-        cd.mobile = c.mobile;
-        cd.village = c.location;
-        cd.address = c.address;
-        StringBuilder devSb = new StringBuilder();
-        if (!c.oduSerial.trim().isEmpty()) devSb.append("ODU SR: ").append(c.oduSerial.trim());
-        if (!c.iduSerial.trim().isEmpty()) { if (devSb.length() > 0) devSb.append("\n"); devSb.append("IDU SR: ").append(c.iduSerial.trim()); }
-        if (!c.stbSerial.trim().isEmpty()) { if (devSb.length() > 0) devSb.append("\n"); devSb.append("STB SR: ").append(c.stbSerial.trim()); }
-        cd.devices = devSb.toString();
-        String msg = Reminder.message(this, stage, c.name, c.mobile, c.location, c.fatherName, c.startDate, c.planMonths);
-        boolean ok = auto ? WhatsAppSendService.sendWithCard(c.id, stage, num, cd)
-                : WhatsAppSendService.launchPhoto(this, num, msg);
+        File card = jioCard(c, stage);
+        if (card == null) {
+            Toast.makeText(this, "कार्ड नहीं बन पाया (फ़ोटो जाँचें)", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        boolean ok = auto ? WhatsAppSendService.sendCard(c.id, stage, num, card)
+                : WhatsAppSendService.launchCard(this, num, card);
         if (!ok) {
             Toast.makeText(this, "WhatsApp नहीं खुला", Toast.LENGTH_SHORT).show();
             return;
@@ -2291,18 +2296,8 @@ public class JioActivity extends Activity {
     private boolean waOpenWhatsApp(CustomerItem c, String stage) {
         String num = Reminder.waNumber(c.mobile);
         if (num == null) return false;
-        CustomerCardBuilder.CardData cd = new CustomerCardBuilder.CardData();
-        cd.name = c.name;
-        cd.father = c.fatherName;
-        cd.mobile = c.mobile;
-        cd.village = c.location;
-        cd.address = c.address;
-        StringBuilder devSb = new StringBuilder();
-        if (!c.oduSerial.trim().isEmpty()) devSb.append("ODU SR: ").append(c.oduSerial.trim());
-        if (!c.iduSerial.trim().isEmpty()) { if (devSb.length() > 0) devSb.append("\n"); devSb.append("IDU SR: ").append(c.iduSerial.trim()); }
-        if (!c.stbSerial.trim().isEmpty()) { if (devSb.length() > 0) devSb.append("\n"); devSb.append("STB SR: ").append(c.stbSerial.trim()); }
-        cd.devices = devSb.toString();
-        if (!WhatsAppSendService.sendWithCard(c.id, stage, num, cd)) return false;
+        File card = jioCard(c, stage);
+        if (card == null || !WhatsAppSendService.sendCard(c.id, stage, num, card)) return false;
         incrementWaCount(c.id);
         return true;
     }

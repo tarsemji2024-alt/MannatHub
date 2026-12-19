@@ -1856,24 +1856,39 @@ public class RedDataActivity extends Activity {
             Toast.makeText(this, "Invalid mobile number", Toast.LENGTH_SHORT).show();
             return false;
         }
-        CustomerCardBuilder.CardData cd = new CustomerCardBuilder.CardData();
-        cd.name = c.name;
-        cd.father = c.father;
-        cd.mobile = c.mobile;
-        cd.village = c.village;
-        cd.address = c.near;
-        cd.wo = c.id;
-        StringBuilder devSb = new StringBuilder();
-        for (String[] dv : devicesOf(c)) {
-            if (devSb.length() > 0) devSb.append("\n");
-            devSb.append(dv[0]).append(" SR: ").append(dv[1]);
+        CardMaker.Data d = new CardMaker.Data();
+        d.name = c.name; d.father = c.father; d.mobile = c.mobile; d.village = c.village;
+        d.address = c.near; d.wo = c.id;
+        ArrayList<String[]> all = devicesOf(c), active = new ArrayList<>();
+        for (String[] dv : all) {
+            boolean returned = (dv[0].equals("IDU") && c.retIdu()) || (dv[0].equals("STB") && c.retStb())
+                    || ((dv[0].equals("ODU") || dv[0].equals("C6")) && c.retOdu());
+            if (!returned) active.add(dv);
         }
-        cd.devices = devSb.toString();
-        String text = fillTemplate(template(), c);
-        boolean ok = auto ? WhatsAppSendService.sendWithCard(-1, "4", num, cd)
-                : WhatsAppSendService.launchPhoto(this, num, text);
+        if (active.isEmpty()) active = all;
+        for (String[] dv : active) d.devs.add(new String[]{dv[0] + " SR", dv[1]});
+        // कस्टमर की जानकारी कार्ड में अलग से जाती है, इसलिए मैसेज से वे लाइनें हटाओ
+        String msg = fillTemplate(stripLines(template(), "{NAME}", "{FATHER}", "{VILLAGE}", "{NEAR}", "{MOBILE}",
+                "{WO}", "{RSN}", "{DEVICES}", "{IDU}", "{STB}", "{ODU}", "{C6}"), c);
+        File card = CardMaker.make(this, d, msg);
+        if (card == null) {
+            Toast.makeText(this, "कार्ड नहीं बन पाया (फ़ोटो जाँचें)", Toast.LENGTH_LONG).show();
+            return false;
+        }
+        boolean ok = auto ? WhatsAppSendService.sendCard(-1, "4", num, card)
+                : WhatsAppSendService.launchCard(this, num, card);
         if (!ok) Toast.makeText(this, "WhatsApp नहीं खुला", Toast.LENGTH_LONG).show();
         return ok;
+    }
+
+    static String stripLines(String tpl, String... tokens) {
+        StringBuilder sb = new StringBuilder();
+        outer:
+        for (String line : tpl.split("\n", -1)) {
+            for (String t : tokens) if (line.contains(t)) continue outer;
+            sb.append(line).append('\n');
+        }
+        return sb.toString();
     }
 
     // customers in the current list who need a reminder and have a valid number

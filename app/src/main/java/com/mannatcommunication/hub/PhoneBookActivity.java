@@ -1513,15 +1513,19 @@ public class PhoneBookActivity extends Activity {
             return false;
         }
         String num = "91" + d;
-        CustomerCardBuilder.CardData cd = new CustomerCardBuilder.CardData();
-        cd.name = PhoneBookStore.safe(c.name);
-        cd.father = PhoneBookStore.safe(c.fatherName);
-        cd.mobile = PhoneBookStore.safe(c.mobile);
-        cd.village = PhoneBookStore.safe(c.village);
+        CardMaker.Data cd = new CardMaker.Data();
+        cd.name = PhoneBookStore.safe(c.name); cd.father = PhoneBookStore.safe(c.fatherName);
+        cd.mobile = PhoneBookStore.safe(c.mobile); cd.village = PhoneBookStore.safe(c.village);
         cd.address = PhoneBookStore.safe(c.address);
-        String text = fillMsg(c);
-        boolean ok = auto ? WhatsAppSendService.sendWithCard(-1, "PB", num, cd)
-                : WhatsAppSendService.launchPhoto(this, num, text);
+        StringBuilder keep = new StringBuilder();
+        for (String line : msg.split("\n", -1)) {
+            if (line.contains("{नाम}") || line.contains("{name}") || line.contains("{गाँव}") || line.contains("{मोबाइल}")) continue;
+            keep.append(line).append('\n');
+        }
+        File card = CardMaker.make(this, cd, keep.toString().trim());
+        if (card == null) { toast("कार्ड नहीं बन पाया (फ़ोटो जाँचें)"); return false; }
+        boolean ok = auto ? WhatsAppSendService.sendCard(-1, "PB", num, card)
+                : WhatsAppSendService.launchCard(this, num, card);
         if (!ok) toast("WhatsApp नहीं खुला");
         return ok;
     }

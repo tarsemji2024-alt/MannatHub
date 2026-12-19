@@ -430,7 +430,7 @@ final class TcHistory {
         return false;
     }
 
-    private static String dump(AccessibilityNodeInfo root) {
+    static String dump(AccessibilityNodeInfo root) {
         StringBuilder sb = new StringBuilder();
         dumpNode(root, 0, sb);
         return sb.length() > 7000 ? sb.substring(0, 7000) : sb.toString();
