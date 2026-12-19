@@ -1,0 +1,452 @@
+package com.mannatcommunication.hub;
+
+import android.accessibilityservice.AccessibilityService;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Rect;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.accessibility.AccessibilityNodeInfo;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * Truecaller की Call History की सूची में एक-एक नंबर पर दबाता है, खुली स्क्रीन से नाम + नंबर पढ़कर
+ * Phone Book में सेव करता है, Back करता है और अगले पर जाता है। "रोकें" से कभी भी रुक जाता है।
+ * Accessibility सर्विस (WhatsAppSendService) चालू होनी चाहिए। Truecaller की स्क्रीन बदले तो यह चूक सकता है,
+ * इसलिए lastDump में स्क्रीन की जानकारी रखता है (Debug कॉपी)।
+ */
+final class TcHistory {
+    private TcHistory() { }
+
+    interface Listener {
+        void onProgress(int seen, int saved, String number, String name);
+
+        void onFinished(boolean ok, String message, int seen, int saved);
+    }
+
+    private static final String TC = NameSearch.TC;
+    private static final long TICK_MS = 500;
+    private static final long DETAIL_MIN_MS = 1500;
+    private static final long NAME_STABLE_MS = 1300;
+    private static final long DETAIL_MAX_MS = 9000;
+    private static final int LIST = 1, OPENED = 2, BACKING = 3;
+
+    private static final Handler H = new Handler(Looper.getMainLooper());
+    private static volatile boolean running;
+    static volatile String lastDump = "";
+
+    private static Context app;
+    private static Class<?> returnTo;
+    private static Listener listener;
+    private static int state, seen, saved, emptyScrolls, launchTries, clickTries;
+    private static long stateAt, launchedAt, candSince;
+    private static String rowKey = "", rowText = "", candName = "", candNum = "";
+    private static final Set<String> done = new HashSet<>();
+    private static boolean tabTried;
+
+    static boolean isRunning() { return running; }
+
+    static void setListener(Listener l) { listener = l; }
+
+    static boolean start(Context ctx, Class<?> back, Listener l) {
+        if (running) return false;
+        app = ctx.getApplicationContext();
+        returnTo = back;
+        listener = l;
+        done.clear();
+        seen = 0;
+        saved = 0;
+        emptyScrolls = 0;
+        launchTries = 1;
+        tabTried = false;
+        lastDump = "";
+        state = LIST;
+        stateAt = SystemClock.uptimeMillis();
+        running = true;
+        launchTruecaller();
+        launchedAt = SystemClock.uptimeMillis();
+        H.removeCallbacks(TICK);
+        H.postDelayed(TICK, 1800);
+        return true;
+    }
+
+    static void cancel() {
+        if (running) finish(false, "रोक दिया गया");
+    }
+
+    private static void launchTruecaller() {
+        try {
+            Intent i = app.getPackageManager().getLaunchIntentForPackage(TC);
+            if (i != null) {
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                app.startActivity(i);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private static final Runnable TICK = new Runnable() {
+        @Override public void run() {
+            try {
+                tick();
+            } catch (Exception e) {
+                finish(false, "रुक गया: " + e);
+                return;
+            }
+            if (running) H.postDelayed(this, TICK_MS);
+        }
+    };
+
+    private static void tick() {
+        if (!running) return;
+        long now = SystemClock.uptimeMillis();
+        WhatsAppSendService svc = WhatsAppSendService.live();
+        if (svc == null) { finish(false, "Accessibility बंद हो गई"); return; }
+        AccessibilityNodeInfo root = svc.getRootInActiveWindow();
+        boolean inTc = root != null && root.getPackageName() != null && TC.contentEquals(root.getPackageName());
+        if (!inTc) {
+            if (now - launchedAt > 5000) {
+                if (launchTries >= 5) { finish(false, "Truecaller खुल नहीं रहा"); return; }
+                launchTries++;
+                launchedAt = now;
+                launchTruecaller();
+            }
+            return;
+        }
+        launchTries = 0;
+        if (closeAd(root)) return;
+
+        if (state == LIST) { onList(svc, root, now); return; }
+        if (state == OPENED) { onDetail(svc, root, now); return; }
+        if (state == BACKING) {
+            if (now - stateAt > 700) {
+                if (listContainer(root) != null) { state = LIST; stateAt = now; }
+                else if (now - stateAt > 3500) {            // Back से सूची नहीं लौटी: एक बार और Back
+                    svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+                    stateAt = now;
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ सूची
+
+    private static void onList(WhatsAppSendService svc, AccessibilityNodeInfo root, long now) {
+        AccessibilityNodeInfo list = listContainer(root);
+        if (list == null) {
+            if (!tabTried || now - stateAt > 6000) {
+                tabTried = true;
+                AccessibilityNodeInfo tab = findByLabel(root, new String[]{"calls", "call history", "history", "recent", "recents"});
+                if (tab != null) click(tab);
+            }
+            if (now - stateAt > 25000) {
+                lastDump = dump(root);
+                finish(false, "Truecaller की Call History नहीं मिली");
+            }
+            return;
+        }
+        // अगली अनदेखी पंक्ति
+        for (int i = 0; i < list.getChildCount(); i++) {
+            AccessibilityNodeInfo row = list.getChild(i);
+            if (row == null || !row.isVisibleToUser()) continue;
+            List<String> texts = new ArrayList<>();
+            texts(row, texts);
+            if (texts.isEmpty()) continue;
+            String key = keyOf(texts);
+            if (key.isEmpty() || done.contains(key)) continue;
+            if (!looksLikeCallRow(texts)) { done.add(key); continue; }
+            done.add(key);
+            rowKey = key;
+            rowText = texts.get(0);
+            if (!click(row)) continue;
+            seen++;
+            clickTries = 0;
+            state = OPENED;
+            stateAt = now;
+            candName = "";
+            candNum = "";
+            candSince = 0;
+            emptyScrolls = 0;
+            return;
+        }
+        // सब देख लिए: आगे स्क्रॉल
+        if (list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
+            emptyScrolls++;
+            if (emptyScrolls >= 4) finish(true, "सूची पूरी हो गई");
+            stateAt = now;
+            return;
+        }
+        finish(true, "सूची पूरी हो गई");
+    }
+
+    private static boolean looksLikeCallRow(List<String> texts) {
+        for (String t : texts) if (t.matches(".*\\d{5,}.*") || t.matches("(?s).*\\p{L}{2,}.*")) return true;
+        return false;
+    }
+
+    private static String keyOf(List<String> texts) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < Math.min(2, texts.size()); i++) sb.append(texts.get(i).toLowerCase(Locale.ROOT)).append('|');
+        return sb.toString();
+    }
+
+    // ------------------------------------------------------------------ खुली हुई स्क्रीन
+
+    private static void onDetail(WhatsAppSendService svc, AccessibilityNodeInfo root, long now) {
+        long waited = now - stateAt;
+        if (waited < DETAIL_MIN_MS) return;
+        if (listContainer(root) != null && findEditableCount(root) == 0 && waited < 4000) {
+            // अब भी सूची दिख रही है: क्लिक शायद नहीं लगा
+            if (clickTries < 2) {
+                clickTries++;
+                state = LIST;
+                done.remove(rowKey);
+                seen--;
+                stateAt = now;
+                return;
+            }
+        }
+        List<Object[]> items = new ArrayList<>();
+        collect(root, items);
+        String num = "", name = "";
+        Rect nr = null;
+        for (Object[] it : items) {                              // पहला नंबर जैसा लिखा
+            String t = (String) it[0];
+            String d = PhoneBookStore.normMobile(t);
+            if (d.length() == 10 && t.replaceAll("[0-9+\\-\\s()]", "").isEmpty()) {
+                num = d;
+                nr = (Rect) it[1];
+                break;
+            }
+        }
+        for (Object[] it : items) {                              // नंबर से ऊपर का सबसे ऊपर वाला नाम जैसा
+            String t = (String) it[0];
+            Rect r = (Rect) it[1];
+            if (!looksLikeName(t)) continue;
+            if (nr != null && r.top > nr.bottom + 4) continue;
+            name = t;
+            break;
+        }
+        if (name.isEmpty() && looksLikeName(rowText)) name = rowText;
+        if (num.isEmpty()) {
+            String d = PhoneBookStore.normMobile(rowText);
+            if (d.length() == 10) num = d;
+        }
+
+        boolean have = !name.isEmpty() && !num.isEmpty();
+        if (have) {
+            if (!name.equals(candName)) { candName = name; candNum = num; candSince = now; return; }
+            if (now - candSince < NAME_STABLE_MS) return;
+            save(name, num);
+            goBack(svc, now);
+            report(num, name);
+            return;
+        }
+        if (waited > DETAIL_MAX_MS) {                            // नाम नहीं मिला: छोड़ो, अगला
+            if (lastDump.isEmpty()) lastDump = dump(root);
+            goBack(svc, now);
+            report(num.isEmpty() ? rowText : num, "");
+        }
+    }
+
+    private static void save(String name, String num) {
+        try {
+            PhoneBookStore.Contact c = new PhoneBookStore.Contact();
+            c.name = name;
+            c.mobile = num;
+            c.source = "Call History";
+            new PhoneBookStore(app).upsert(c);
+            saved++;
+            NameSearch.foundList.add(new String[]{num, name});
+        } catch (Exception ignored) { }
+    }
+
+    private static void report(String num, String name) {
+        Listener l = listener;
+        if (l != null) l.onProgress(seen, saved, num, name);
+    }
+
+    private static void goBack(WhatsAppSendService svc, long now) {
+        svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+        state = BACKING;
+        stateAt = now;
+    }
+
+    private static void finish(boolean ok, String msg) {
+        if (!running) return;
+        running = false;
+        H.removeCallbacks(TICK);
+        final int s = seen, v = saved;
+        WhatsAppSendService svc = WhatsAppSendService.live();
+        if (svc != null) {
+            svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+            H.postDelayed(() -> {
+                WhatsAppSendService x = WhatsAppSendService.live();
+                if (x != null) x.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+            }, 700);
+            H.postDelayed(() -> {
+                try {
+                    Intent i = new Intent(app, returnTo != null ? returnTo : PhoneBookActivity.class);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    app.startActivity(i);
+                } catch (Exception ignored) { }
+            }, 1500);
+        }
+        Listener l = listener;
+        if (l != null) l.onFinished(ok, msg, s, v);
+    }
+
+    // ------------------------------------------------------------------ विज्ञापन बंद करना
+
+    /** विज्ञापन का कांटी/Close/Skip बटन ऊपर के हिस्से में दिखे तो दबाओ. true = दबाया */
+    static boolean closeAd(AccessibilityNodeInfo root) {
+        if (root == null) return false;
+        Rect scr = new Rect();
+        root.getBoundsInScreen(scr);
+        AccessibilityNodeInfo hit = findClose(root, scr.top + scr.height() / 4);
+        return hit != null && click(hit);
+    }
+
+    private static AccessibilityNodeInfo findClose(AccessibilityNodeInfo n, int maxTop) {
+        if (n == null) return null;
+        if (n.isVisibleToUser()) {
+            String id = n.getViewIdResourceName() == null ? "" : n.getViewIdResourceName().toLowerCase(Locale.ROOT);
+            String tx = n.getText() == null ? "" : n.getText().toString().trim().toLowerCase(Locale.ROOT);
+            String cd = n.getContentDescription() == null ? "" : n.getContentDescription().toString().trim().toLowerCase(Locale.ROOT);
+            boolean label = tx.equals("skip") || tx.equals("skip ad") || tx.equals("close") || tx.equals("close ad")
+                    || tx.equals("×") || tx.equals("✕") || cd.equals("close") || cd.equals("close ad")
+                    || cd.equals("skip ad") || cd.equals("dismiss ad") || cd.equals("close advertisement")
+                    || id.contains("close_button") || id.contains("ad_close") || id.endsWith("/close_ad");
+            if (label) {
+                Rect r = new Rect();
+                n.getBoundsInScreen(r);
+                if (r.top <= maxTop) return n;
+            }
+        }
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo r = findClose(n.getChild(i), maxTop);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ स्क्रीन पढ़ने के टुकड़े
+
+    private static AccessibilityNodeInfo listContainer(AccessibilityNodeInfo root) {
+        List<AccessibilityNodeInfo> all = new ArrayList<>();
+        scrollables(root, all);
+        AccessibilityNodeInfo best = null;
+        int bestH = 0;
+        for (AccessibilityNodeInfo n : all) {
+            if (n.getChildCount() < 2) continue;
+            Rect r = new Rect();
+            n.getBoundsInScreen(r);
+            if (r.height() > bestH) { bestH = r.height(); best = n; }
+        }
+        return best;
+    }
+
+    private static void scrollables(AccessibilityNodeInfo n, List<AccessibilityNodeInfo> out) {
+        if (n == null) return;
+        if (n.isScrollable() && n.isVisibleToUser()) out.add(n);
+        for (int i = 0; i < n.getChildCount(); i++) scrollables(n.getChild(i), out);
+    }
+
+    private static int findEditableCount(AccessibilityNodeInfo n) {
+        if (n == null) return 0;
+        int c = n.isEditable() && n.isVisibleToUser() ? 1 : 0;
+        for (int i = 0; i < n.getChildCount(); i++) c += findEditableCount(n.getChild(i));
+        return c;
+    }
+
+    private static void texts(AccessibilityNodeInfo n, List<String> out) {
+        if (n == null) return;
+        CharSequence t = n.getText();
+        if (t != null && t.toString().trim().length() > 0) out.add(t.toString().trim());
+        for (int i = 0; i < n.getChildCount(); i++) texts(n.getChild(i), out);
+    }
+
+    private static void collect(AccessibilityNodeInfo n, List<Object[]> out) {
+        if (n == null) return;
+        CharSequence t = n.getText();
+        if (t != null && n.isVisibleToUser() && !n.isEditable()) {
+            String s = t.toString().trim();
+            if (!s.isEmpty()) {
+                Rect r = new Rect();
+                n.getBoundsInScreen(r);
+                out.add(new Object[]{s, r});
+            }
+        }
+        for (int i = 0; i < n.getChildCount(); i++) collect(n.getChild(i), out);
+    }
+
+    private static AccessibilityNodeInfo findByLabel(AccessibilityNodeInfo n, String[] labels) {
+        if (n == null) return null;
+        if (n.isVisibleToUser()) {
+            String tx = n.getText() == null ? "" : n.getText().toString().trim().toLowerCase(Locale.ROOT);
+            String cd = n.getContentDescription() == null ? "" : n.getContentDescription().toString().trim().toLowerCase(Locale.ROOT);
+            for (String l : labels) if (tx.equals(l) || cd.equals(l)) return n;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo r = findByLabel(n.getChild(i), labels);
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    private static final Set<String> SKIP = new HashSet<>(java.util.Arrays.asList(
+            "truecaller", "calls", "call", "messages", "message", "contacts", "premium", "verified", "spam",
+            "likely spam", "scam", "unknown", "block", "save", "report", "share", "more", "back", "close",
+            "history", "search", "recent", "recents", "mobile", "phone", "home", "work", "edit", "add",
+            "incoming", "outgoing", "missed", "rejected", "blocked", "today", "yesterday", "details",
+            "call history", "view profile", "whatsapp", "sms", "voice call", "video call", "India", "india"));
+
+    private static boolean looksLikeName(String s) {
+        if (s == null) return false;
+        String low = s.toLowerCase(Locale.ROOT).trim();
+        if (low.length() < 2 || low.length() > 40 || SKIP.contains(low)) return false;
+        int digits = 0, letters = 0;
+        for (int i = 0; i < low.length(); i++) {
+            char c = low.charAt(i);
+            if (Character.isDigit(c)) digits++;
+            else if (Character.isLetter(c)) letters++;
+        }
+        return letters >= 2 && digits < 4 && !low.contains("ago") && !low.contains("min") && !low.matches(".*\\d{1,2}:\\d{2}.*");
+    }
+
+    private static boolean click(AccessibilityNodeInfo n) {
+        AccessibilityNodeInfo cur = n;
+        for (int i = 0; i < 6 && cur != null; i++) {
+            if (cur.isClickable() && cur.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+            cur = cur.getParent();
+        }
+        return false;
+    }
+
+    private static String dump(AccessibilityNodeInfo root) {
+        StringBuilder sb = new StringBuilder();
+        dumpNode(root, 0, sb);
+        return sb.length() > 7000 ? sb.substring(0, 7000) : sb.toString();
+    }
+
+    private static void dumpNode(AccessibilityNodeInfo n, int depth, StringBuilder sb) {
+        if (n == null || sb.length() > 7000) return;
+        CharSequence t = n.getText();
+        CharSequence d = n.getContentDescription();
+        if (t != null || d != null || n.isScrollable()) {
+            Rect r = new Rect();
+            n.getBoundsInScreen(r);
+            sb.append(depth).append(' ').append(n.getClassName()).append(" | ")
+                    .append(t == null ? "" : t).append(" | ").append(d == null ? "" : d)
+                    .append(" | ").append(r.top).append(',').append(r.left).append('\n');
+        }
+        for (int i = 0; i < n.getChildCount(); i++) dumpNode(n.getChild(i), depth + 1, sb);
+    }
+}

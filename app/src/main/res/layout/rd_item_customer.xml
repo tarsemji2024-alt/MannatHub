@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+
+    <FrameLayout android:id="@+id/binLayer" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:background="@drawable/rd_bin_bg"
+        android:visibility="invisible">
+        <ImageView android:id="@+id/binLeft" android:layout_width="84dp"
+            android:layout_height="match_parent" android:layout_gravity="left"
+            android:scaleType="center" android:src="@drawable/rd_ic_delete"
+            android:contentDescription="Delete" />
+        <ImageView android:id="@+id/binRight" android:layout_width="84dp"
+            android:layout_height="match_parent" android:layout_gravity="right"
+            android:scaleType="center" android:src="@drawable/rd_ic_delete"
+            android:contentDescription="Delete" />
+    </FrameLayout>
+
+    <LinearLayout android:id="@+id/card" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="horizontal"
+        android:background="@drawable/rd_card_bg" android:padding="12dp">
+
+        <View android:id="@+id/statusStrip" android:layout_width="4dp"
+            android:layout_height="match_parent" android:layout_marginTop="2dp"
+            android:layout_marginBottom="2dp" android:layout_marginRight="10dp" />
+
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:orientation="vertical">
+
+            <!-- ऊपर की पंक्ति: बाईं तरफ़ WO, दाईं तरफ़ स्टेटस की छोटी गोली -->
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView android:id="@+id/tvSub2" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:paddingLeft="10dp"
+                    android:paddingRight="10dp" android:paddingTop="4dp" android:paddingBottom="4dp"
+                    android:maxLines="1" android:textSize="12sp" android:textStyle="bold" />
+                <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                <TextView android:id="@+id/tvStatus" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:gravity="center"
+                    android:paddingTop="3dp" android:paddingBottom="3dp"
+                    android:paddingLeft="8dp" android:paddingRight="8dp"
+                    android:fontFamily="sans-serif-light" android:maxLines="1"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <!-- नीचे: बाएँ नाम / गाँव-मोबाइल / RSN डिब्बा, दाएँ Call और WhatsApp -->
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:orientation="horizontal">
+
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+                    android:layout_height="wrap_content" android:orientation="vertical">
+                    <TextView android:id="@+id/tvName" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:maxLines="1"
+                        android:textSize="20sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+                    <TextView android:id="@+id/tvFather" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:maxLines="1"
+                        android:textColor="#B4B6CC" android:textSize="12sp" />
+                    <TextView android:id="@+id/tvSub1" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:layout_marginTop="2dp"
+                        android:maxLines="1" android:textColor="#C9CBE0" android:textSize="13sp" />
+                    <LinearLayout android:id="@+id/rsnBox" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                        android:orientation="vertical" android:paddingLeft="10dp" android:paddingRight="10dp"
+                        android:paddingTop="2dp" android:paddingBottom="2dp" />
+                    <TextView android:id="@+id/tvNear" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:layout_marginTop="4dp"
+                        android:textColor="#2ECC71" android:textSize="12sp" />
+                </LinearLayout>
+
+                <LinearLayout android:layout_width="78dp" android:layout_height="match_parent"
+                    android:layout_marginLeft="8dp" android:orientation="vertical">
+
+                    <LinearLayout android:id="@+id/btnCall" android:layout_width="match_parent"
+                        android:layout_height="0dp" android:layout_weight="1"
+                        android:minHeight="44dp" android:orientation="vertical" android:gravity="center"
+                        android:background="@drawable/rd_call_button" android:clickable="true"
+                        android:focusable="false">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="Call" android:textColor="#FFFFFF" android:textSize="14sp"
+                            android:textStyle="bold" />
+                        <TextView android:id="@+id/tvCallCount" android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" android:textColor="#E6FFF0"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <LinearLayout android:id="@+id/btnWa" android:layout_width="match_parent"
+                        android:layout_height="0dp" android:layout_weight="1"
+                        android:layout_marginTop="6dp"
+                        android:minHeight="44dp" android:orientation="vertical" android:gravity="center"
+                        android:clickable="true" android:focusable="false">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="WhatsApp" android:textColor="#FFFFFF" android:textSize="11sp"
+                            android:textStyle="bold" />
+                        <TextView android:id="@+id/tvWaCount" android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" android:textColor="#CFE8DA"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

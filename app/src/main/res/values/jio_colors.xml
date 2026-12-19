@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="jio_background">#111114</color>
+    <color name="jio_surface">#202024</color>
+    <color name="jio_field_border">#45455D</color>
+    <color name="jio_purple">#6658F5</color>
+    <color name="jio_text_primary">#F4F3F8</color>
+    <color name="jio_text_secondary">#B8B7C2</color>
+</resources>

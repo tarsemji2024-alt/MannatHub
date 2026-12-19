@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Red Data -->
+    <cache-path name="share" path="share/" />
+    <!-- Jio Customers -->
+    <cache-path name="backups" path="backups/" />
+    <cache-path name="photo_tmp" path="photo_tmp/" />
+    <files-path name="photos" path="photos/" />
+    <files-path name="offer" path="offer/" />
+    <!-- All Devices -->
+    <cache-path name="shared" path="shared/" />
+    <external-files-path name="downloads" path="Download/" />
+    <!-- अपडेट की डाउनलोड की हुई APK -->
+    <external-files-path name="updates" path="updates/" />
+</paths>
