@@ -1,0 +1,8 @@
+{
+  "versionCode": 6,
+  "versionName": "1.6",
+  "apkUrl": "https://github.com/tarsemji2024-alt/MannatHub/releases/latest/download/MannatHub.apk",
+  "downloadUrl": "https://github.com/tarsemji2024-alt/MannatHub/releases/latest/download/MannatHub.apk",
+  "releaseNotes": "नया 50-50 पोस्टर + कस्टमर कार्ड सिस्टम (ऊपर परमानेंट पोस्टर + नीचे नाम, पिता, मोबाइल, गाँव, पता, WO, डिवाइस सीरियल नंबर, सस्पेंड नोटिस और 2-लाइन चेतावनी) जोड़ा गया। Red Data, Jio और Phone Book में ऑटो-सेंड एकीकृत किया गया और सेंड होने के बाद पुरानी इमेज अपने-आप डिलीट हो जाएगी।",
+  "forceUpdate": false
+}
