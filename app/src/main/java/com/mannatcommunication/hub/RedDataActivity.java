@@ -1730,7 +1730,7 @@ public class RedDataActivity extends Activity {
     // Message sent to customers (editable from the "Message" link on the main screen).
     // {NAME} {WO} {RSN} {MOBILE} {VILLAGE} are filled in for each customer.
     static final String DEFAULT_MSG =
-        "नमस्ते {NAME} जी,\n\n" 
+        "नमस्ते {NAME} जी,\n\n" +
         "आपकी जानकारी:\n" +
         "नाम: {NAME}\n" +
         "पिता का नाम: {FATHER}\n" +
