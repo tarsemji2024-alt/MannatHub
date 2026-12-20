@@ -136,6 +136,12 @@
                 android:resource="@xml/hub_file_paths" />
         </provider>
             <activity
+            android:name=".SendDiagnosticsActivity"
+            android:exported="false"
+            android:label="WhatsApp Diagnostic Reports"
+            android:parentActivityName=".HubActivity" />
+
+        <activity
             android:name=".PhoneBookActivity"
             android:exported="false"
             android:launchMode="singleTop" />
