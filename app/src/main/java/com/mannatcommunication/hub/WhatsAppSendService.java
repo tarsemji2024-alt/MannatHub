@@ -1,6 +1,7 @@
 package com.mannatcommunication.hub;
 
 import android.accessibilityservice.AccessibilityService;
+import android.content.ClipData;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -18,65 +19,47 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * WhatsApp का "भेजें" बटन दबाता है, लेकिन सिर्फ़ तब जब मैसेज इसी ऐप से शुरू किया गया हो
- * (arm() के बाद 25 सेकंड तक)। बाक़ी समय यह कुछ नहीं करता।
- *
- * मैसेज जाने के बाद: 2 बार Back दबाकर WhatsApp बंद करता है, फिर ऐप को सामने ले आता है।
- * अगर नंबर WhatsApp पर नहीं है तो वह डायलॉग Cancel करके यही करता है।
- *
- * Jio और Red Data दोनों इसे इस्तेमाल करते हैं: arm()/disarm() (Jio), begin()/cancel() (Red Data), isEnabled(), result, appVisible
+ * WhatsApp ऑटो-सेंड सर्विस (सिंगल, क्लीन वर्ज़न):
+ * - ClipData + FLAG_GRANT_READ_URI_PERMISSION के साथ ACTION_SEND
+ * - 'jid' हटाया गया ताकि WhatsApp सीधे प्रीव्यू में न अटके
+ * - mode 0 (pasteImageIntoChat) को डिफ़ॉल्ट से हटाकर सीधे {1, 2} मोड
  */
 public class WhatsAppSendService extends AccessibilityService {
 
-    /** 0 = इंतज़ार, 1 = भेजें दब गया, 2 = भेजें बटन नहीं मिला (समय पूरा), 3 = नंबर WhatsApp पर नहीं है */
-    public static volatile int result = 0;
-    /** WhatsApp पर न मिला नंबर (स्क्रीन इसे पढ़कर मैसेज दिखाती है) */
+    public static volatile int result = 0; // 0=wait, 1=sent, 2=fail, 3=not on WA, 4=photo sent text pending
     public static volatile String notOnWa = null;
     private static volatile String lastNum = "";
-    /** MainActivity onResume/onPause में सेट करती है: ऐप अभी स्क्रीन पर है या नहीं */
     public static volatile boolean appVisible = false;
-    /** जो स्क्रीन (Red Data / Jio) अभी चल रही है: मैसेज जाने के बाद WhatsApp से वापस इसी पर आना है */
     public static volatile Class<?> returnTo = null;
 
     private static volatile WhatsAppSendService instance;
     private static volatile boolean armed = false;
     private static volatile long armedId = -1;
     private static volatile String armedStage = "4";
-    private static volatile String armedNum = "";      // इसी नंबर पर मैसेज के बाद ऑफ़र फ़ोटो जाएगी
+    private static volatile String armedNum = "";
     private static final long WAIT_MS = 45000;
-    /** true = फ़ोटो और मैसेज एक ही WhatsApp मैसेज (फ़ोटो ऊपर, कैप्शन नीचे) में जा रहे हैं, अलग से फ़ोटो नहीं जाएगी */
     private static volatile boolean armedCaption = false;
-    /** कैप्शन बहुत लंबा हो तो: पहले फ़ोटो जाती है, फिर यह पूरा मैसेज अलग से */
     private static volatile String twoPartText = null;
     private static volatile long ignoreUntil = 0;
 
-    /** फ़ेल होने का कारण (result = 2 होने पर) */
     public static volatile String failReason = "";
-    private static volatile boolean preparing = false;    // बिना सेव नंबर की चैट खुलने का इंतज़ार
+    private static volatile boolean preparing = false;
     private static final long CHAT_WAIT_MS = 15000;
-    private static volatile boolean needPreview = false;  // true = सिर्फ़ फ़ोटो वाली स्क्रीन पर "भेजें" दबे
+    private static volatile boolean needPreview = false;
     private static volatile String captionText = "";
     private static volatile boolean photoSent = false;
     private static volatile boolean sendWaitLogged = false;
-    private static volatile int attempt = 0;               // 0 = फ़ोटो+कैप्शन साथ, 1 = पहले फ़ोटो फिर मैसेज    // लंबा मैसेज: फ़ोटो गई, मैसेज बाक़ी
+    private static volatile int attempt = 0;
 
-    private static final long BEFORE_BACK_MS = 1500;  // मैसेज जाने का इंतज़ार
-    private static final long BETWEEN_BACK_MS = 900;  // दो Back के बीच का अंतर
+    private static final long BEFORE_BACK_MS = 1500;
+    private static final long BETWEEN_BACK_MS = 900;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private int backTries = 0;
 
-    /** हर कस्टमर का WhatsApp खोलने से ठीक पहले बुलाओ */
-    public static void arm(long customerId) {
-        arm(customerId, "4");
-    }
+    public static void arm(long customerId) { arm(customerId, "4"); }
+    public static void arm(long customerId, String stage) { arm(customerId, stage, ""); }
 
-    /** stage: "1", "2", "3", "P4" या "4" - कौन-सा मैसेज भेजा जा रहा है */
-    public static void arm(long customerId, String stage) {
-        arm(customerId, stage, "");
-    }
-
-    /** num: ग्राहक का WhatsApp नंबर (91 के साथ) - ऑफ़र फ़ोटो मैसेज के बाद इसी चैट में जाएगी */
     public static void arm(long customerId, String stage, String num) {
         armedNum = num == null ? "" : num;
         lastNum = armedNum;
@@ -98,17 +81,11 @@ public class WhatsAppSendService extends AccessibilityService {
         if (s != null) s.handler.post(s::startWatch);
     }
 
-    /**
-     * तीनों स्क्रीन का एक ही तरीका (ऑटो-सेंड चालू हो तब):
-     * 1) wa.me से नंबर की चैट खोलो  2) चैट खुली या नहीं पहचानो  3) फ़ोटो + कैप्शन भेजो।
-     * false = शुरू ही नहीं हो पाया।
-     */
     public static boolean send(long id, String stage, String num, String text) {
         sendImage = null;
         return sendInternal(id, stage, num, text);
     }
 
-    /** कस्टमर का बना हुआ कार्ड (JPG) भेजो: सिर्फ़ फ़ोटो, कैप्शन नहीं */
     public static boolean sendCard(long id, String stage, String num, File card) {
         sendImage = card;
         boolean ok = sendInternal(id, stage, num, "");
@@ -116,7 +93,6 @@ public class WhatsAppSendService extends AccessibilityService {
         return ok;
     }
 
-    /** ऑटो-सेंड बंद हो तब: कार्ड वाली फ़ोटो शेयर होकर खुलेगी, "भेजें" खुद दबाना होगा */
     public static boolean launchCard(Context ctx, String num, File card) {
         sendImage = card;
         return launchPhoto(ctx, num, "");
@@ -129,7 +105,6 @@ public class WhatsAppSendService extends AccessibilityService {
         return (f != null && f.exists()) ? f : OfferPhoto.file(c);
     }
 
-    /** भेजने के बाद कार्ड की अस्थायी फ़ाइल मिटा दो */
     private static void deleteCard() {
         File f = sendImage;
         sendImage = null;
@@ -150,12 +125,9 @@ public class WhatsAppSendService extends AccessibilityService {
         final String pkg = s.openChatScreen(num);
         if (pkg == null) { SendDiagnostics.fail(s, "Open WhatsApp chat", "WhatsApp and WhatsApp Business could not be opened"); disarm(); return false; }
         SendDiagnostics.step(s, "Open WhatsApp chat", "SUCCESS", "Opened package " + pkg);
-        // पहले 1.5 सेकंड रुको, ताकि पिछली खुली चैट को नई चैट न समझ लें
-        // startWatch() पुराने सारे काम मिटा देता है, इसलिए पहले वही चलाओ, उसके बाद चैट का इंतज़ार लगाओ
         s.handler.post(() -> {
             s.startWatch();
-            s.handler.postDelayed(
-                    () -> s.waitForChat(num, pkg, System.currentTimeMillis() + CHAT_WAIT_MS), 1500);
+            s.handler.postDelayed(() -> s.waitForChat(num, pkg, System.currentTimeMillis() + CHAT_WAIT_MS), 1500);
         });
         return true;
     }
@@ -196,8 +168,8 @@ public class WhatsAppSendService extends AccessibilityService {
 
     private static volatile String fullText = "";
     private static volatile String triedModes = "";
-    private static volatile int modeNow = 0;
-    private int[] order = {0, 1, 2};
+    private static volatile int modeNow = 1;
+    private int[] order = {1, 2};
     private int orderIdx = 0;
     private static final String[] MODE_NAME = {"चैट में फ़ोटो paste", "फ़ोटो+कैप्शन शेयर", "पहले फ़ोटो फिर मैसेज"};
 
@@ -206,16 +178,14 @@ public class WhatsAppSendService extends AccessibilityService {
         SendDiagnostics.step(this, "Prepare card for chat", "SUCCESS", "WhatsApp chat is ready; preparing image share");
         fullText = captionText;
         triedModes = "";
-        // इस फ़ोन पर पिछली बार जो तरीका चला, वही सबसे पहले
-        int first = getSharedPreferences("wa_send", MODE_PRIVATE).getInt("mode3", 0);
-        order = new int[]{first, (first + 1) % 3, (first + 2) % 3};
+        order = new int[]{1, 2}; // mode 0 (pasteImageIntoChat) skipped
         orderIdx = 0;
         nextMode(num, pkg);
     }
 
     private void nextMode(final String num, final String pkg) {
         if (orderIdx >= order.length) {
-            fail("फ़ोटो चैट में नहीं जा सकी (तीनों तरीके आज़माए: " + triedModes + ")");
+            fail("फ़ोटो चैट में नहीं जा सकी (आज़माए गए तरीके: " + triedModes + ")");
             return;
         }
         final int mode = order[orderIdx++];
@@ -227,50 +197,27 @@ public class WhatsAppSendService extends AccessibilityService {
         ignoreUntil = System.currentTimeMillis() + 1200;
         startWatch();
         boolean ok;
-        if (mode == 0) {
-            ok = pasteImageIntoChat(pkg);
-        } else if (mode == 1) {
+        if (mode == 1) {
             ok = launch(this, num, fullText, pkg);
         } else {
             twoPartText = fullText;
             captionText = "";
             ok = launch(this, num, "", pkg);
         }
-        if (!ok) { SendDiagnostics.step(this, "Attach card", "FAIL", MODE_NAME[mode] + " could not start"); nextMode(num, pkg); return; }
+        if (!ok) {
+            SendDiagnostics.step(this, "Attach card", "FAIL", MODE_NAME[mode] + " could not start");
+            nextMode(num, pkg);
+            return;
+        }
         SendDiagnostics.step(this, "Attach card", "SUCCESS", MODE_NAME[mode] + " started; waiting for preview");
         poll();
         final int mine = orderIdx;
-        // इस तरीके से फ़ोटो वाली स्क्रीन न आई तो अगला तरीका
         handler.postDelayed(() -> {
             if (!armed || result != 0 || !needPreview || photoSent || orderIdx != mine) return;
             nextMode(num, pkg);
-        }, mode == 0 ? 5000 : 9000);
+        }, 9000);
     }
 
-    /** फ़ोटो को क्लिपबोर्ड पर रखकर चैट के मैसेज-बॉक्स में Paste करवाता है (सेव न किए नंबर पर भी चलता है) */
-    private boolean pasteImageIntoChat(String pkg) {
-        try {
-            File f = imageFor(this);
-            if (f == null) return false;
-            Uri uri = androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", f);
-            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            if (cm == null) return false;
-            cm.setPrimaryClip(android.content.ClipData.newUri(getContentResolver(), "photo", uri));
-            grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            AccessibilityNodeInfo root = getRootInActiveWindow();
-            if (root == null) return false;
-            List<AccessibilityNodeInfo> entry = root.findAccessibilityNodeInfosByViewId(pkg + ":id/entry");
-            AccessibilityNodeInfo box = (entry != null && !entry.isEmpty()) ? entry.get(0) : findEditable(root, 0);
-            if (box == null) return false;
-            box.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
-            box.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-            return box.performAction(AccessibilityNodeInfo.ACTION_PASTE);
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    /** WhatsApp घटना न भेजे तब भी स्क्रीन देखते रहो */
     private void poll() {
         handler.postDelayed(() -> {
             if (!armed || result != 0) return;
@@ -290,12 +237,10 @@ public class WhatsAppSendService extends AccessibilityService {
         result = half ? 4 : 2;
         SendNotes.set(this, lastNum, failReason);
         copyReport(why);
-        deleteCard();
         handler.removeCallbacksAndMessages(null);
         closeWhatsApp();
     }
 
-    /** फ़ेल होने पर: कारण + WhatsApp की स्क्रीन की जानकारी क्लिपबोर्ड पर, ताकि सीधे पेस्ट करके भेजी जा सके */
     private void copyReport(String why) {
         try {
             AccessibilityNodeInfo root = getRootInActiveWindow();
@@ -304,13 +249,12 @@ public class WhatsAppSendService extends AccessibilityService {
                     + "\ncaptionLen: " + fullText.length() + "\nandroid: " + android.os.Build.VERSION.SDK_INT
                     + " " + android.os.Build.MANUFACTURER + "\n---screen---\n" + screen;
             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("send-debug", rep));
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("send-debug", rep));
             Toast.makeText(getApplicationContext(), "नहीं गया: " + why + "\n(डिटेल कॉपी हो गई, चैट में पेस्ट करके भेज दें)",
                     Toast.LENGTH_LONG).show();
         } catch (Exception ignored) { }
     }
 
-    /** ऑटो-सेंड बंद हो तब: फ़ोटो + पूरा मैसेज कैप्शन में, "भेजें" आप खुद दबाएँ */
     public static boolean launchPhoto(Context ctx, String num, String caption) {
         boolean ok = launch(ctx, num, caption, "com.whatsapp");
         if (!ok) ok = launch(ctx, num, caption, "com.whatsapp.w4b");
@@ -327,9 +271,9 @@ public class WhatsAppSendService extends AccessibilityService {
             Uri uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", f);
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType(OfferPhoto.mime(f));
+            i.setClipData(ClipData.newUri(ctx.getContentResolver(), "card", uri));
             i.putExtra(Intent.EXTRA_STREAM, uri);
             if (caption != null && !caption.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, caption);
-            i.putExtra("jid", num + "@s.whatsapp.net");
             i.setPackage(pkg);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
             ctx.grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -342,14 +286,12 @@ public class WhatsAppSendService extends AccessibilityService {
         }
     }
 
-    /** फ़ोटो न लगी हो तो पहले लगवाओ; true = अभी मत भेजो */
     public static boolean needPhoto(android.app.Activity a) {
         if (OfferPhoto.has(a)) return false;
         new android.app.AlertDialog.Builder(a)
                 .setTitle("पहले फ़ोटो लगाओ")
                 .setMessage("फ़ोटो चुनने के बाद दोबारा Send दबाइए।")
-                .setPositiveButton("फ़ोटो चुनें", (d, w) ->
-                        a.startActivity(new Intent(a, OfferPhotoPickerActivity.class)))
+                .setPositiveButton("फ़ोटो चुनें", (d, w) -> a.startActivity(new Intent(a, OfferPhotoPickerActivity.class)))
                 .setNegativeButton("Cancel", null)
                 .show();
         return true;
@@ -365,46 +307,32 @@ public class WhatsAppSendService extends AccessibilityService {
         if (s != null) s.handler.post(() -> s.handler.removeCallbacksAndMessages(null));
     }
 
-    /** Red Data स्क्रीन के पुराने नाम: begin() / cancel() / isEnabled() */
     public static void begin() { arm(-1, "4", ""); }
-
     public static void begin(String num) { arm(-1, "4", num); }
-
-    public static void cancel() {
-        disarm();
-        result = 0;
-    }
-
+    public static void cancel() { disarm(); result = 0; }
     public static boolean isEnabled() { return instance != null; }
 
     private static long lastWarnAt = 0;
 
-    /**
-     * सेटिंग में चालू है पर सेवा अभी जुड़ी नहीं: ऐप खुलते ही सेवा को जुड़ने में 1-2 सेकंड लगते हैं,
-     * इसलिए पहले रुककर दोबारा देखो; अब भी न जुड़ी हो तभी बताओ, और 10 मिनट में एक बार से ज़्यादा नहीं।
-     */
     public static void warnIfOff(final Context ctx) {
         if (ctx == null || isEnabled()) return;
         final Context app = ctx.getApplicationContext();
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
                 if (isEnabled() || !isEnabled(app)) return;
                 long now = System.currentTimeMillis();
                 if (now - lastWarnAt < 10 * 60 * 1000L) return;
                 lastWarnAt = now;
-                Toast.makeText(app, "ऑटो-सेंड सेवा जुड़ी नहीं है: ऐप को Recent से हटाकर दोबारा खोलें, "
-                        + "या Settings > Accessibility में बंद करके फिर चालू करें", Toast.LENGTH_LONG).show();
+                Toast.makeText(app, "ऑटो-सेंड सेवा जुड़ी नहीं है: ऐप को Recent से हटाकर दोबारा खोलें, या Settings > Accessibility में बंद करके फिर चालू करें", Toast.LENGTH_LONG).show();
             } catch (Exception ignored) { }
         }, 2500);
     }
 
-    /** चालू सर्विस (नाम-सर्च इसी से Truecaller की स्क्रीन पढ़ता है); बंद हो तो null */
     static WhatsAppSendService live() { return instance; }
 
     public static boolean isEnabled(Context ctx) {
         if (instance != null) return true;
-        String enabled = Settings.Secure.getString(ctx.getContentResolver(),
-                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        String enabled = Settings.Secure.getString(ctx.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         if (enabled == null) return false;
         ComponentName cn = new ComponentName(ctx, WhatsAppSendService.class);
         String full = cn.flattenToString();
@@ -422,28 +350,13 @@ public class WhatsAppSendService extends AccessibilityService {
         handler.removeCallbacksAndMessages(null);
         backTries = 0;
         handler.postDelayed(() -> {
-            if (armed && result == 0) fail(needPreview
-                    ? "WhatsApp ने फ़ोटो सीधे चैट में नहीं खोली" : "Send बटन नहीं मिला");
+            if (armed && result == 0) fail(needPreview ? "WhatsApp ने फ़ोटो सीधे चैट में नहीं खोली" : "Send बटन नहीं मिला");
         }, WAIT_MS);
     }
 
-    @Override
-    protected void onServiceConnected() {
-        super.onServiceConnected();
-        instance = this;
-    }
-
-    @Override
-    public boolean onUnbind(Intent intent) {
-        instance = null;
-        return super.onUnbind(intent);
-    }
-
-    @Override
-    public void onDestroy() {
-        instance = null;
-        super.onDestroy();
-    }
+    @Override protected void onServiceConnected() { super.onServiceConnected(); instance = this; }
+    @Override public boolean onUnbind(Intent intent) { instance = null; return super.onUnbind(intent); }
+    @Override public void onDestroy() { instance = null; super.onDestroy(); }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
@@ -473,7 +386,6 @@ public class WhatsAppSendService extends AccessibilityService {
         }
 
         if (needPreview) {
-            // चैट वाली स्क्रीन पर कुछ न दबाओ, सिर्फ़ फ़ोटो वाली स्क्रीन पर
             List<AccessibilityNodeInfo> head = root.findAccessibilityNodeInfosByViewId(p + ":id/conversation_contact_name");
             if (head != null && !head.isEmpty()) return;
             if (!captionText.isEmpty()) {
@@ -487,7 +399,6 @@ public class WhatsAppSendService extends AccessibilityService {
                     return;
                 }
                 if (got.length() < want.length() * 9 / 10) {
-                    // WhatsApp ने कैप्शन काट दिया: पहले फ़ोटो, फिर पूरा मैसेज
                     setText(box, "");
                     twoPartText = captionText;
                     captionText = "";
@@ -500,9 +411,7 @@ public class WhatsAppSendService extends AccessibilityService {
         SendDiagnostics.step(this, "Find Send button", "SUCCESS", "Send control located");
         if (!click(send)) { SendDiagnostics.step(this, "Press Send", "FAIL", "Accessibility click action was rejected"); return; }
         SendDiagnostics.step(this, "Press Send", "SUCCESS", "WhatsApp Send button was clicked");
-        if (needPreview) {
-            getSharedPreferences("wa_send", MODE_PRIVATE).edit().putInt("mode3", modeNow).apply();
-        }
+        if (needPreview) getSharedPreferences("wa_send", MODE_PRIVATE).edit().putInt("mode3", modeNow).apply();
         if (needPreview && twoPartText != null) {
             final String text = twoPartText;
             twoPartText = null;
@@ -566,7 +475,6 @@ public class WhatsAppSendService extends AccessibilityService {
         }
     }
 
-    // "The phone number ... isn't on WhatsApp" डायलॉग: Cancel दबाओ, फिर Back से बाहर निकलकर ऐप पर लौटो
     private boolean handleNotOnWhatsApp(AccessibilityNodeInfo root) {
         if (!hasNotOnWhatsAppText(root, 0)) return false;
         AccessibilityNodeInfo cancel = null;
@@ -576,7 +484,7 @@ public class WhatsAppSendService extends AccessibilityService {
             List<AccessibilityNodeInfo> t = root.findAccessibilityNodeInfosByText("Cancel");
             if (t != null && !t.isEmpty()) cancel = t.get(0);
         }
-        if (cancel != null) click(cancel);            // न दबे तो भी नीचे के Back डायलॉग हटा देंगे
+        if (cancel != null) click(cancel);
         long id = armedId;
         armed = false;
         armedId = -1;
@@ -637,21 +545,18 @@ public class WhatsAppSendService extends AccessibilityService {
         return false;
     }
 
-    // ---------- भेजने के बाद: 2 बार Back, फिर ऐप ----------
     private void closeWhatsApp() {
-        pressBackIfWhatsApp();                       // पहला Back (कीबोर्ड / चैट)
+        pressBackIfWhatsApp();
         handler.postDelayed(() -> {
-            pressBackIfWhatsApp();                   // दूसरा Back (WhatsApp बंद)
-            handler.postDelayed(this::returnToApp, BETWEEN_BACK_MS);   // अब ऐप सामने लाओ
+            pressBackIfWhatsApp();
+            handler.postDelayed(this::returnToApp, BETWEEN_BACK_MS);
         }, BETWEEN_BACK_MS);
     }
 
-    /** Back सिर्फ़ तब दबाओ जब हमारा ऐप सामने न हो, ताकि अपने ऐप में Back न लगे */
     private void pressBackIfWhatsApp() {
         if (!appVisible) performGlobalAction(GLOBAL_ACTION_BACK);
     }
 
-    // ---------- WhatsApp से वापस ऐप पर ----------
     private void returnToApp() {
         backTries = 0;
         tryReturn();
@@ -664,12 +569,10 @@ public class WhatsAppSendService extends AccessibilityService {
             Intent i = target != null ? new Intent(this, target)
                     : getPackageManager().getLaunchIntentForPackage(getPackageName());
             if (i != null) {
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-                        | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 startActivity(i);
             }
         } catch (Exception ignored) { }
-        // ऐप फिर भी सामने नहीं आया तो बैक दबाओ (ऐप स्क्रीन पर हो तो कभी बैक नहीं दबता)
         handler.postDelayed(() -> {
             if (!appVisible && backTries < 3) {
                 backTries++;
@@ -679,6 +582,5 @@ public class WhatsAppSendService extends AccessibilityService {
         }, 1200);
     }
 
-    @Override
-    public void onInterrupt() { }
+    @Override public void onInterrupt() { }
 }
