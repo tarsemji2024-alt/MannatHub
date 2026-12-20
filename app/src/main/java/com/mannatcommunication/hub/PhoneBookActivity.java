@@ -271,6 +271,7 @@ public class PhoneBookActivity extends Activity {
         root.addView(listWrap, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         setContentView(root);
+        DiagnosticsShortcut.attach(this);
         updateVillageButton();
         reload();
     }
@@ -1479,6 +1480,8 @@ public class PhoneBookActivity extends Activity {
         if (WhatsAppSendService.needPhoto(this)) return;
         String d = tenDigits(c.mobile);
         if (d.length() < 10) {
+            SendDiagnostics.start(this, "Phone Book Activity", c.mobile);
+            SendDiagnostics.fail(this, "Validate number", "Mobile number must contain 10 digits");
             store.setSent(c, "No mobile number");
             c.waSent = "No mobile number";
             reload();
@@ -1505,7 +1508,9 @@ public class PhoneBookActivity extends Activity {
     /** फ़ोटो हो तो फ़ोटो ऊपर + मैसेज नीचे; फ़ोटो न हो तो सिर्फ़ मैसेज */
     private boolean openChat(PhoneBookStore.Contact c, boolean auto) {
         String d = tenDigits(c.mobile);
+        SendDiagnostics.start(this, "Phone Book Activity", c.mobile);
         if (d.length() < 10) {
+            SendDiagnostics.fail(this, "Validate number", "Mobile number must contain 10 digits");
             store.setSent(c, "No mobile number");
             c.waSent = "No mobile number";
             reload();
@@ -1523,10 +1528,10 @@ public class PhoneBookActivity extends Activity {
             keep.append(line).append('\n');
         }
         File card = CardMaker.make(this, cd, keep.toString().trim());
-        if (card == null) { toast("कार्ड नहीं बन पाया (फ़ोटो जाँचें)"); return false; }
+        if (card == null) { SendDiagnostics.fail(this, "Build card", "CardMaker returned null; check offer photo and card data"); toast("कार्ड नहीं बन पाया (फ़ोटो जाँचें)"); return false; }
         boolean ok = auto ? WhatsAppSendService.sendCard(-1, "PB", num, card)
                 : WhatsAppSendService.launchCard(this, num, card);
-        if (!ok) toast("WhatsApp नहीं खुला");
+        if (!ok) { SendDiagnostics.fail(this, "Start WhatsApp send", "sendCard/launchCard returned false"); toast("WhatsApp नहीं खुला"); }
         return ok;
     }
 

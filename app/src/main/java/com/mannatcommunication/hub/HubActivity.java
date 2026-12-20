@@ -306,6 +306,7 @@ public class HubActivity extends Activity {
         root.addView(tvAccess, lp(-1, -2, 0, 8, 0, 0));
 
         setContentView(sv);
+        DiagnosticsShortcut.attach(this);
         SyncManager.get(this).addUiListener(syncRefresh);
         SyncManager.get(this).startIfConfigured();          // पहले से जुड़ा हो तो चुपचाप चालू
         handleLaunchIntent(getIntent());

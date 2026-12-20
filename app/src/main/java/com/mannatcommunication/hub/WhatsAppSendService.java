@@ -57,6 +57,7 @@ public class WhatsAppSendService extends AccessibilityService {
     private static volatile boolean needPreview = false;  // true = सिर्फ़ फ़ोटो वाली स्क्रीन पर "भेजें" दबे
     private static volatile String captionText = "";
     private static volatile boolean photoSent = false;
+    private static volatile boolean sendWaitLogged = false;
     private static volatile int attempt = 0;               // 0 = फ़ोटो+कैप्शन साथ, 1 = पहले फ़ोटो फिर मैसेज    // लंबा मैसेज: फ़ोटो गई, मैसेज बाक़ी
 
     private static final long BEFORE_BACK_MS = 1500;  // मैसेज जाने का इंतज़ार
@@ -82,6 +83,7 @@ public class WhatsAppSendService extends AccessibilityService {
         notOnWa = null;
         needPreview = false;
         photoSent = false;
+        sendWaitLogged = false;
         attempt = 0;
         captionText = "";
         armedCaption = false;
@@ -136,13 +138,18 @@ public class WhatsAppSendService extends AccessibilityService {
 
     private static boolean sendInternal(long id, String stage, String num, String text) {
         final WhatsAppSendService s = instance;
-        if (s == null || imageFor(s) == null) return false;
+        if (TextUtils.isEmpty(SendDiagnostics.currentId()) && s != null) SendDiagnostics.start(s, "WhatsApp", num);
+        if (s == null) { SendDiagnostics.fail(null, "Accessibility service", "WhatsApp Accessibility Service is not connected"); return false; }
+        if (imageFor(s) == null) { SendDiagnostics.fail(s, "Card image", "Card image file is missing"); return false; }
+        SendDiagnostics.step(s, "Accessibility service", "SUCCESS", "Service connected");
+        SendDiagnostics.step(s, "Open WhatsApp chat", "RUNNING", "Opening chat for " + num);
         arm(id, stage, num);
         captionText = text == null ? "" : text.trim();
         needPreview = true;
         preparing = true;
         final String pkg = s.openChatScreen(num);
-        if (pkg == null) { disarm(); return false; }
+        if (pkg == null) { SendDiagnostics.fail(s, "Open WhatsApp chat", "WhatsApp and WhatsApp Business could not be opened"); disarm(); return false; }
+        SendDiagnostics.step(s, "Open WhatsApp chat", "SUCCESS", "Opened package " + pkg);
         // पहले 1.5 सेकंड रुको, ताकि पिछली खुली चैट को नई चैट न समझ लें
         // startWatch() पुराने सारे काम मिटा देता है, इसलिए पहले वही चलाओ, उसके बाद चैट का इंतज़ार लगाओ
         s.handler.post(() -> {
@@ -173,12 +180,14 @@ public class WhatsAppSendService extends AccessibilityService {
             List<AccessibilityNodeInfo> entry = root.findAccessibilityNodeInfosByViewId(pkg + ":id/entry");
             boolean late = System.currentTimeMillis() > until - CHAT_WAIT_MS + 3500;
             if ((entry != null && !entry.isEmpty()) || (late && findEditable(root, 0) != null)) {
+                SendDiagnostics.step(this, "Find customer chat", "SUCCESS", "WhatsApp chat input detected");
                 sharePhotoToChat(num, pkg);
                 return;
             }
             if (handleNotOnWhatsApp(root)) { preparing = false; return; }
         }
         if (System.currentTimeMillis() > until) {
+            SendDiagnostics.step(this, "Find customer chat", "FAIL", "Chat input not detected within " + CHAT_WAIT_MS + " ms");
             fail("चैट नहीं खुली");
             return;
         }
@@ -194,6 +203,7 @@ public class WhatsAppSendService extends AccessibilityService {
 
     private void sharePhotoToChat(final String num, final String pkg) {
         preparing = false;
+        SendDiagnostics.step(this, "Prepare card for chat", "SUCCESS", "WhatsApp chat is ready; preparing image share");
         fullText = captionText;
         triedModes = "";
         // इस फ़ोन पर पिछली बार जो तरीका चला, वही सबसे पहले
@@ -209,6 +219,7 @@ public class WhatsAppSendService extends AccessibilityService {
             return;
         }
         final int mode = order[orderIdx++];
+        SendDiagnostics.step(this, "Attach card", "RUNNING", "Trying " + MODE_NAME[mode]);
         modeNow = mode;
         triedModes += (triedModes.isEmpty() ? "" : ", ") + MODE_NAME[mode];
         captionText = fullText;
@@ -225,7 +236,8 @@ public class WhatsAppSendService extends AccessibilityService {
             captionText = "";
             ok = launch(this, num, "", pkg);
         }
-        if (!ok) { nextMode(num, pkg); return; }
+        if (!ok) { SendDiagnostics.step(this, "Attach card", "FAIL", MODE_NAME[mode] + " could not start"); nextMode(num, pkg); return; }
+        SendDiagnostics.step(this, "Attach card", "SUCCESS", MODE_NAME[mode] + " started; waiting for preview");
         poll();
         final int mine = orderIdx;
         // इस तरीके से फ़ोटो वाली स्क्रीन न आई तो अगला तरीका
@@ -273,6 +285,8 @@ public class WhatsAppSendService extends AccessibilityService {
         armedId = -1;
         preparing = false;
         failReason = half ? "फ़ोटो गई, मैसेज नहीं गया" : why;
+        if (sendWaitLogged) SendDiagnostics.step(this, "Find Send button", "FAIL", "Timed out before WhatsApp exposed a usable Send button");
+        SendDiagnostics.fail(this, half ? "Send message" : "WhatsApp send pipeline", failReason);
         result = half ? 4 : 2;
         SendNotes.set(this, lastNum, failReason);
         copyReport(why);
@@ -298,12 +312,17 @@ public class WhatsAppSendService extends AccessibilityService {
 
     /** ऑटो-सेंड बंद हो तब: फ़ोटो + पूरा मैसेज कैप्शन में, "भेजें" आप खुद दबाएँ */
     public static boolean launchPhoto(Context ctx, String num, String caption) {
-        return launch(ctx, num, caption, "com.whatsapp") || launch(ctx, num, caption, "com.whatsapp.w4b");
+        boolean ok = launch(ctx, num, caption, "com.whatsapp");
+        if (!ok) ok = launch(ctx, num, caption, "com.whatsapp.w4b");
+        if (!ok) SendDiagnostics.fail(ctx, "Open manual WhatsApp share", "Neither WhatsApp nor WhatsApp Business could open the share intent");
+        else SendDiagnostics.finish(ctx, "AWAITING_MANUAL_SEND");
+        return ok;
     }
 
     private static boolean launch(Context ctx, String num, String caption, String pkg) {
         File f = imageFor(ctx);
-        if (f == null || !f.exists()) return false;
+        if (f == null || !f.exists()) { SendDiagnostics.fail(ctx, "Attach card", "Card image file is missing"); return false; }
+        SendDiagnostics.step(ctx, "Open manual WhatsApp share", "RUNNING", "Target package=" + pkg);
         try {
             Uri uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", f);
             Intent i = new Intent(Intent.ACTION_SEND);
@@ -315,8 +334,10 @@ public class WhatsAppSendService extends AccessibilityService {
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
             ctx.grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
             ctx.startActivity(i);
+            SendDiagnostics.step(ctx, "Open WhatsApp share", "SUCCESS", "Share intent opened for " + pkg + "; waiting for WhatsApp preview");
             return true;
         } catch (Exception e) {
+            SendDiagnostics.step(ctx, "Open manual WhatsApp share", "INFO", pkg + " failed: " + e.getClass().getSimpleName() + ": " + String.valueOf(e.getMessage()));
             return false;
         }
     }
@@ -443,7 +464,13 @@ public class WhatsAppSendService extends AccessibilityService {
         if (!p.equals("com.whatsapp") && !p.equals("com.whatsapp.w4b")) return;
         if (!needPreview && handleNotOnWhatsApp(root)) return;
         AccessibilityNodeInfo send = findSend(root, p);
-        if (send == null) return;
+        if (send == null) {
+            if (!sendWaitLogged) {
+                sendWaitLogged = true;
+                SendDiagnostics.step(this, "Find Send button", "RUNNING", "WhatsApp screen detected; waiting for Send control");
+            }
+            return;
+        }
 
         if (needPreview) {
             // चैट वाली स्क्रीन पर कुछ न दबाओ, सिर्फ़ फ़ोटो वाली स्क्रीन पर
@@ -470,7 +497,9 @@ public class WhatsAppSendService extends AccessibilityService {
             }
         }
 
-        if (!click(send)) return;
+        SendDiagnostics.step(this, "Find Send button", "SUCCESS", "Send control located");
+        if (!click(send)) { SendDiagnostics.step(this, "Press Send", "FAIL", "Accessibility click action was rejected"); return; }
+        SendDiagnostics.step(this, "Press Send", "SUCCESS", "WhatsApp Send button was clicked");
         if (needPreview) {
             getSharedPreferences("wa_send", MODE_PRIVATE).edit().putInt("mode3", modeNow).apply();
         }
@@ -493,6 +522,7 @@ public class WhatsAppSendService extends AccessibilityService {
         armed = false;
         armedId = -1;
         result = 1;
+        SendDiagnostics.success(this, "Send result", "WhatsApp Send button clicked; accessibility flow completed");
         handler.removeCallbacksAndMessages(null);
         SendNotes.set(this, lastNum, "");
         deleteCard();
@@ -551,6 +581,7 @@ public class WhatsAppSendService extends AccessibilityService {
         armed = false;
         armedId = -1;
         result = 3;
+        SendDiagnostics.fail(this, "Check WhatsApp number", SendNotes.NOT_ON_WA);
         notOnWa = lastNum;
         SendNotes.set(this, lastNum, SendNotes.NOT_ON_WA);
         handler.removeCallbacksAndMessages(null);

@@ -166,6 +166,7 @@ public class RedDataActivity extends Activity {
         super.onCreate(b);
         SyncManager.get(this).addUiListener(syncReload);
         setContentView(R.layout.rd_activity_main);
+        DiagnosticsShortcut.attach(this);
         search = findViewById(R.id.search);
         buildVillageBar();
         searchGestures = SearchBoxGestures.attach(search);      // एक टैप = लिखो (कीबोर्ड)
@@ -1849,7 +1850,9 @@ public class RedDataActivity extends Activity {
 
     boolean openWhatsApp(Customer c, boolean auto) {
         String num = waNumber(c.mobile);
+        SendDiagnostics.start(this, "Red Data Activity", num == null ? c.mobile : num);
         if (num == null) {
+            SendDiagnostics.fail(this, "Validate number", "Invalid or missing mobile number");
             c.waSent = "No mobile number";
             saveData();
             applyFilter();
@@ -1872,12 +1875,13 @@ public class RedDataActivity extends Activity {
                 "{WO}", "{RSN}", "{DEVICES}", "{IDU}", "{STB}", "{ODU}", "{C6}"), c);
         File card = CardMaker.make(this, d, msg);
         if (card == null) {
+            SendDiagnostics.fail(this, "Build card", "CardMaker returned null; check offer photo and card data");
             Toast.makeText(this, "कार्ड नहीं बन पाया (फ़ोटो जाँचें)", Toast.LENGTH_LONG).show();
             return false;
         }
         boolean ok = auto ? WhatsAppSendService.sendCard(-1, "4", num, card)
                 : WhatsAppSendService.launchCard(this, num, card);
-        if (!ok) Toast.makeText(this, "WhatsApp नहीं खुला", Toast.LENGTH_LONG).show();
+        if (!ok) { SendDiagnostics.fail(this, "Start WhatsApp send", "sendCard/launchCard returned false"); Toast.makeText(this, "WhatsApp नहीं खुला", Toast.LENGTH_LONG).show(); }
         return ok;
     }
 

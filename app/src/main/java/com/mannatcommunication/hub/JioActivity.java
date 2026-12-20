@@ -124,6 +124,7 @@ public class JioActivity extends Activity {
         super.onCreate(savedInstanceState);
         SyncManager.get(this).addUiListener(syncReload);
         setContentView(R.layout.jio_activity_main);
+        DiagnosticsShortcut.attach(this);
 
         dbHelper = new DBHelper(this);
         etCustomerName = findViewById(R.id.etCustomerName);
@@ -1079,14 +1080,18 @@ public class JioActivity extends Activity {
     }
 
     private void openWhatsApp(CustomerItem c, String num, boolean auto, String stage) {
+        SendDiagnostics.start(this, "Jio Activity", num);
+        SendDiagnostics.step(this, "Validate customer", "SUCCESS", "Customer id=" + c.id + ", stage=" + stage);
         File card = jioCard(c, stage);
         if (card == null) {
+            SendDiagnostics.fail(this, "Build card", "CardMaker returned null; check offer photo and card data");
             Toast.makeText(this, "कार्ड नहीं बन पाया (फ़ोटो जाँचें)", Toast.LENGTH_SHORT).show();
             return;
         }
         boolean ok = auto ? WhatsAppSendService.sendCard(c.id, stage, num, card)
                 : WhatsAppSendService.launchCard(this, num, card);
         if (!ok) {
+            SendDiagnostics.fail(this, "Start WhatsApp send", "sendCard/launchCard returned false");
             Toast.makeText(this, "WhatsApp नहीं खुला", Toast.LENGTH_SHORT).show();
             return;
         }
@@ -2295,9 +2300,12 @@ public class JioActivity extends Activity {
 
     private boolean waOpenWhatsApp(CustomerItem c, String stage) {
         String num = Reminder.waNumber(c.mobile);
-        if (num == null) return false;
+        SendDiagnostics.start(this, "Jio Activity (Queue)", num == null ? c.mobile : num);
+        if (num == null) { SendDiagnostics.fail(this, "Validate number", "Invalid or missing mobile number"); return false; }
+        SendDiagnostics.step(this, "Validate customer", "SUCCESS", "Customer id=" + c.id + ", stage=" + stage);
         File card = jioCard(c, stage);
-        if (card == null || !WhatsAppSendService.sendCard(c.id, stage, num, card)) return false;
+        if (card == null) { SendDiagnostics.fail(this, "Build card", "CardMaker returned null"); return false; }
+        if (!WhatsAppSendService.sendCard(c.id, stage, num, card)) { SendDiagnostics.fail(this, "Start WhatsApp send", "sendCard returned false"); return false; }
         incrementWaCount(c.id);
         return true;
     }

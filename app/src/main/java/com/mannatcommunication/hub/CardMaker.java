@@ -46,11 +46,11 @@ final class CardMaker {
     static File cardFile(Context c) {
         File d = new File(c.getFilesDir(), "offer");
         if (!d.exists()) d.mkdirs();
-        return new File(d, "card_tmp.jpg");
+        return new File(d, "card_" + java.util.UUID.randomUUID().toString().replace("-", "") + ".jpg");
     }
 
     static void deleteTemp(Context c) {
-        try { cardFile(c).delete(); } catch (Exception ignored) { }
+        try { new File(new File(c.getFilesDir(), "offer"), "card_tmp.jpg").delete(); } catch (Exception ignored) { }
     }
 
     /** null = बन नहीं पाया (पोस्टर फ़ोटो नहीं मिली वग़ैरह) */
@@ -58,7 +58,7 @@ final class CardMaker {
         Bitmap poster = null, out = null;
         try {
             File pf = OfferPhoto.file(ctx);
-            if (pf == null) return null;
+            if (pf == null) { SendDiagnostics.step(ctx, "Build card", "FAIL", "Offer photo file is missing"); return null; }
             BitmapFactory.Options bo = new BitmapFactory.Options();
             bo.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(pf.getAbsolutePath(), bo);
@@ -67,7 +67,7 @@ final class CardMaker {
             bo.inJustDecodeBounds = false;
             bo.inSampleSize = sample;
             poster = BitmapFactory.decodeFile(pf.getAbsolutePath(), bo);
-            if (poster == null) return null;
+            if (poster == null) { SendDiagnostics.step(ctx, "Build card", "FAIL", "Offer photo could not be decoded"); return null; }
             int ph = Math.round(poster.getHeight() * (W / (float) poster.getWidth()));
 
             float pad = W * 0.045f;
@@ -206,8 +206,10 @@ final class CardMaker {
             try (FileOutputStream fo = new FileOutputStream(f)) {
                 out.compress(Bitmap.CompressFormat.JPEG, 92, fo);
             }
+            SendDiagnostics.step(ctx, "Build card", "SUCCESS", "Card image created: " + f.getName() + ", bytes=" + f.length());
             return f;
         } catch (Throwable t) {
+            SendDiagnostics.step(ctx, "Build card", "FAIL", t.getClass().getSimpleName() + ": " + String.valueOf(t.getMessage()));
             return null;
         } finally {
             if (poster != null) poster.recycle();
