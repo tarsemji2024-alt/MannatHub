@@ -2,6 +2,7 @@
 <paths>
     <!-- Red Data -->
     <cache-path name="share" path="share/" />
+    <cache-path name="wa_cards" path="wa_cards/" />
     <!-- Jio Customers -->
     <cache-path name="backups" path="backups/" />
     <cache-path name="photo_tmp" path="photo_tmp/" />
