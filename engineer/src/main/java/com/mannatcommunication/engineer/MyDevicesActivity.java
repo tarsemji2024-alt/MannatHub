@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -23,6 +24,8 @@ import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.core.content.FileProvider;
+
 import com.google.android.gms.common.moduleinstall.ModuleInstall;
 import com.google.android.gms.common.moduleinstall.ModuleInstallClient;
 import com.google.android.gms.common.moduleinstall.ModuleInstallRequest;
@@ -30,12 +33,16 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanner;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/** इंजीनियर की अपनी All Devices: तीन सूचियाँ, स्कैन / टाइप करके जोड़ना, दबाकर रखकर चुनना और 🗑 से मिटाना */
+/** इंजीनियर की अपनी All Devices: तीन सूचियाँ, स्कैन / टाइप करके जोड़ना, दबाकर रखकर चुनना, 🗑 से मिटाना और Excel शेयर करना */
 public class MyDevicesActivity extends Activity {
 
     private DevStore store;
@@ -70,7 +77,14 @@ public class MyDevicesActivity extends Activity {
         back.setOnClickListener(v -> onBackPressed());
         head.addView(back);
         head.addView(Ui.text(this, "My Devices", 22, 0xFFFFFFFF, true), new LinearLayout.LayoutParams(0, -2, 1f));
+
+        TextView shareBtn = Ui.text(this, "📊 Share", 14, 0xFFFFFFFF, true);
+        shareBtn.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
+        shareBtn.setBackground(Ui.gradCard(this, new int[]{0xFF16A34A, 0xFF15803D}, 12));
+        shareBtn.setOnClickListener(v -> shareDevicesExcel());
+        head.addView(shareBtn);
         root.addView(head);
+
         info = Ui.text(this, "", 13, Ui.MUTED, false);
         root.addView(info, Ui.lp(this, -2, -2, 0, 2, 0, 8));
 
@@ -169,6 +183,76 @@ public class MyDevicesActivity extends Activity {
         root.addView(lv, new LinearLayout.LayoutParams(-1, 0, 1f));
         setContentView(root);
         refresh();
+    }
+
+    private void shareDevicesExcel() {
+        List<String> idu = compactList(store.list("IDU"));
+        List<String> stb = compactList(store.list("STB"));
+        List<String> odu = compactList(store.list("ODU"));
+
+        int max = Math.max(idu.size(), Math.max(stb.size(), odu.size()));
+        if (max == 0) {
+            Toast.makeText(this, "शेयर करने के लिए कोई डिवाइस नहीं है", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        try {
+            File exportDir = new File(getCacheDir(), "exports");
+            if (!exportDir.exists() && !exportDir.mkdirs()) {
+                Toast.makeText(this, "फ़ोल्डर नहीं बन सका", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            File csvFile = new File(exportDir, "my_devices_idu_stb_odu.csv");
+            StringBuilder sb = new StringBuilder();
+            sb.append('\uFEFF'); // Excel में हिंदी/यूनिकोड के लिए UTF-8 BOM
+            sb.append("Sr,IDU,STB,ODU\n");
+
+            for (int i = 0; i < max; i++) {
+                String vId = i < idu.size() ? idu.get(i) : "";
+                String vStb = i < stb.size() ? stb.get(i) : "";
+                String vOdu = i < odu.size() ? odu.get(i) : "";
+                sb.append(i + 1).append(',')
+                  .append(csvEscape(vId)).append(',')
+                  .append(csvEscape(vStb)).append(',')
+                  .append(csvEscape(vOdu)).append('\n');
+            }
+
+            try (FileOutputStream fos = new FileOutputStream(csvFile);
+                 OutputStreamWriter osw = new OutputStreamWriter(fos, StandardCharsets.UTF_8)) {
+                osw.write(sb.toString());
+            }
+
+            Uri uri = FileProvider.getUriForFile(
+                    this,
+                    getPackageName() + ".fileprovider",
+                    csvFile
+            );
+
+            Intent intent = new Intent(Intent.ACTION_SEND);
+            intent.setType("text/csv");
+            intent.putExtra(Intent.EXTRA_STREAM, uri);
+            intent.putExtra(Intent.EXTRA_SUBJECT, "My Devices (IDU, STB, ODU)");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(intent, "Share Excel"));
+        } catch (Exception e) {
+            Toast.makeText(this, "Share failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private static List<String> compactList(List<String> src) {
+        List<String> out = new ArrayList<>();
+        if (src == null) return out;
+        for (String s : src) {
+            if (s != null && !s.trim().isEmpty()) out.add(s.trim());
+        }
+        return out;
+    }
+
+    private static String csvEscape(String value) {
+        if (value == null) return "";
+        String escaped = value.replace("\"", "\"\"");
+        return "\"" + escaped + "\"";
     }
 
     private void refresh() {
