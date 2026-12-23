@@ -29,8 +29,8 @@ import java.util.Map;
 
 /**
  * WO Matched (3rd Box):
- * - लेफ्ट/राइट स्वाइप करके मैच हुए डिवाइस को My Devices से डिलीट करें
- * - स्टेटस बटन पर टैप करके "UC" (Uninstallation Completed) मार्क करें -> कार्ड गुलाबी हो जाता है
+ * - लेफ्ट/राइट स्वाइप करके मैच हुए डिवाइस को DevStore (My Devices) से डिलीट करें
+ * - स्टेटस बटन पर क्लिक करके "UC" (Uninstallation Completed) मार्क करें -> कार्ड गुलाबी हो जाता है
  */
 public class MatchedWoActivity extends Activity {
 
@@ -279,7 +279,6 @@ public class MatchedWoActivity extends Activity {
         FrameLayout.LayoutParams outerPad = new FrameLayout.LayoutParams(-1, -2);
         wrap.setPadding(0, 0, 0, Ui.dp(this, 10));
 
-        // पीछे लाल डिलीट लेयर (स्वाइप करने पर दिखेगी)
         final FrameLayout delBg = new FrameLayout(this);
         GradientDrawable redBg = new GradientDrawable();
         redBg.setColor(0xFFDC2626);
@@ -297,7 +296,6 @@ public class MatchedWoActivity extends Activity {
 
         wrap.addView(delBg, new FrameLayout.LayoutParams(-1, -1));
 
-        // सामने वाला कार्ड
         final LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
@@ -318,7 +316,6 @@ public class MatchedWoActivity extends Activity {
         wo.setBackground(Ui.round(this, uc ? 0x44FFFFFF : 0x33F59E0B, 12));
         top.addView(wo, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        // स्टेटस / UC बटन (क्लिक करने पर UC चुनने का मेनू)
         boolean pending = r.status.isEmpty();
         String badgeLabel = uc ? "UC" : (pending ? "Pending" : r.status);
         int badgeColor = uc ? 0xFFEC4899
@@ -372,7 +369,6 @@ public class MatchedWoActivity extends Activity {
         }
         card.addView(acts, Ui.lp(this, -1, -2, 0, 4, 0, 0));
 
-        // लेफ्ट/राइट स्वाइप से डिलीट करने का टच लॉजिक
         final float[] downX = {0f}, downY = {0f};
         final boolean[] dragging = {false};
         final int swipeThreshold = Ui.dp(this, 110);
