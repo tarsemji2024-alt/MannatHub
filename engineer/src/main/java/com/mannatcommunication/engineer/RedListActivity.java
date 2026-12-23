@@ -55,6 +55,9 @@ import java.util.TreeMap;
  */
 public class RedListActivity extends Activity {
 
+    public static final String EXTRA_OPEN_CUSTOMER_UID = "open_customer_uid";
+    private boolean requestedCustomerOpened = false;
+
     static final String[] PRESETS = {"Done", "Pending", "Yes", "Call Not Picked", "Not Returning"};
     private static final int REQ_CALL_PERMS = 505;
 
@@ -245,8 +248,28 @@ public class RedListActivity extends Activity {
                 all.addAll(rows);
                 applyOverrides();
                 filter();
+                openRequestedCustomerIfNeeded();
             });
         }).start();
+    }
+
+    private void openRequestedCustomerIfNeeded() {
+        if (requestedCustomerOpened) return;
+        String wantedUid = getIntent().getStringExtra(EXTRA_OPEN_CUSTOMER_UID);
+        if (wantedUid == null || wantedUid.trim().isEmpty()) {
+            requestedCustomerOpened = true;
+            return;
+        }
+        for (Row r : all) {
+            if (wantedUid.equals(r.uid)) {
+                requestedCustomerOpened = true;
+                statusDialog(r);
+                return;
+            }
+        }
+        requestedCustomerOpened = true;
+        Toast.makeText(this, "यह ग्राहक Red Data में नहीं मिला। सूची अपडेट करके फिर कोशिश करें।",
+                Toast.LENGTH_LONG).show();
     }
 
     private void applyOverrides() {

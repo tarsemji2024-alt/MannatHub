@@ -37,7 +37,7 @@ public class MatchedWoActivity extends Activity {
     private static final String UC_PREFS = "wo_matched_uc_prefs";
 
     private static final class MatchRow {
-        String wo = "", name = "", village = "", mobile = "", status = "";
+        String uid = "", wo = "", name = "", village = "", mobile = "", status = "";
         final List<String> matchedDevices = new ArrayList<>(); // e.g. "IDU #3  •  R..."
         final List<String[]> deviceRefs = new ArrayList<>();   // {type, rsn}
     }
@@ -181,6 +181,7 @@ public class MatchedWoActivity extends Activity {
                         if (!r3.isEmpty() && !r3.equals(r1) && !r3.equals(r2) && myDevs.containsKey(r3)) hits.add(myDevs.get(r3));
                         if (!hits.isEmpty()) {
                             MatchRow mr = new MatchRow();
+                            mr.uid = pair[0];
                             mr.wo = o.optString("id", "");
                             mr.name = o.optString("name", "");
                             mr.village = o.optString("village", "");
@@ -347,11 +348,19 @@ public class MatchedWoActivity extends Activity {
 
         LinearLayout acts = new LinearLayout(this);
         acts.setOrientation(LinearLayout.HORIZONTAL);
-        TextView openRed = Ui.text(this, "📖 Open Red Data", 13, Color.WHITE, true);
+        TextView openRed = Ui.text(this, "👤 View Customer", 13, Color.WHITE, true);
         openRed.setGravity(Gravity.CENTER);
         openRed.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
         openRed.setBackground(Ui.round(this, uc ? 0x44000000 : 0xFF3D4DB7, 10));
-        openRed.setOnClickListener(v -> startActivity(new Intent(this, RedListActivity.class)));
+        openRed.setOnClickListener(v -> {
+            if (r.uid == null || r.uid.trim().isEmpty()) {
+                Toast.makeText(this, "इस ग्राहक की Red Data ID नहीं मिली", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Intent intent = new Intent(this, RedListActivity.class);
+            intent.putExtra(RedListActivity.EXTRA_OPEN_CUSTOMER_UID, r.uid);
+            startActivity(intent);
+        });
         acts.addView(openRed, new LinearLayout.LayoutParams(0, -2, 1f));
 
         if (!r.mobile.trim().isEmpty()) {
