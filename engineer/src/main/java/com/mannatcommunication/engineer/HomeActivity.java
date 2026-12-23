@@ -10,7 +10,11 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -51,17 +55,17 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * HomeActivity:
- * - Fixed, perfectly aligned Profile Card matching Main App (Square rounded photo with glowing ring)
- * - Modern Camera / Gallery photo picker + interactive Square Crop + local storage + Firestore sync
- * - Editable Profile dialog (Name, Mobile, Village, Card No.) with graceful Logout inside Profile section
- * - Red Data + My Devices cards + "Updates" feed box below
+ * HomeActivity (Aurora Bento Edition):
+ *  - Profile card with TJ/avatar ring, Mannat Communication, Moonak • Sunam JC-01, Mobile chip
+ *  - Red Data hero card (Rose/Crimson) + Canvas bar chart
+ *  - Bento row: My Devices (Emerald + IDU/STB/ODU bars) & WO Matched (Amber + Ring gauge)
+ *  - Updates feed box with Refresh & Clear + live Firestore status updates
+ *  - Keeps all profile editing, photo crop, Firestore sync, barcode scanner & device import logic
  */
 public class HomeActivity extends Activity {
 
@@ -78,6 +82,24 @@ public class HomeActivity extends Activity {
     private SharedPreferences sp;
     private Uri cameraUri;
 
+    private TextView redBig, redSub, devBig, devSub, woBig, woSub;
+    private MiniBarChart redBarChart;
+    private RingGauge woRingGauge;
+    private View barIdU, barStb, barOdu;
+    private TextView cntIdU, cntStb, cntOdu;
+    private float ratioIdU = 0.45f, ratioStb = 0.32f, ratioOdu = 0.23f;
+    private boolean countsRegistered = false;
+    private final Runnable countsCb = () -> runOnUiThread(this::refreshCounts);
+
+    private int dp(float v) { return Ui.dp(this, v); }
+
+    private GradientDrawable bentoBg(int c1, int c2, int stroke, float rDp) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{c1, c2});
+        g.setCornerRadius(dp(rDp));
+        g.setStroke(dp(1.2f), stroke);
+        return g;
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -86,38 +108,33 @@ public class HomeActivity extends Activity {
 
         ScrollView sv = new ScrollView(this);
         homeScroll = sv;
-        sv.setBackgroundColor(Ui.BG);
+        sv.setBackgroundColor(0xFF09090D);
+        getWindow().setNavigationBarColor(0xFF09090D);
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(Ui.dp(this, 16), Ui.dp(this, 38), Ui.dp(this, 16), Ui.dp(this, 24));
+        root.setPadding(dp(14), dp(34), dp(14), dp(24));
         sv.addView(root);
 
-        // ---------- Fixed Aligned Profile Card (Main App Style, Square Photo + Glowing Ring) ----------
+        // ---------- 1. Aurora Profile Card ----------
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16));
-        GradientDrawable cardBg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xFF1A1C34, 0xFF13152A});
-        cardBg.setCornerRadius(Ui.dp(this, 22));
-        cardBg.setStroke(Ui.dp(this, 2), 0xFF7B6CFF);
-        card.setBackground(cardBg);
+        card.setPadding(dp(16), dp(16), dp(16), dp(16));
+        card.setBackground(bentoBg(0xFF1D1B2E, 0xFF11121A, 0x44FFFFFF, 26));
         card.setOnClickListener(v -> editProfile());
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
 
-        // Square rounded photo with glowing gradient ring
         FrameLayout ring = new FrameLayout(this);
-        int ringSize = Ui.dp(this, 78), picSize = Ui.dp(this, 68);
-        GradientDrawable ringBg = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, new int[]{0xFF6EC6FF, 0xFF8B6CFF});
-        ringBg.setCornerRadius(Ui.dp(this, 18));
+        int ringSize = dp(74), picSize = dp(64);
+        GradientDrawable ringBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF38BDF8, 0xFF8B5CF6});
+        ringBg.setCornerRadius(dp(20));
         ring.setBackground(ringBg);
 
         photo = new ImageView(this);
         photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        GradientDrawable clipBg = Ui.round(this, 0xFF2A2D4A, 14);
-        photo.setBackground(clipBg);
+        photo.setBackground(Ui.round(this, 0xFF141824, 15));
         photo.setClipToOutline(true);
         photo.setImageBitmap(defaultAvatar());
         FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(picSize, picSize);
@@ -128,42 +145,41 @@ public class HomeActivity extends Activity {
 
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.VERTICAL);
-        TextView biz = Ui.text(this, "Mannat Communication", 18, 0xFF8B7CFF, true);
+        TextView biz = Ui.text(this, "Mannat Communication", 19, Color.WHITE, true);
         biz.setSingleLine(true);
         biz.setEllipsize(TextUtils.TruncateAt.END);
         brand.addView(biz);
 
-        where = Ui.text(this, formatWhere(sp.getString("village", "")), 13, Ui.MUTED, false);
+        where = Ui.text(this, formatWhere(sp.getString("village", "")), 13, 0xFFB8B8CC, false);
         where.setSingleLine(true);
         where.setEllipsize(TextUtils.TruncateAt.END);
         brand.addView(where, Ui.lp(this, -1, -2, 0, 3, 0, 0));
 
-        TextView editHint = Ui.text(this, "Tap card to edit profile", 11, 0xFF60A5FA, false);
+        TextView editHint = Ui.text(this, "Tap card to edit profile", 11.5f, 0xFF818CF8, false);
         brand.addView(editHint, Ui.lp(this, -2, -2, 0, 4, 0, 0));
         top.addView(brand, new LinearLayout.LayoutParams(0, -2, 1f));
         card.addView(top);
 
-        // Divider line inside card for clean alignment
         View div = new View(this);
-        div.setBackgroundColor(0xFF2B2E4E);
+        div.setBackgroundColor(0x28FFFFFF);
         card.addView(div, Ui.lp(this, -1, 1, 0, 14, 0, 12));
 
-        // Bottom row: Name (left aligned, singleLine) + Jio logo + Mobile (right aligned, singleLine)
         LinearLayout bottom = new LinearLayout(this);
         bottom.setGravity(Gravity.CENTER_VERTICAL);
 
-        hello = Ui.text(this, sp.getString("name", "Engineer"), 17, Color.WHITE, true);
+        hello = Ui.text(this, sp.getString("name", "Engineer"), 16, 0xFFE5E7EB, true);
         hello.setSingleLine(true);
         hello.setEllipsize(TextUtils.TruncateAt.END);
         bottom.addView(hello, new LinearLayout.LayoutParams(0, -2, 1f));
 
         ImageView jio = new ImageView(this);
         jio.setImageResource(R.drawable.eng_jio_logo);
-        bottom.addView(jio, Ui.lp(this, Ui.dp(this, 28), Ui.dp(this, 28), 8, 0, 8, 0));
+        bottom.addView(jio, Ui.lp(this, dp(24), dp(24), 8, 0, 6, 0));
 
-        mobileLine = Ui.text(this, formatMobile(sp.getString("mobile", "")), 15, 0xFFE2E8F0, true);
+        mobileLine = Ui.text(this, formatMobile(sp.getString("mobile", "")), 13, Color.WHITE, true);
         mobileLine.setSingleLine(true);
-        mobileLine.setGravity(Gravity.END);
+        mobileLine.setPadding(dp(12), dp(6), dp(12), dp(6));
+        mobileLine.setBackground(bentoBg(0xFF2563EB, 0xFF4F46E5, 0x33FFFFFF, 18));
         bottom.addView(mobileLine, new LinearLayout.LayoutParams(-2, -2));
 
         card.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
@@ -171,44 +187,163 @@ public class HomeActivity extends Activity {
 
         loadLocalPhoto();
 
+        // ---------- 2. Dynamic Body (Bento Cards / Approval / Mandatory Profile) ----------
         body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        root.addView(body, Ui.lp(this, -1, -2, 0, 16, 0, 0));
+        root.addView(body, Ui.lp(this, -1, -2, 0, 14, 0, 0));
 
-        // ---------- Updates Feed Box in empty space below ----------
+        // ---------- 3. Updates Feed Box ----------
         LinearLayout feedCard = new LinearLayout(this);
         feedCard.setOrientation(LinearLayout.VERTICAL);
-        feedCard.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 14));
-        feedCard.setBackground(Ui.card(this, 0xFF3B82F6));
+        feedCard.setPadding(dp(16), dp(14), dp(16), dp(14));
+        feedCard.setBackground(bentoBg(0xFF15161E, 0xFF0E0F14, 0x26FFFFFF, 24));
 
         LinearLayout feedHead = new LinearLayout(this);
         feedHead.setGravity(Gravity.CENTER_VERTICAL);
-        feedHead.addView(Ui.text(this, "📢  Updates", 17, Color.WHITE, true), new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView refBtn = Ui.text(this, "↻ Refresh", 12, 0xFF60A5FA, true);
-        refBtn.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4));
+        feedHead.addView(Ui.text(this, "🔔  Updates", 17, Color.WHITE, true), new LinearLayout.LayoutParams(0, -2, 1f));
+
+        TextView refBtn = Ui.text(this, "Refresh", 12, 0xFF60A5FA, true);
+        refBtn.setPadding(dp(11), dp(5), dp(11), dp(5));
+        refBtn.setBackground(bentoBg(0xFF1E293B, 0xFF0F172A, 0x3360A5FA, 12));
         refBtn.setOnClickListener(v -> loadUpdates());
         feedHead.addView(refBtn);
 
-        TextView clrBtn = Ui.text(this, "🗑 Clear", 12, 0xFFFF6B6B, true);
-        clrBtn.setPadding(Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+        TextView clrBtn = Ui.text(this, "Clear", 12, 0xFF94A3B8, true);
+        clrBtn.setPadding(dp(11), dp(5), dp(11), dp(5));
+        clrBtn.setBackground(bentoBg(0xFF1E293B, 0xFF0F172A, 0x3394A3B8, 12));
         clrBtn.setOnClickListener(v -> clearUpdates());
-        feedHead.addView(clrBtn);
+        feedHead.addView(clrBtn, Ui.lp(this, -2, -2, 8, 0, 0, 0));
         feedCard.addView(feedHead);
 
         updatesContainer = new LinearLayout(this);
         updatesContainer.setOrientation(LinearLayout.VERTICAL);
         updatesContainer.addView(Ui.text(this, "Loading recent updates...", 13, Ui.MUTED, false),
-                Ui.lp(this, -2, -2, 0, 8, 0, 0));
+                Ui.lp(this, -2, -2, 0, 10, 0, 0));
         feedCard.addView(updatesContainer, Ui.lp(this, -1, -2, 0, 8, 0, 0));
 
-        root.addView(feedCard, Ui.lp(this, -1, -2, 0, 16, 0, 0));
+        root.addView(feedCard, Ui.lp(this, -1, -2, 0, 14, 0, 0));
         setContentView(sv);
         AppUpdater.check(this);
     }
 
+    private void buildBentoDashboard() {
+        body.removeAllViews();
+
+        // Hero Card: Red Data (Rose/Crimson) + Bar Chart
+        LinearLayout redCard = new LinearLayout(this);
+        redCard.setOrientation(LinearLayout.HORIZONTAL);
+        redCard.setGravity(Gravity.CENTER_VERTICAL);
+        redCard.setPadding(dp(20), dp(20), dp(14), dp(20));
+        redCard.setBackground(bentoBg(0xFFE11D48, 0xFF881337, 0x26FFFFFF, 26));
+        redCard.setOnClickListener(v -> startActivity(new Intent(this, RedListActivity.class)));
+
+        LinearLayout redLeft = new LinearLayout(this);
+        redLeft.setOrientation(LinearLayout.VERTICAL);
+        redLeft.addView(Ui.text(this, "▥  Red Data", 16, Color.WHITE, true));
+        redBig = Ui.text(this, "0", 46, Color.WHITE, true);
+        redBig.setPadding(0, dp(10), 0, 0);
+        redLeft.addView(redBig);
+        redLeft.addView(Ui.text(this, "customers", 14, 0xFFFFE4E6, false));
+        redSub = Ui.text(this, "Village-wise • Status & Call", 11.5f, 0xFFFECDD3, false);
+        redSub.setPadding(0, dp(6), 0, 0);
+        redLeft.addView(redSub);
+        redCard.addView(redLeft, new LinearLayout.LayoutParams(0, -2, 1.2f));
+
+        redBarChart = new MiniBarChart(this);
+        redCard.addView(redBarChart, new LinearLayout.LayoutParams(0, dp(116), 1f));
+        body.addView(redCard);
+
+        // Bento Row: My Devices (Emerald) + WO Matched (Amber)
+        LinearLayout bentoRow = new LinearLayout(this);
+        bentoRow.setOrientation(LinearLayout.HORIZONTAL);
+
+        LinearLayout devCard = new LinearLayout(this);
+        devCard.setOrientation(LinearLayout.VERTICAL);
+        devCard.setPadding(dp(16), dp(16), dp(16), dp(16));
+        devCard.setBackground(bentoBg(0xFF059669, 0xFF064E3B, 0x26FFFFFF, 24));
+        devCard.setOnClickListener(v -> startActivity(new Intent(this, MyDevicesActivity.class)));
+        devCard.setOnLongClickListener(v -> { openEngineerDeviceImport(); return true; });
+
+        devCard.addView(Ui.text(this, "▤  My Devices", 15, Color.WHITE, true));
+        devBig = Ui.text(this, "0", 38, Color.WHITE, true);
+        devBig.setPadding(0, dp(8), 0, 0);
+        devCard.addView(devBig);
+        devCard.addView(Ui.text(this, "devices", 13, 0xFFD1FAE5, false));
+
+        devSub = Ui.text(this, "IDU • STB • ODU", 11, 0xFFA7F3D0, false);
+        devCard.addView(devSub, Ui.lp(this, -2, -2, 0, 6, 0, 4));
+
+        Object[] iduRow = makeDeviceBar("IDU", 0xFF6EE7B7);
+        barIdU = (View) iduRow[0]; cntIdU = (TextView) iduRow[1];
+        devCard.addView((View) iduRow[2], Ui.lp(this, -1, -2, 0, 6, 0, 0));
+
+        Object[] stbRow = makeDeviceBar("STB", 0xFFA7F3D0);
+        barStb = (View) stbRow[0]; cntStb = (TextView) stbRow[1];
+        devCard.addView((View) stbRow[2], Ui.lp(this, -1, -2, 0, 6, 0, 0));
+
+        Object[] oduRow = makeDeviceBar("ODU", 0xFF34D399);
+        barOdu = (View) oduRow[0]; cntOdu = (TextView) oduRow[1];
+        devCard.addView((View) oduRow[2], Ui.lp(this, -1, -2, 0, 6, 0, 0));
+
+        LinearLayout woCard = new LinearLayout(this);
+        woCard.setOrientation(LinearLayout.VERTICAL);
+        woCard.setGravity(Gravity.CENTER_HORIZONTAL);
+        woCard.setPadding(dp(16), dp(16), dp(16), dp(16));
+        woCard.setBackground(bentoBg(0xFFD97706, 0xFF78350F, 0x26FFFFFF, 24));
+        woCard.setOnClickListener(v -> startActivity(new Intent(this, MatchedWoActivity.class)));
+
+        woCard.addView(Ui.text(this, "✓  WO Matched", 15, Color.WHITE, true));
+        woRingGauge = new RingGauge(this);
+        woCard.addView(woRingGauge, Ui.lp(this, -2, -2, 0, 12, 0, 0));
+
+        woBig = Ui.text(this, "0", 1, Color.TRANSPARENT, false);
+        woBig.setVisibility(View.GONE);
+        woCard.addView(woBig);
+
+        woSub = Ui.text(this, "My Devices found in Red Data", 11, 0xFFFEF3C7, false);
+        woSub.setGravity(Gravity.CENTER);
+        woCard.addView(woSub, Ui.lp(this, -2, -2, 0, 8, 0, 0));
+        woCard.addView(Ui.text(this, "Ready to close", 12, 0xFFFDE68A, true), Ui.lp(this, -2, -2, 0, 2, 0, 0));
+
+        LinearLayout.LayoutParams lpLeft = new LinearLayout.LayoutParams(0, -1, 1f);
+        lpLeft.rightMargin = dp(6);
+        LinearLayout.LayoutParams lpRight = new LinearLayout.LayoutParams(0, -1, 1f);
+        lpRight.leftMargin = dp(6);
+        bentoRow.addView(devCard, lpLeft);
+        bentoRow.addView(woCard, lpRight);
+        body.addView(bentoRow, Ui.lp(this, -1, -2, 0, 12, 0, 0));
+    }
+
+    private Object[] makeDeviceBar(String label, int color) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(Ui.text(this, label, 11.5f, 0xFFD1FAE5, true), new LinearLayout.LayoutParams(dp(36), -2));
+
+        final float[] r = {0.2f};
+        View track = new View(this) {
+            @Override
+            protected void onDraw(Canvas c) {
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                p.setColor(0x33000000);
+                c.drawRoundRect(new RectF(0, 0, getWidth(), getHeight()), dp(4), dp(4), p);
+                p.setColor(color);
+                float ratio = (this == barIdU) ? ratioIdU : (this == barStb) ? ratioStb : ratioOdu;
+                c.drawRoundRect(new RectF(0, 0, Math.max(dp(4), getWidth() * ratio), getHeight()), dp(4), dp(4), p);
+            }
+        };
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, dp(7), 1f);
+        tlp.rightMargin = dp(6);
+        row.addView(track, tlp);
+
+        TextView cnt = Ui.text(this, "0", 11.5f, Color.WHITE, true);
+        row.addView(cnt);
+        return new Object[]{track, cnt, row};
+    }
+
     private String formatWhere(String village) {
         String v = (village == null || village.trim().isEmpty()) ? "Moonak" : village.trim();
-        return v + "  •  HSP RSN Records";
+        return v + "  •  Sunam JC-01";
     }
 
     private String formatMobile(String mobile) {
@@ -233,7 +368,6 @@ public class HomeActivity extends Activity {
         if (profileReg != null) { profileReg.remove(); profileReg = null; }
     }
 
-    /** प्रोफ़ाइल लाइव: मालिक के अप्रूव / अनअप्रूव या किसी भी बदलाव पर स्क्रीन अपने-आप बदल जाती है */
     private void load() {
         if (Cloud.uid() == null) return;
         if (profileReg != null) { profileReg.remove(); profileReg = null; }
@@ -244,9 +378,10 @@ public class HomeActivity extends Activity {
     }
 
     private void message(String m, boolean retry) {
+        redBig = null;
         body.removeAllViews();
         TextView t = Ui.text(this, m, 15, 0xFFFFB74D, false);
-        t.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16));
+        t.setPadding(dp(16), dp(16), dp(16), dp(16));
         t.setBackground(Ui.round(this, 0xFF3A2A10, 16));
         body.addView(t);
         if (retry) {
@@ -299,12 +434,12 @@ public class HomeActivity extends Activity {
             showMandatoryProfile(name, fatherName, mobile, village, address, email, hasPhoto);
             return;
         }
-        if (!Boolean.TRUE.equals(d.getBoolean("approved"))) {
+        if (!isApproved) {
             RedSync.get(this).stopListening();
             message("⏳ Waiting for owner approval.\n\nRed Data and My Devices will open as soon as you are approved.", true);
             TextView reqBtn = Ui.button(this, "🔄  Request approval again", 0xFFE65100);
             reqBtn.setOnClickListener(v -> {
-                java.util.Map<String, Object> m = new java.util.HashMap<>();
+                Map<String, Object> m = new HashMap<>();
                 m.put("reapprovalRequested", true);
                 m.put("reapprovalRequestedAt", System.currentTimeMillis());
                 Cloud.col("engineers").document(Cloud.uid()).set(m, com.google.firebase.firestore.SetOptions.merge())
@@ -314,25 +449,10 @@ public class HomeActivity extends Activity {
             body.addView(reqBtn, Ui.lp(this, -1, -2, 0, 14, 0, 0));
             return;
         }
-        body.removeAllViews();
+
         RedSync.get(this).start();
         DevSync.pullIfEmpty(this);
-        TextView[] redT = new TextView[2], devT = new TextView[2], woT = new TextView[2];
-        body.addView(bigCard("📖", "Red Data", "customers", Ui.PALETTE[4], redT, RedListActivity.class));
-        View myDevCard = bigCard("📟", "My Devices", "devices", Ui.PALETTE[2], devT, MyDevicesActivity.class);
-        myDevCard.setOnLongClickListener(v -> {
-            openEngineerDeviceImport();
-            return true;
-        });
-        body.addView(myDevCard, Ui.lp(this, -1, -2, 0, 20, 0, 0));
-        body.addView(bigCard("✅", "WO Matched", "matched", Ui.PALETTE[3], woT, MatchedWoActivity.class),
-                Ui.lp(this, -1, -2, 0, 20, 0, 0));
-        redSub = redT[0]; redBig = redT[1];
-        devSub = devT[0]; devBig = devT[1];
-        woSub = woT[0]; woBig = woT[1];
-        woSub.setText("My Devices found in Red Data • Ready to close");
-        redSub.setText("Village-wise • Status & Call");
-        devSub.setText("Your IDU / STB / C6-ODU");
+        buildBentoDashboard();
         if (!countsRegistered) { RedSync.get(this).addListener(countsCb); countsRegistered = true; }
         refreshCounts();
         loadUpdates();
@@ -350,38 +470,40 @@ public class HomeActivity extends Activity {
         Cloud.col("status").orderBy("ts", Query.Direction.DESCENDING).limit(8).get()
                 .addOnSuccessListener(snap -> {
                     updatesContainer.removeAllViews();
-                    if (snap.isEmpty()) {
-                        updatesContainer.addView(Ui.text(this, "No recent updates yet.", 13, Ui.MUTED, false));
-                        return;
-                    }
+                    int shown = 0;
                     SimpleDateFormat f = new SimpleDateFormat("dd-MM HH:mm", Locale.US);
                     for (DocumentSnapshot d : snap.getDocuments()) {
+                        Timestamp ts = d.getTimestamp("ts");
+                        if (clearedAt > 0 && ts != null && ts.toDate().getTime() <= clearedAt) continue;
                         String cname = nz(d.getString("cname"));
                         String st = nz(d.getString("status"));
                         String by = nz(d.getString("by"));
-                        Timestamp ts = d.getTimestamp("ts");
                         String tStr = ts == null ? "" : f.format(ts.toDate());
 
                         LinearLayout row = new LinearLayout(this);
                         row.setOrientation(LinearLayout.VERTICAL);
-                        row.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
-                        row.setBackground(Ui.round(this, 0xFF232542, 12));
+                        row.setPadding(dp(12), dp(9), dp(12), dp(9));
+                        row.setBackground(bentoBg(0xFF1D1F2B, 0xFF151721, 0x22FFFFFF, 14));
 
                         LinearLayout top = new LinearLayout(this);
                         top.setGravity(Gravity.CENTER_VERTICAL);
-                        top.addView(Ui.text(this, cname.isEmpty() ? "Customer" : cname, 14, Color.WHITE, true),
+                        top.addView(Ui.text(this, cname.isEmpty() ? "Customer" : cname, 14.5f, Color.WHITE, true),
                                 new LinearLayout.LayoutParams(0, -2, 1f));
                         int sc = st.toLowerCase(Locale.ROOT).startsWith("done") ? 0xFF2ECC71
-                                : st.toLowerCase(Locale.ROOT).startsWith("pending") ? 0xFF3B82F6 : 0xFFFFA726;
-                        TextView pill = Ui.text(this, st, 11, Color.WHITE, true);
-                        pill.setPadding(Ui.dp(this, 8), Ui.dp(this, 2), Ui.dp(this, 8), Ui.dp(this, 2));
-                        pill.setBackground(Ui.round(this, sc, 8));
+                                : st.toLowerCase(Locale.ROOT).startsWith("pending") ? 0xFF3B82F6 : 0xFFF59E0B;
+                        TextView pill = Ui.text(this, st.isEmpty() ? "Update" : st, 11, sc, true);
+                        pill.setPadding(dp(10), dp(3), dp(10), dp(3));
+                        pill.setBackground(bentoBg(0x28000000 | (sc & 0x00FFFFFF), 0x18000000 | (sc & 0x00FFFFFF), 0x55000000 | (sc & 0x00FFFFFF), 12));
                         top.addView(pill);
                         row.addView(top);
 
-                        row.addView(Ui.text(this, (by.isEmpty() ? "Update" : by) + (tStr.isEmpty() ? "" : "  •  " + tStr),
-                                11, Ui.MUTED, false), Ui.lp(this, -2, -2, 0, 2, 0, 0));
-                        updatesContainer.addView(row, Ui.lp(this, -1, -2, 0, 0, 0, 6));
+                        row.addView(Ui.text(this, (by.isEmpty() ? "Engineer" : by) + (tStr.isEmpty() ? "" : "  •  " + tStr),
+                                11.5f, 0xFF9CA3AF, false), Ui.lp(this, -2, -2, 0, 2, 0, 0));
+                        updatesContainer.addView(row, Ui.lp(this, -1, -2, 0, 0, 0, 7));
+                        shown++;
+                    }
+                    if (shown == 0) {
+                        updatesContainer.addView(Ui.text(this, "No recent updates yet.", 13, Ui.MUTED, false));
                     }
                 })
                 .addOnFailureListener(e -> {
@@ -392,11 +514,6 @@ public class HomeActivity extends Activity {
 
     private static String nz(String s) { return s == null ? "" : s; }
 
-    // ---------- कार्ड के बड़े आँकड़े ----------
-    private TextView redBig, redSub, devBig, devSub, woBig, woSub;
-    private boolean countsRegistered = false;
-    private final Runnable countsCb = () -> runOnUiThread(this::refreshCounts);
-
     private static int tokens(String s) {
         if (s == null || s.trim().isEmpty()) return 0;
         int n = 0;
@@ -404,29 +521,53 @@ public class HomeActivity extends Activity {
         return n;
     }
 
-    /** Red Data के कस्टमर और डिवाइस, My Devices की गिनती और WO Matched की संख्या (पीछे थ्रेड में गिनकर) */
     private void refreshCounts() {
         if (redBig == null) return;
         final DevStore ds = new DevStore(this);
         final int idu = ds.count("IDU"), stb = ds.count("STB"), odu = ds.count("ODU");
-        devBig.setText(String.valueOf(idu + stb + odu));
+        final int totalDev = idu + stb + odu;
+        devBig.setText(String.valueOf(totalDev));
         devSub.setText("IDU " + idu + "  •  STB " + stb + "  •  ODU " + odu);
+        if (cntIdU != null) cntIdU.setText(String.valueOf(idu));
+        if (cntStb != null) cntStb.setText(String.valueOf(stb));
+        if (cntOdu != null) cntOdu.setText(String.valueOf(odu));
+        float denom = Math.max(1f, totalDev);
+        ratioIdU = idu / denom;
+        ratioStb = stb / denom;
+        ratioOdu = odu / denom;
+        if (barIdU != null) barIdU.invalidate();
+        if (barStb != null) barStb.invalidate();
+        if (barOdu != null) barOdu.invalidate();
+
         new Thread(() -> {
             int cust = 0, devs = 0;
-            for (String[] pair : RedSync.get(this).snapshot()) {
+            java.util.List<String[]> snap = RedSync.get(this).snapshot();
+            float[] buckets = new float[12];
+            for (String[] pair : snap) {
                 cust++;
+                buckets[cust % 12] += 1f;
                 try {
                     org.json.JSONObject o = new org.json.JSONObject(pair[1]);
                     devs += tokens(o.optString("rsn", "")) + tokens(o.optString("stb", "")) + tokens(o.optString("odu", ""));
                 } catch (Exception ignored) { }
             }
+            float maxB = 1f;
+            for (float v : buckets) if (v > maxB) maxB = v;
+            final float[] norms = new float[12];
+            for (int i = 0; i < 12; i++) norms[i] = cust == 0 ? 0.25f : Math.max(0.18f, buckets[i] / maxB);
+
             final int fc = cust, fd = devs;
             final int matched = MatchedWoActivity.countMatches(HomeActivity.this);
             runOnUiThread(() -> {
                 if (redBig == null) return;
                 redBig.setText(String.valueOf(fc));
-                redSub.setText(fd + " devices  •  Village-wise • Status & Call");
+                redSub.setText(fd + " devices • Village-wise • Status & Call");
+                if (redBarChart != null) redBarChart.setValues(norms);
                 woBig.setText(String.valueOf(matched));
+                if (woRingGauge != null) {
+                    float pct = totalDev <= 0 ? 0f : Math.min(1f, (float) matched / totalDev);
+                    woRingGauge.setData(String.valueOf(matched), "matched", pct);
+                }
             });
         }).start();
     }
@@ -437,55 +578,7 @@ public class HomeActivity extends Activity {
         super.onDestroy();
     }
 
-    /** रंगीन बड़ा कार्ड: बाईं तरफ़ आइकन + नाम, दाईं तरफ़ बड़ी संख्या. out[0] = नीचे की लाइन, out[1] = बड़ी संख्या */
-    private View bigCard(String emoji, String title, String bigLabel, int[] pal, TextView[] out, final Class<?> target) {
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.HORIZONTAL);
-        c.setGravity(Gravity.CENTER_VERTICAL);
-        c.setPadding(Ui.dp(this, 20), Ui.dp(this, 24), Ui.dp(this, 20), Ui.dp(this, 24));
-        c.setBackground(Ui.gradCard(this, pal, 24));
-        c.addView(Ui.text(this, emoji, 38, Color.WHITE, false), Ui.lp(this, -2, -2, 0, 0, 14, 0));
-
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(Ui.text(this, title, 22, Color.WHITE, true));
-        TextView sub = Ui.text(this, "", 12.5f, 0xDDFFFFFF, false);
-        col.addView(sub, Ui.lp(this, -2, -2, 0, 4, 0, 0));
-        c.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        LinearLayout right = new LinearLayout(this);
-        right.setOrientation(LinearLayout.VERTICAL);
-        right.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView big = Ui.text(this, "0", 36, Color.WHITE, true);
-        big.setGravity(Gravity.CENTER);
-        right.addView(big);
-        right.addView(Ui.text(this, bigLabel, 12, 0xCCFFFFFF, false));
-        c.addView(right, Ui.lp(this, -2, -2, 10, 0, 0, 0));
-
-        out[0] = sub;
-        out[1] = big;
-        c.setOnClickListener(v -> startActivity(new Intent(this, target)));
-        return c;
-    }
-
-    private View card(String emoji, String title, String sub, int color, final Class<?> target) {
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.HORIZONTAL);
-        c.setGravity(Gravity.CENTER_VERTICAL);
-        c.setPadding(Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18));
-        c.setBackground(Ui.card(this, color));
-        TextView e = Ui.text(this, emoji, 32, Color.WHITE, false);
-        c.addView(e, Ui.lp(this, -2, -2, 0, 0, 14, 0));
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(Ui.text(this, title, 20, Color.WHITE, true));
-        col.addView(Ui.text(this, sub, 12, Ui.MUTED, false));
-        c.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
-        c.setOnClickListener(v -> startActivity(new Intent(this, target)));
-        return c;
-    }
-
-    // ---------- पूरी प्रोफ़ाइल अनिवार्य ----------
+    // ---------- Mandatory Profile ----------
     private String dName = "", dFather = "", dMobile = "", dVillage = "", dAddress = "";
     private boolean draftInit = false;
 
@@ -513,12 +606,12 @@ public class HomeActivity extends Activity {
         return e;
     }
 
-    /** जब तक फ़ोटो, नाम, पिता का नाम, मोबाइल, ईमेल और गाँव सब न भरें, इंजीनियर आगे नहीं जा सकता और मालिक तक अप्रूवल की रिक्वेस्ट नहीं पहुँचती */
     private void showMandatoryProfile(String name, String father, String mobile, String village, String address, String email, boolean hasPhoto) {
+        redBig = null;
         if (!draftInit) { dName = name; dFather = father; dMobile = mobile; dVillage = village; dAddress = address; draftInit = true; }
         body.removeAllViews();
         body.addView(Ui.text(this, "👤 अपनी प्रोफ़ाइल पूरी कीजिए", 20, Color.WHITE, true));
-        body.addView(Ui.text(this, "फ़ोटो, नाम, पिता का नाम, मोबाइल और गाँव भरे बिना आप आगे नहीं जा सकते। सब भरने के बाद ही मालिक के पास अप्रूवल की रिक्वेस्ट जाएगी।",
+        body.addView(Ui.text(this, "फ़ोटो, नाम, पिता का नाम, मोबाइल और गाँव भरे बिना आप आगे नहीं जा सकते।",
                 13, 0xFFFFB74D, false), Ui.lp(this, -1, -2, 0, 6, 0, 6));
 
         TextView photoBtn = Ui.button(this, hasPhoto ? "📷  फ़ोटो बदलिए  (✔ लग चुकी है)" : "📷  फ़ोटो लगाइए (ज़रूरी)", hasPhoto ? 0xFF16A34A : 0xFFE65100);
@@ -547,14 +640,14 @@ public class HomeActivity extends Activity {
         String miss = name.length() < 2 ? "नाम" : father.length() < 2 ? "पिता का नाम" : mobile.replaceAll("[^0-9]", "").length() < 10 ? "10 अंकों का मोबाइल"
                 : village.length() < 2 ? "गाँव" : b64.isEmpty() ? "फ़ोटो" : email.isEmpty() ? "ईमेल" : "";
         if (!miss.isEmpty()) { Toast.makeText(this, "पहले भरिए: " + miss, Toast.LENGTH_LONG).show(); return; }
-        java.util.Map<String, Object> m = new java.util.HashMap<>();
+        Map<String, Object> m = new HashMap<>();
         m.put("name", name);
         m.put("fatherName", father);
         m.put("mobile", mobile);
         m.put("village", village);
         m.put("address", address);
         m.put("email", email);
-        m.put("photoB64", b64);                         // सब एक ही बार में: फ़ोटो + सारी जानकारी
+        m.put("photoB64", b64);
         m.put("profileComplete", true);
         m.put("updatedAt", FieldValue.serverTimestamp());
         Cloud.col("engineers").document(Cloud.uid()).set(m, com.google.firebase.firestore.SetOptions.merge())
@@ -565,12 +658,11 @@ public class HomeActivity extends Activity {
                 })
                 .addOnFailureListener(e -> new AlertDialog.Builder(this)
                         .setTitle("प्रोफ़ाइल सेव नहीं हुई")
-                        .setMessage(e.getMessage() + "\n\nPERMISSION_DENIED लिखा हो तो मालिक को बताइए कि Firebase में नए Rules Publish करें। आपकी भरी जानकारी यहीं रहेगी, बाद में दोबारा Save दबाइए।")
+                        .setMessage(e.getMessage())
                         .setPositiveButton("ठीक है", null).show());
     }
 
-    // ---------- Edit Profile + Graceful Logout Inside Profile Section ----------
-    // फ़ोटो पर क्लिक करने पर बदलने के लिए: कार्ड खुला हो तो उसकी फ़ोटो भी साथ-साथ बदलती है
+    // ---------- Profile Edit & Photo ----------
     private ImageView dlgPhoto;
     private TextView dlgPhotoHint;
 
@@ -592,20 +684,18 @@ public class HomeActivity extends Activity {
 
     private EditText profileField(LinearLayout box, String hint, int inputType, String value) {
         final EditText e = Ui.input(this, inputType);
-        e.setHint(hint);                              // हिंट खाने के अंदर; लिखते ही अपने-आप मिट जाता है
+        e.setHint(hint);
         e.setHintTextColor(0xFF8A8DA8);
         e.setText(value);
         e.setBackground(Ui.round(this, 0xFF1A1C30, 16));
-        e.setPadding(Ui.dp(this, 16), Ui.dp(this, 13), Ui.dp(this, 16), Ui.dp(this, 13));
+        e.setPadding(dp(16), dp(13), dp(16), dp(13));
         box.addView(e, Ui.lp(this, -1, -2, 0, 0, 0, 10));
         return e;
     }
 
     private TextView profileButton(String t, int c1, int c2) {
         TextView v = Ui.button(this, t, c1);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{c1, c2});
-        g.setCornerRadius(Ui.dp(this, 18));
-        v.setBackground(g);
+        v.setBackground(bentoBg(c1, c2, 0x33FFFFFF, 18));
         return v;
     }
 
@@ -614,22 +704,18 @@ public class HomeActivity extends Activity {
         sv.setVerticalScrollBarEnabled(false);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 16));
-        GradientDrawable cardBg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF000000, 0xFF000000});
-        cardBg.setCornerRadius(Ui.dp(this, 28));
-        cardBg.setStroke(Ui.dp(this, 1), 0xFF4A4F85);
-        box.setBackground(cardBg);
+        box.setPadding(dp(20), dp(20), dp(20), dp(16));
+        box.setBackground(bentoBg(0xFF0A0B10, 0xFF000000, 0x664A4F85, 28));
         sv.addView(box);
 
-        // ---- सबसे ऊपर गोल फ़ोटो (क्लिक = कैमरा / गैलरी से बदलो) ----
         FrameLayout photoWrap = new FrameLayout(this);
-        int ps = Ui.dp(this, 104);
+        int ps = dp(104);
         dlgPhoto = new ImageView(this);
         dlgPhoto.setScaleType(ImageView.ScaleType.CENTER_CROP);
         GradientDrawable oval = new GradientDrawable();
         oval.setShape(GradientDrawable.OVAL);
         oval.setColor(0xFF242650);
-        oval.setStroke(Ui.dp(this, 3), 0xFF7B6CFF);
+        oval.setStroke(dp(3), 0xFF7B6CFF);
         dlgPhoto.setBackground(oval);
         dlgPhoto.setClipToOutline(true);
         Bitmap cur = loadProfileBitmap();
@@ -641,17 +727,16 @@ public class HomeActivity extends Activity {
         TextView badge = Ui.text(this, "📷", 13, Color.WHITE, false);
         badge.setGravity(Gravity.CENTER);
         badge.setBackground(Ui.round(this, 0xFF7B6CFF, 30));
-        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(Ui.dp(this, 32), Ui.dp(this, 32), Gravity.CENTER);
-        bl.leftMargin = Ui.dp(this, 38);
-        bl.topMargin = Ui.dp(this, 38);
+        FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER);
+        bl.leftMargin = dp(38);
+        bl.topMargin = dp(38);
         photoWrap.addView(badge, bl);
         photoWrap.setOnClickListener(v -> choosePhoto());
-        box.addView(photoWrap, Ui.lp(this, -1, Ui.dp(this, 110), 0, 0, 0, 4));
+        box.addView(photoWrap, Ui.lp(this, -1, dp(110), 0, 0, 0, 4));
         TextView tapHint = Ui.text(this, "फ़ोटो बदलने के लिए फ़ोटो दबाइए", 12, Ui.MUTED, false);
         tapHint.setGravity(Gravity.CENTER);
         box.addView(tapHint, Ui.lp(this, -1, -2, 0, 0, 0, 14));
 
-        // ---- खाने: हिंट अंदर ही ----
         final EditText eName = profileField(box, "Full Name (नाम)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, sp.getString("name", ""));
         final EditText eFather = profileField(box, "Father's Name (पिता का नाम)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS, sp.getString("fatherName", ""));
         final EditText eMobile = profileField(box, "Mobile Number (मोबाइल)", InputType.TYPE_CLASS_NUMBER, sp.getString("mobile", ""));
@@ -689,7 +774,7 @@ public class HomeActivity extends Activity {
         TextView btnSave = profileButton("Save", 0xFF6C5CE7, 0xFF4F46E5);
         btns.addView(btnCancel, new LinearLayout.LayoutParams(0, -2, 1f));
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, -2, 1f);
-        slp.leftMargin = Ui.dp(this, 10);
+        slp.leftMargin = dp(10);
         btns.addView(btnSave, slp);
         box.addView(btns, Ui.lp(this, -1, -2, 0, 0, 0, 0));
 
@@ -716,19 +801,10 @@ public class HomeActivity extends Activity {
             dlg.dismiss();
         });
         if (btnDownloadCard != null) {
-            btnDownloadCard.setOnClickListener(v -> {
-                dlg.dismiss();
-                downloadIdCard();
-            });
+            btnDownloadCard.setOnClickListener(v -> { dlg.dismiss(); downloadIdCard(); });
         }
-        btnUpdate.setOnClickListener(v -> {
-            dlg.dismiss();
-            AppUpdater.check(this, true);
-        });
-        btnLogout.setOnClickListener(v -> {
-            dlg.dismiss();
-            confirmLogout();
-        });
+        btnUpdate.setOnClickListener(v -> { dlg.dismiss(); AppUpdater.check(this, true); });
+        btnLogout.setOnClickListener(v -> { dlg.dismiss(); confirmLogout(); });
         dlg.show();
     }
 
@@ -757,19 +833,7 @@ public class HomeActivity extends Activity {
         if (address.isEmpty()) address = sp.getString("village", "");
         String issueDate = sp.getString("issueDate", "");
 
-        Bitmap photoBmp = null;
-        File localFile = new File(getFilesDir(), "eng_profile_photo.jpg");
-        if (localFile.exists()) {
-            photoBmp = BitmapFactory.decodeFile(localFile.getAbsolutePath());
-        } else {
-            String b64 = sp.getString("photoB64", null);
-            if (b64 != null && !b64.isEmpty()) {
-                try {
-                    byte[] raw = Base64.decode(b64, Base64.DEFAULT);
-                    photoBmp = BitmapFactory.decodeByteArray(raw, 0, raw.length);
-                } catch (Exception ignored) { }
-            }
-        }
+        Bitmap photoBmp = loadProfileBitmap();
         try {
             String saved = EngineerIdCardGenerator.generateAndSave(
                     this, name, father, mobile, cardNo, address, issueDate, photoBmp);
@@ -809,10 +873,7 @@ public class HomeActivity extends Activity {
                 .addOnFailureListener(e -> Toast.makeText(this, "Could not save: " + e.getMessage(), Toast.LENGTH_LONG).show());
     }
 
-    // ---------- Modern Square Photo Picker + Crop ----------
-    private void choosePhoto() {
-        PhotoCropDialog.showSourcePicker(this, this::openCamera, this::openGallery);
-    }
+    private void choosePhoto() { PhotoCropDialog.showSourcePicker(this, this::openCamera, this::openGallery); }
 
     private void openCamera() {
         try {
@@ -845,18 +906,12 @@ public class HomeActivity extends Activity {
         try {
             Bitmap bmp = null;
             if (reqCode == REQ_CAMERA && cameraUri != null) {
-                try (InputStream in = getContentResolver().openInputStream(cameraUri)) {
-                    bmp = BitmapFactory.decodeStream(in);
-                }
+                try (InputStream in = getContentResolver().openInputStream(cameraUri)) { bmp = BitmapFactory.decodeStream(in); }
             } else if (reqCode == REQ_GALLERY && data != null && data.getData() != null) {
-                try (InputStream in = getContentResolver().openInputStream(data.getData())) {
-                    bmp = BitmapFactory.decodeStream(in);
-                }
+                try (InputStream in = getContentResolver().openInputStream(data.getData())) { bmp = BitmapFactory.decodeStream(in); }
             }
             if (bmp == null) return;
-            PhotoCropDialog.showCrop(this, bmp, cropped -> {
-                saveSquarePhoto(cropped);
-            });
+            PhotoCropDialog.showCrop(this, bmp, this::saveSquarePhoto);
         } catch (Exception e) {
             Toast.makeText(this, "Photo could not be loaded: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
@@ -865,9 +920,7 @@ public class HomeActivity extends Activity {
     private void saveSquarePhoto(Bitmap bmp) {
         try {
             File localFile = new File(getFilesDir(), "eng_profile_photo.jpg");
-            try (FileOutputStream fos = new FileOutputStream(localFile)) {
-                bmp.compress(Bitmap.CompressFormat.JPEG, 82, fos);
-            }
+            try (FileOutputStream fos = new FileOutputStream(localFile)) { bmp.compress(Bitmap.CompressFormat.JPEG, 82, fos); }
             String b64 = toBase64(bmp);
             sp.edit().putString("photoB64", b64).apply();
             photo.setImageBitmap(bmp);
@@ -905,12 +958,12 @@ public class HomeActivity extends Activity {
     private Bitmap defaultAvatar() {
         Bitmap bmp = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
-        c.drawColor(0xFF2D304D);
+        c.drawColor(0xFF1E2235);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(Color.WHITE);
-        p.setTextSize(130);
+        p.setTextSize(120);
         p.setTextAlign(Paint.Align.CENTER);
-        c.drawText("👤", 150, 195, p);
+        c.drawText("TJ", 150, 192, p);
         return bmp;
     }
 
@@ -920,10 +973,9 @@ public class HomeActivity extends Activity {
         return Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
     }
 
-    // ---- मेन स्क्रीन पर 2 बार नीचे स्वाइप = स्कैनर (सीरियल / वाई-फाई नंबर जोड़ने के विकल्प सहित) ----
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
-        int minPull = Ui.dp(this, 100);
+        int minPull = dp(100);
         if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
             swipeStartY = ev.getY();
         } else if (ev.getActionMasked() == MotionEvent.ACTION_UP && swipeStartY >= 0f) {
@@ -932,9 +984,7 @@ public class HomeActivity extends Activity {
             boolean atTop = (homeScroll == null) || !homeScroll.canScrollVertically(-1);
             if (atTop && dy > minPull) {
                 long now = SystemClock.uptimeMillis();
-                if (now - lastSwipeTime > 1400L) {
-                    swipeCount = 0;
-                }
+                if (now - lastSwipeTime > 1400L) swipeCount = 0;
                 lastSwipeTime = now;
                 swipeCount++;
                 if (swipeCount >= 2) {
@@ -952,9 +1002,7 @@ public class HomeActivity extends Activity {
     }
 
     private void openBarcodeScanner() {
-        GmsBarcodeScannerOptions opts = new GmsBarcodeScannerOptions.Builder()
-                .enableAutoZoom()
-                .build();
+        GmsBarcodeScannerOptions opts = new GmsBarcodeScannerOptions.Builder().enableAutoZoom().build();
         GmsBarcodeScanner scanner = GmsBarcodeScanning.getClient(this, opts);
         scanner.startScan()
                 .addOnSuccessListener(barcode -> {
@@ -968,8 +1016,7 @@ public class HomeActivity extends Activity {
                     String msg = e.getMessage() == null ? "" : e.getMessage().toLowerCase(Locale.ROOT);
                     if (msg.contains("module") || msg.contains("download") || msg.contains("waiting")) {
                         ModuleInstallClient client = ModuleInstall.getClient(this);
-                        ModuleInstallRequest req = ModuleInstallRequest.newBuilder().addApi(scanner).build();
-                        client.installModules(req);
+                        client.installModules(ModuleInstallRequest.newBuilder().addApi(scanner).build());
                         Toast.makeText(this, "स्कैनर मॉड्यूल डाउनलोड हो रहा है, कृपया थोड़ा इंतज़ार करें", Toast.LENGTH_LONG).show();
                     } else {
                         message("स्कैनर नहीं खुल सका: " + e.getMessage(), true);
@@ -978,27 +1025,21 @@ public class HomeActivity extends Activity {
     }
 
     private void showSerialOrWifiDialog(String initialValue) {
-        final String[] types = DevStore.TYPES; // {"IDU", "STB", "ODU"}
+        final String[] types = DevStore.TYPES;
         String detected = Kind.of(initialValue);
         int defaultIdx = 0;
         for (int i = 0; i < types.length; i++) {
-            if (types[i].equalsIgnoreCase(detected)) {
-                defaultIdx = i;
-                break;
-            }
+            if (types[i].equalsIgnoreCase(detected)) { defaultIdx = i; break; }
         }
         final int[] selectedTypeIdx = {defaultIdx};
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 16);
+        int pad = dp(16);
         box.setPadding(pad, pad / 2, pad, pad / 2);
 
-        TextView typeLbl = Ui.text(this, "डिवाइस प्रकार चुनें:", 13, Ui.MUTED, true);
-        box.addView(typeLbl, Ui.lp(this, -2, -2, 0, 0, 0, 6));
-
         final TextView typeBtn = Ui.text(this, "प्रकार: " + types[selectedTypeIdx[0]] + "  (बदलने के लिए दबाएँ)", 14, 0xFF60A5FA, true);
-        typeBtn.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
+        typeBtn.setPadding(dp(10), dp(8), dp(10), dp(8));
         typeBtn.setOnClickListener(v -> new AlertDialog.Builder(this)
                 .setTitle("प्रकार चुनें")
                 .setItems(types, (d, which) -> {
@@ -1020,10 +1061,7 @@ public class HomeActivity extends Activity {
                 .setView(box)
                 .setPositiveButton("Save", (dialog, which) -> {
                     String val = DevStore.clean(input.getText().toString());
-                    if (val.isEmpty()) {
-                        message("सीरियल या वाई-फाई नंबर खाली है", true);
-                        return;
-                    }
+                    if (val.isEmpty()) { message("सीरियल या वाई-फाई नंबर खाली है", true); return; }
                     DevStore store = new DevStore(this);
                     String chosenType = types[selectedTypeIdx[0]];
                     int res = store.add(chosenType, val);
@@ -1055,7 +1093,7 @@ public class HomeActivity extends Activity {
             int added = 0;
             try (InputStream in = getContentResolver().openInputStream(uri)) {
                 if (in == null) throw new Exception("Could not open file");
-                java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
                 byte[] buf = new byte[16384];
                 int n;
                 while ((n = in.read(buf)) != -1) bos.write(buf, 0, n);
@@ -1067,7 +1105,7 @@ public class HomeActivity extends Activity {
                         java.util.zip.ZipEntry ze;
                         while ((ze = zis.getNextEntry()) != null) {
                             if (!ze.getName().endsWith(".xml")) continue;
-                            java.io.ByteArrayOutputStream xb = new java.io.ByteArrayOutputStream();
+                            ByteArrayOutputStream xb = new ByteArrayOutputStream();
                             while ((n = zis.read(buf)) != -1) xb.write(buf, 0, n);
                             String xmlTxt = xb.toString("UTF-8").replaceAll("<[^>]+>", " ");
                             for (String tok : xmlTxt.split("[^A-Za-z0-9]+")) {
@@ -1100,5 +1138,69 @@ public class HomeActivity extends Activity {
                 load();
             });
         }).start();
+    }
+
+    private static final class MiniBarChart extends View {
+        private float[] values = {0.42f, 0.58f, 0.35f, 0.65f, 0.48f, 0.78f, 0.38f, 0.32f, 0.40f, 0.55f, 0.88f, 0.62f};
+        MiniBarChart(Context c) { super(c); }
+        void setValues(float[] v) { if (v != null && v.length == 12) { values = v; invalidate(); } }
+        @Override
+        protected void onDraw(Canvas c) {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setColor(0x66FFE4E6);
+            float w = getWidth(), h = getHeight();
+            float step = w / values.length;
+            float bw = Math.max(5f, step * 0.46f);
+            for (int i = 0; i < values.length; i++) {
+                float bh = Math.max(12f, h * values[i]);
+                float left = i * step + (step - bw) / 2f;
+                c.drawRoundRect(new RectF(left, h - bh, left + bw, h), bw / 2f, bw / 2f, p);
+            }
+        }
+    }
+
+    private static final class RingGauge extends View {
+        private String big = "0", sub = "matched";
+        private float pct = 0f;
+        RingGauge(Context c) { super(c); }
+        void setData(String big, String sub, float pct) {
+            this.big = big; this.sub = sub; this.pct = Math.max(0f, Math.min(1f, pct)); invalidate();
+        }
+        @Override
+        protected void onDraw(Canvas c) {
+            int size = Math.min(getWidth(), getHeight());
+            float stroke = size * 0.11f;
+            RectF r = new RectF(stroke, stroke, size - stroke, size - stroke);
+            Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+            bg.setStyle(Paint.Style.STROKE);
+            bg.setStrokeWidth(stroke);
+            bg.setColor(0x33FFFFFF);
+            c.drawArc(r, 0, 360, false, bg);
+
+            Paint fg = new Paint(Paint.ANTI_ALIAS_FLAG);
+            fg.setStyle(Paint.Style.STROKE);
+            fg.setStrokeWidth(stroke);
+            fg.setStrokeCap(Paint.Cap.ROUND);
+            fg.setShader(new LinearGradient(0, 0, size, size, Color.WHITE, 0xFFFDE68A, Shader.TileMode.CLAMP));
+            c.drawArc(r, -90, 360 * pct, false, fg);
+
+            Paint t1 = new Paint(Paint.ANTI_ALIAS_FLAG);
+            t1.setColor(Color.WHITE);
+            t1.setTextAlign(Paint.Align.CENTER);
+            t1.setTypeface(Typeface.DEFAULT_BOLD);
+            t1.setTextSize(size * 0.28f);
+            c.drawText(big, size / 2f, size * 0.54f, t1);
+
+            Paint t2 = new Paint(Paint.ANTI_ALIAS_FLAG);
+            t2.setColor(0xFFFEF3C7);
+            t2.setTextAlign(Paint.Align.CENTER);
+            t2.setTextSize(size * 0.13f);
+            c.drawText(sub, size / 2f, size * 0.72f, t2);
+        }
+        @Override
+        protected void onMeasure(int w, int h) {
+            int d = (int) (112 * getResources().getDisplayMetrics().density);
+            setMeasuredDimension(d, d);
+        }
     }
 }
