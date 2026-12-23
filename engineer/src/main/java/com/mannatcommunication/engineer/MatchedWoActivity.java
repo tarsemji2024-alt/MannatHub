@@ -75,7 +75,7 @@ public class MatchedWoActivity extends Activity {
         head.addView(share, Ui.lp(this, -2, -2, 10, 0, 0, 0));
         root.addView(head);
 
-        root.addView(Ui.text(this, "बाएँ/दाएँ स्वाइप = Delete  •  स्टेटस बटन = UC (गुलाबी कार्ड)", 12, Ui.MUTED, false),
+        root.addView(Ui.text(this, "बाएँ/दाएँ स्वाइप = Delete  •  Done बटन = Status बदलें (Done / Uninstallation Completed)", 12, Ui.MUTED, false),
                 Ui.lp(this, -1, -2, 0, 4, 0, 12));
 
         emptyTv = Ui.text(this, "अभी My Devices का कोई भी डिवाइस Red Data के Work Order से मैच नहीं हुआ है।", 14, Ui.MUTED, false);
@@ -234,20 +234,66 @@ public class MatchedWoActivity extends Activity {
     }
 
     private void showStatusPicker(final MatchRow r) {
-        final String[] choices = {"✅  Done", "💗  Uninstallation Completed"};
-        new AlertDialog.Builder(this)
-                .setTitle("Update Status")
-                .setItems(choices, (dialog, which) -> {
-                    if (which == 0) {
-                        setLocalStatus(r, STATUS_DONE);
-                        Toast.makeText(this, "Status: Done", Toast.LENGTH_SHORT).show();
-                    } else {
-                        setLocalStatus(r, STATUS_UC);
-                        Toast.makeText(this, "Uninstallation Completed — गुलाबी कार्ड", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        // Pending/Done/UC status badge is display-only. Only the green Done action opens this picker.
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 18));
+        GradientDrawable panelBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF123B91, 0xFF071B48});
+        panelBg.setCornerRadius(Ui.dp(this, 20));
+        panelBg.setStroke(Ui.dp(this, 2), 0xFF38BDF8);
+        panel.setBackground(panelBg);
+
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = Ui.text(this, "Update Status", 20, Color.WHITE, true);
+        heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView close = Ui.text(this, "✕", 24, Color.WHITE, true);
+        close.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 4), 0);
+        heading.addView(close);
+        panel.addView(heading, Ui.lp(this, -1, -2, 0, 0, 0, 14));
+
+        LinearLayout choices = new LinearLayout(this);
+        choices.setOrientation(LinearLayout.HORIZONTAL);
+        choices.setGravity(Gravity.CENTER);
+
+        TextView doneBtn = Ui.text(this, "✓  Done", 16, Color.WHITE, true);
+        doneBtn.setGravity(Gravity.CENTER);
+        doneBtn.setPadding(Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16));
+        doneBtn.setBackground(Ui.gradCard(this, new int[]{0xFF16C653, 0xFF078A3C}, 16));
+        choices.addView(doneBtn, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        TextView ucBtn = Ui.text(this, "✓  Uninstallation\n     Completed", 14, Color.WHITE, true);
+        ucBtn.setGravity(Gravity.CENTER);
+        ucBtn.setPadding(Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10));
+        ucBtn.setBackground(Ui.gradCard(this, new int[]{0xFFFF2995, 0xFFD90070}, 16));
+        LinearLayout.LayoutParams ucLp = new LinearLayout.LayoutParams(0, -2, 1f);
+        ucLp.leftMargin = Ui.dp(this, 10);
+        choices.addView(ucBtn, ucLp);
+        panel.addView(choices);
+
+        TextView hint = Ui.text(this, "इनमें से कोई एक स्टेटस चुनें", 12, 0xFFBFDBFE, false);
+        hint.setGravity(Gravity.CENTER);
+        panel.addView(hint, Ui.lp(this, -1, -2, 0, 12, 0, 0));
+
+        AlertDialog dialog = new AlertDialog.Builder(this).create();
+        close.setOnClickListener(v -> dialog.dismiss());
+        doneBtn.setOnClickListener(v -> {
+            setLocalStatus(r, STATUS_DONE);
+            Toast.makeText(this, "Status: Done", Toast.LENGTH_SHORT).show();
+            dialog.dismiss();
+        });
+        ucBtn.setOnClickListener(v -> {
+            setLocalStatus(r, STATUS_UC);
+            Toast.makeText(this, "Uninstallation Completed — गुलाबी कार्ड", Toast.LENGTH_SHORT).show();
+            dialog.dismiss();
+        });
+        dialog.setView(panel);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.90f), -2);
+        }
     }
 
     private void shareList() {
