@@ -1,8 +1,8 @@
 {
-  "versionCode": 8,
-  "versionName": "1.8",
+  "versionCode": 9,
+  "versionName": "1.9",
   "apkUrl": "https://github.com/tarsemji2024-alt/MannatHub/releases/latest/download/MannatHub.apk",
   "downloadUrl": "https://github.com/tarsemji2024-alt/MannatHub/releases/latest/download/MannatHub.apk",
-  "releaseNotes": "हर कस्टमर का कार्ड (JPG) बनकर WhatsApp पर जाएगा।",
+  "releaseNotes": "काउंट नंबर सुरक्षित: हटाए गए डिवाइस का नंबर दोबारा किसी दूसरे डिवाइस को नहीं मिलेगा।",
   "forceUpdate": false
 }
