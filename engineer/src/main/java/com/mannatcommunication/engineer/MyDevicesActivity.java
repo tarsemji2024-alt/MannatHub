@@ -50,6 +50,8 @@ public class MyDevicesActivity extends Activity {
     private final TextView[] tabs = new TextView[3];
     private EditText search;
     private TextView info, selCount;
+    private LinearLayout scanResultCard;
+    private TextView scanResultCount, scanResultSerial, scanResultAccount, scanResultStatus;
     private LinearLayout selBar;
     private final List<String[]> rows = new ArrayList<>();       // {क्रम संख्या, सीरियल}
     private final Set<String> selected = new LinkedHashSet<>();
@@ -147,6 +149,34 @@ public class MyDevicesActivity extends Activity {
             return false;
         });
         root.addView(search, Ui.lp(this, -1, -2, 0, 10, 0, 6));
+
+        // पिछली स्कैन का परिणाम स्क्रीन पर बना रहेगा; अगला स्कैन इसे अपडेट करेगा।
+        scanResultCard = new LinearLayout(this);
+        scanResultCard.setOrientation(LinearLayout.VERTICAL);
+        scanResultCard.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12));
+        scanResultCard.setBackground(Ui.gradCard(this, new int[]{0xFF0756D8, 0xFF092B75}, 18));
+        scanResultCard.setVisibility(View.GONE);
+
+        scanResultCount = Ui.text(this, "#1  SCANNED DEVICE", 23, 0xFFFFFF00, true);
+        scanResultCount.setGravity(Gravity.CENTER);
+        scanResultCard.addView(scanResultCount);
+
+        scanResultSerial = Ui.text(this, "SERIAL NUMBER", 19, 0xFF071B3E, true);
+        scanResultSerial.setGravity(Gravity.CENTER);
+        scanResultSerial.setPadding(Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10));
+        scanResultSerial.setBackground(Ui.round(this, 0xFFE0F2FE, 14));
+        scanResultCard.addView(scanResultSerial, Ui.lp(this, -1, -2, 0, 10, 0, 8));
+
+        scanResultAccount = Ui.text(this, "Account: —", 16, Color.WHITE, true);
+        scanResultAccount.setGravity(Gravity.CENTER);
+        scanResultCard.addView(scanResultAccount);
+
+        scanResultStatus = Ui.text(this, "✓ New Device Scanned", 16, Color.WHITE, true);
+        scanResultStatus.setGravity(Gravity.CENTER);
+        scanResultStatus.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
+        scanResultStatus.setBackground(Ui.gradCard(this, new int[]{0xFF16A34A, 0xFF15803D}, 14));
+        scanResultCard.addView(scanResultStatus, Ui.lp(this, -1, -2, 0, 8, 0, 0));
+        root.addView(scanResultCard, Ui.lp(this, -1, -2, 0, 8, 0, 8));
 
         ListView lv = new ListView(this);
         lv.setDivider(null);
@@ -365,7 +395,9 @@ public class MyDevicesActivity extends Activity {
     private void doAdd(String type, String rsn) {
         int pos = store.add(type, rsn);
         if (pos < 0) {
-            Toast.makeText(this, rsn + " पहले से लिस्ट में है (#" + (-pos) + ")", Toast.LENGTH_LONG).show();
+            int existingPosition = -pos;
+            showScanResult(existingPosition, rsn, null, true);
+            Toast.makeText(this, rsn + " पहले से लिस्ट में है (#" + existingPosition + ")", Toast.LENGTH_LONG).show();
             return;
         }
         cur = type;
@@ -374,6 +406,7 @@ public class MyDevicesActivity extends Activity {
         // Red Data में सीरियल मिले तो: ग्राहक का वर्क ऑर्डर आ चुका है -> मुख्य ऐप में अपने-आप हरा/Pending, और WO Matched में दिखेगा
         String[] hit = findCustomerInRedData(rsn);
         if (hit != null) {
+            showScanResult(pos, rsn, hit, false);
             saveScanToRedData(hit[0], type, rsn, pos);
             new AlertDialog.Builder(this)
                     .setTitle("⚠ वर्क ऑर्डर आ चुका है")
@@ -386,9 +419,29 @@ public class MyDevicesActivity extends Activity {
                     .show();
             return;
         }
+        showScanResult(pos, rsn, null, false);
         Toast.makeText(this, Kind.displayLabel(type) + " #" + pos + " जुड़ा", Toast.LENGTH_SHORT).show();
         scheduleNextScanIfEnabled();
-        scheduleNextScanIfEnabled();
+    }
+
+    private void showScanResult(int position, String serial, String[] customer, boolean duplicate) {
+        if (scanResultCard == null) return;
+        scanResultCount.setText("#" + position + "  " + (duplicate ? "ALREADY SCANNED" : "SCANNED DEVICE"));
+        scanResultSerial.setText(serial == null ? "" : serial);
+        if (customer != null) {
+            String name = customer.length > 1 ? customer[1] : "";
+            String village = customer.length > 2 ? customer[2] : "";
+            String account = name == null || name.trim().isEmpty() ? "Matched Red Data customer" : name.trim();
+            if (village != null && !village.trim().isEmpty()) account += " • " + village.trim();
+            scanResultAccount.setText("Account: " + account);
+        } else {
+            scanResultAccount.setText("Account: " + (duplicate ? "Already in device list" : "No matching Red Data customer"));
+        }
+        scanResultStatus.setText(duplicate ? "↻ Already Scanned" :
+                (customer != null ? "✓ Work Order Matched" : "✓ New Device Scanned"));
+        scanResultStatus.setBackground(Ui.gradCard(this,
+                duplicate ? new int[]{0xFFF59E0B, 0xFFB45309} : new int[]{0xFF16A34A, 0xFF15803D}, 14));
+        scanResultCard.setVisibility(View.VISIBLE);
     }
 
     /** {Red Data का uid, नाम, गाँव} या न मिले तो null */
