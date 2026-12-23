@@ -32,7 +32,7 @@ final class DevStore {
             JSONArray a = o.optJSONArray(t);
             List<String> l = new ArrayList<>();
             if (a != null) for (int i = 0; i < a.length(); i++) l.add(clean(a.optString(i, "")));
-            trim(l);
+            // Keep empty trailing positions: counting numbers are permanent reservations.
             data.put(t, l);
         }
     }
@@ -75,17 +75,16 @@ final class DevStore {
         String[] have = find(r);
         if (have != null) return -Integer.parseInt(have[1]);
         List<String> l = data.get(type);
-        int gap = l.indexOf("");
-        int pos;
-        if (gap >= 0) { l.set(gap, r); pos = gap; } else { l.add(r); pos = l.size() - 1; }
+        // Never reuse a deleted counting number for a different physical device.
+        l.add(r);
         save();
-        return pos + 1;
+        return l.size();
     }
 
     void remove(String type, String rsn) {
         List<String> l = data.get(type);
         int i = l.indexOf(clean(rsn));
-        if (i >= 0) { l.set(i, ""); trim(l); save(); }
+        if (i >= 0) { l.set(i, ""); save(); }
     }
 
     /** किसी भी सूची से हटाओ (सीरियल से ही प्रकार ढूँढकर) */
@@ -97,7 +96,7 @@ final class DevStore {
     void replace(String type, List<String> values) {
         List<String> l = new ArrayList<>();
         for (String v : values) l.add(clean(v));
-        trim(l);
+        // Keep blank positions from backups; they reserve the original numbers.
         data.put(type, l);
         save();
     }
