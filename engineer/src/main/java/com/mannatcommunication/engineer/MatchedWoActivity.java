@@ -34,7 +34,10 @@ import java.util.Map;
  */
 public class MatchedWoActivity extends Activity {
 
-    private static final String UC_PREFS = "wo_matched_uc_prefs";
+    private static final String UC_PREFS = "wo_matched_status_prefs";
+    private static final String STATUS_PENDING = "PENDING";
+    private static final String STATUS_DONE = "DONE";
+    private static final String STATUS_UC = "UC";
 
     private static final class MatchRow {
         String uid = "", wo = "", name = "", village = "", mobile = "", status = "";
@@ -118,15 +121,19 @@ public class MatchedWoActivity extends Activity {
         return "mob_" + r.mobile.trim();
     }
 
-    private boolean isUc(MatchRow r) {
-        return getSharedPreferences(UC_PREFS, MODE_PRIVATE).getBoolean(ucKey(r), false);
+    private String getLocalStatus(MatchRow r) {
+        String saved = getSharedPreferences(UC_PREFS, MODE_PRIVATE).getString(ucKey(r), "");
+        if (STATUS_DONE.equals(saved) || STATUS_UC.equals(saved) || STATUS_PENDING.equals(saved)) return saved;
+        String source = r.status == null ? "" : r.status.trim().toLowerCase(Locale.ROOT);
+        return source.startsWith("done") ? STATUS_DONE : STATUS_PENDING;
     }
 
-    private void setUc(MatchRow r, boolean uc) {
-        SharedPreferences.Editor ed = getSharedPreferences(UC_PREFS, MODE_PRIVATE).edit();
-        if (uc) ed.putBoolean(ucKey(r), true);
-        else ed.remove(ucKey(r));
-        ed.apply();
+    private boolean isUc(MatchRow r) {
+        return STATUS_UC.equals(getLocalStatus(r));
+    }
+
+    private void setLocalStatus(MatchRow r, String status) {
+        getSharedPreferences(UC_PREFS, MODE_PRIVATE).edit().putString(ucKey(r), status).apply();
         adapter.notifyDataSetChanged();
     }
 
@@ -227,17 +234,17 @@ public class MatchedWoActivity extends Activity {
     }
 
     private void showStatusPicker(final MatchRow r) {
-        final boolean currentlyUc = isUc(r);
-        String[] options = currentlyUc
-                ? new String[]{"↩  UC हटाएँ (Normal करें)"}
-                : new String[]{"✅  UC (Uninstallation Completed)"};
+        final String[] choices = {"✅  Done", "💗  Uninstallation Completed"};
         new AlertDialog.Builder(this)
-                .setTitle("WO स्टेटस चुनें")
-                .setItems(options, (d, w) -> {
-                    setUc(r, !currentlyUc);
-                    Toast.makeText(this,
-                            !currentlyUc ? "UC मार्क हो गया (कार्ड गुलाबी)" : "UC हटा दिया गया",
-                            Toast.LENGTH_SHORT).show();
+                .setTitle("Update Status")
+                .setItems(choices, (dialog, which) -> {
+                    if (which == 0) {
+                        setLocalStatus(r, STATUS_DONE);
+                        Toast.makeText(this, "Status: Done", Toast.LENGTH_SHORT).show();
+                    } else {
+                        setLocalStatus(r, STATUS_UC);
+                        Toast.makeText(this, "Uninstallation Completed — गुलाबी कार्ड", Toast.LENGTH_SHORT).show();
+                    }
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
@@ -256,7 +263,8 @@ public class MatchedWoActivity extends Activity {
         int n = 0;
         for (MatchRow r : rows) {
             n++;
-            String st = isUc(r) ? "UC" : (r.status.isEmpty() ? "Pending" : r.status);
+            String local = getLocalStatus(r);
+            String st = STATUS_UC.equals(local) ? "Uninstallation Completed" : STATUS_DONE.equals(local) ? "Done" : "Pending";
             sb.append("\n").append(n).append(". ").append(r.name.isEmpty() ? "Customer" : r.name);
             if (!r.village.isEmpty()) sb.append(" - ").append(r.village);
             if (!r.mobile.isEmpty()) sb.append(" - ").append(r.mobile);
@@ -274,7 +282,9 @@ public class MatchedWoActivity extends Activity {
     }
 
     private View renderCard(final MatchRow r) {
-        final boolean uc = isUc(r);
+        final String localStatus = getLocalStatus(r);
+        final boolean uc = STATUS_UC.equals(localStatus);
+        final boolean done = STATUS_DONE.equals(localStatus);
 
         final FrameLayout wrap = new FrameLayout(this);
         FrameLayout.LayoutParams outerPad = new FrameLayout.LayoutParams(-1, -2);
@@ -300,15 +310,15 @@ public class MatchedWoActivity extends Activity {
         final LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
-        if (uc) {
-            GradientDrawable pinkBg = new GradientDrawable(
-                    GradientDrawable.Orientation.TL_BR, new int[]{0xFFDB2777, 0xFF831843});
-            pinkBg.setCornerRadius(Ui.dp(this, 18));
-            pinkBg.setStroke(Ui.dp(this, 2), 0xFFF472B6);
-            card.setBackground(pinkBg);
-        } else {
-            card.setBackground(Ui.card(this, 0xFFFF4DA6));
-        }
+        int cardStroke = uc ? 0xFFF472B6 : done ? 0xFF22C55E : 0xFF38BDF8;
+        int[] cardColors = uc
+                ? new int[]{0xFF4A0730, 0xFF21051B}
+                : done ? new int[]{0xFF064E2B, 0xFF031D17}
+                : new int[]{0xFF102B55, 0xFF07152F};
+        GradientDrawable cardBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, cardColors);
+        cardBg.setCornerRadius(Ui.dp(this, 20));
+        cardBg.setStroke(Ui.dp(this, 2), cardStroke);
+        card.setBackground(cardBg);
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -317,16 +327,20 @@ public class MatchedWoActivity extends Activity {
         wo.setBackground(Ui.round(this, uc ? 0x44FFFFFF : 0x33F59E0B, 12));
         top.addView(wo, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        boolean pending = r.status.isEmpty();
-        String badgeLabel = uc ? "UC" : (pending ? "Pending" : r.status);
-        int badgeColor = uc ? 0xFFEC4899
-                : pending ? 0xFFE08A00
-                : r.status.toLowerCase(Locale.ROOT).startsWith("done") ? 0xFF1E9E5A : 0xFF3B82F6;
-        TextView st = Ui.text(this, badgeLabel, 11.5f, Color.WHITE, true);
-        st.setPadding(Ui.dp(this, 12), Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 4));
-        st.setBackground(Ui.round(this, badgeColor, 10));
-        st.setOnClickListener(v -> showStatusPicker(r));
+        String badgeLabel = uc ? "UC" : done ? "Done" : "Pending";
+        int badgeColor = uc ? 0xFFEC168C : done ? 0xFF16A34A : 0xFF2563EB;
+        TextView st = Ui.text(this, badgeLabel, 12, Color.WHITE, true);
+        st.setGravity(Gravity.CENTER);
+        st.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
+        st.setBackground(Ui.round(this, badgeColor, 16));
+        st.setClickable(false);
         top.addView(st);
+        TextView update = Ui.text(this, "✓ Done", 12, Color.WHITE, true);
+        update.setGravity(Gravity.CENTER);
+        update.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
+        update.setBackground(Ui.round(this, 0xFF16A34A, 16));
+        update.setOnClickListener(v -> showStatusPicker(r));
+        top.addView(update, Ui.lp(this, -2, -2, 6, 0, 0, 0));
         card.addView(top);
 
         TextView already = Ui.text(this,
@@ -340,9 +354,9 @@ public class MatchedWoActivity extends Activity {
                 13, uc ? 0xFFFCE7F3 : 0xFFC9CBE0, false), Ui.lp(this, -1, -2, 0, 2, 0, 8));
 
         for (String dev : r.matchedDevices) {
-            TextView dTv = Ui.text(this, "✅ " + dev, 13, uc ? Color.WHITE : 0xFF4ADE80, true);
+            TextView dTv = Ui.text(this, "✅ " + dev, 13, uc ? Color.WHITE : done ? 0xFF86EFAC : 0xFF7DD3FC, true);
             dTv.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
-            dTv.setBackground(Ui.round(this, uc ? 0x33000000 : 0xFF15382B, 10));
+            dTv.setBackground(Ui.round(this, uc ? 0x55300020 : done ? 0xFF15382B : 0xFF12345A, 10));
             card.addView(dTv, Ui.lp(this, -1, -2, 0, 0, 0, 6));
         }
 
