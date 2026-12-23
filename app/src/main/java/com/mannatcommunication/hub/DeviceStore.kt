@@ -15,8 +15,8 @@ sealed class AddResult {
  * (no data is bundled) - data comes only from scanning or Import/Restore.
  *
  * Sr. No. = SLOT number of the RSN (1, 2, 3 ...).
- * When an RSN is deleted its slot becomes empty ("") and every other Sr. No. stays the same.
- * The next newly added RSN fills the first empty slot.
+ * Deleted slots are permanent tombstones. New RSNs are always appended, so a counting
+ * number is never assigned to a different physical device later.
  */
 class DeviceStore(private val context: Context) {
 
@@ -47,7 +47,7 @@ class DeviceStore(private val context: Context) {
         for (t in TYPES) {
             val arr = json.optJSONArray(t) ?: JSONArray()
             val list = MutableList(arr.length()) { clean(arr.optString(it, "")) }
-            trimEnd(list)
+            // Preserve trailing tombstones so the next device receives a fresh number.
             data[t] = list
         }
     }
@@ -109,15 +109,9 @@ class DeviceStore(private val context: Context) {
         val found = find(r)
         if (found.isNotEmpty()) return AddResult.Exists(found[0].first, found[0].second)
         val list = data[type]!!
-        val gap = list.indexOfFirst { it.isEmpty() }
-        val position: Int
-        if (gap >= 0) {
-            list[gap] = r
-            position = gap + 1
-        } else {
-            list.add(r)
-            position = list.size
-        }
+        // Never recycle a previous Sr. No., even if its device was removed.
+        list.add(r)
+        val position = list.size
         save()
         return AddResult.Added(position)
     }
@@ -128,7 +122,7 @@ class DeviceStore(private val context: Context) {
         val i = list.indexOf(clean(rsn))
         if (i >= 0) {
             list[i] = ""
-            trimEnd(list)
+            // Do not trim: an empty trailing slot still reserves its old number.
             save()
         }
     }
@@ -153,7 +147,7 @@ class DeviceStore(private val context: Context) {
                 val v = clean(x)
                 if (v.isNotEmpty() && seen.add(v)) list.add(v) else list.add("")
             }
-            trimEnd(list)
+            // Preserve every empty slot from import; it is a reserved historical number.
             out[t] = list
         }
         return out
@@ -179,7 +173,7 @@ class DeviceStore(private val context: Context) {
     fun replaceAll(newData: Map<String, List<String>>) {
         for (t in TYPES) {
             val l = (newData[t] ?: emptyList()).toMutableList()
-            trimEnd(l)
+            // Imported empty slots are preserved as historical reservations.
             data[t] = l
         }
         save()
@@ -187,7 +181,11 @@ class DeviceStore(private val context: Context) {
 
     /** Deletes every serial number from all three lists. */
     fun clearAll() {
-        for (t in TYPES) data[t]!!.clear()
+        // Clear active serials without resetting the historical counter positions.
+        for (t in TYPES) {
+            val list = data[t]!!
+            for (i in list.indices) list[i] = ""
+        }
         save()
     }
 }
