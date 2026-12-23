@@ -1,7 +1,7 @@
 {
-  "versionCode": 6,
-  "versionName": "6.0",
+  "versionCode": 7,
+  "versionName": "6.1",
   "apkUrl": "https://github.com/tarsemji2024-alt/MannatHub/releases/latest/download/MannatEngineer.apk",
-  "releaseNotes": "वर्शन 5.0: प्योर ब्लैक थीम और चमकीली किनारी वाले कार्ड।",
+  "releaseNotes": "काउंट नंबर सुरक्षित: हटाए गए डिवाइस का नंबर दोबारा किसी दूसरे डिवाइस को नहीं मिलेगा।",
   "forceUpdate": true
 }
