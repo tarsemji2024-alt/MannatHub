@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "1.9",
+  "versionCode": 10,
+  "versionName": "2.0",
   "apkUrl": "https://github.com/tarsemji2024-alt/MannatHub/releases/latest/download/MannatHub.apk",
   "downloadUrl": "https://github.com/tarsemji2024-alt/MannatHub/releases/latest/download/MannatHub.apk",
   "releaseNotes": "काउंट नंबर सुरक्षित: हटाए गए डिवाइस का नंबर दोबारा किसी दूसरे डिवाइस को नहीं मिलेगा।",
