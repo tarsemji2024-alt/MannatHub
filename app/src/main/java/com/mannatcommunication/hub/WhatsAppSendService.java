@@ -408,6 +408,7 @@ public class WhatsAppSendService extends AccessibilityService {
     }
 
     public static boolean needPhoto(final Activity a) {
+        if (true) return false;   // कार्ड खुद फ़ोटो है, अलग फ़ोटो नहीं चाहिए
         if (OfferPhoto.has(a)) {
             return false;
         }

@@ -185,7 +185,6 @@ public class PhoneBookActivity extends Activity {
                 new GestureDetector.SimpleOnGestureListener() {
                     @Override public boolean onDown(MotionEvent e) { return true; }
                     @Override public boolean onSingleTapConfirmed(MotionEvent e) { startQueue(); return true; }
-                    @Override public boolean onDoubleTap(MotionEvent e) { openOfferDialog(); return true; }
                 });
         btnAdd.setOnTouchListener((v, ev) -> addGd.onTouchEvent(ev));
         LinearLayout.LayoutParams addlp = new LinearLayout.LayoutParams(-2, -2);
@@ -1519,6 +1518,7 @@ public class PhoneBookActivity extends Activity {
         }
         String num = "91" + d;
         CardMaker.Data cd = new CardMaker.Data();
+        cd.type = CardMaker.PHONE;
         cd.name = PhoneBookStore.safe(c.name); cd.father = PhoneBookStore.safe(c.fatherName);
         cd.mobile = PhoneBookStore.safe(c.mobile); cd.village = PhoneBookStore.safe(c.village);
         cd.address = PhoneBookStore.safe(c.address);
@@ -1641,11 +1641,6 @@ public class PhoneBookActivity extends Activity {
                     .show();
             return;
         }
-        if (msg.trim().isEmpty()) {
-            toast("पहले मैसेज लिखिए (फ़ोटो भी चाहिए तो वह भी चुनें)");
-            openOfferDialog();
-            return;
-        }
         final boolean auto = WhatsAppSendService.isEnabled();
         final SharedPreferences sp = getSharedPreferences(OFFER_PREF, MODE_PRIVATE);
         LinearLayout box = new LinearLayout(this);
@@ -1660,7 +1655,7 @@ public class PhoneBookActivity extends Activity {
         mins.setInputType(InputType.TYPE_CLASS_NUMBER);
         mins.setText(String.valueOf(sp.getInt("wa_minutes", 30)));
         String skipNote = sent.isEmpty() ? "" : sent.size() + " कस्टमर को पहले मैसेज जा चुका है, उन्हें छोड़ देंगे।\n\n";
-        String photoNote = OfferPhoto.has(this) ? "फ़ोटो ऊपर और मैसेज उसके नीचे, एक ही WhatsApp मैसेज में जाएगा।\n\n" : "";
+        String photoNote = "";
         if (auto) {
             info.setText(skipNote + photoNote
                     + "Auto मोड: ऐप हर कस्टमर के लिए WhatsApp खोलकर Send दबाएगा, वापस आएगा और अगले से पहले रुकेगा। "

@@ -148,7 +148,7 @@ public class JioActivity extends Activity {
         tvPhotoHint = findViewById(R.id.tvPhotoHint);
         tvFormTitle = findViewById(R.id.tvFormTitle);
         customerCountView = findViewById(R.id.tvCount);
-        findViewById(R.id.tvMsgEdit).setOnClickListener(v -> showMessageList());   // ✏ Message: लिखो / एडिट करो, बाक़ी काम भी इसी में
+        findViewById(R.id.tvMsgEdit).setVisibility(View.GONE);   // ✏ Message: लिखो / एडिट करो, बाक़ी काम भी इसी में
         tvSendAll = findViewById(R.id.tvSendAll);
         tvSendAll.setOnClickListener(v -> startAutoSend(false, false));          // 📨 Send all
 
@@ -1071,6 +1071,7 @@ public class JioActivity extends Activity {
     private File jioCard(CustomerItem c, String stage) {
         CardMaker.Data d = new CardMaker.Data();
         d.name = c.name; d.father = c.fatherName; d.mobile = c.mobile; d.village = c.location; d.address = c.address;
+        d.type = CardMaker.JIO; d.startDate = c.startDate; d.planMonths = c.planMonths;
         if (!c.iduSerial.trim().isEmpty()) d.devs.add(new String[]{"IDU SR", c.iduSerial});
         if (!c.stbSerial.trim().isEmpty()) d.devs.add(new String[]{"STB SR", c.stbSerial});
         if (!c.oduSerial.trim().isEmpty()) d.devs.add(new String[]{"ODU SR", c.oduSerial});

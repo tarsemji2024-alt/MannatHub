@@ -173,7 +173,7 @@ public class RedDataActivity extends Activity {
         count = findViewById(R.id.count);
         sendAll = findViewById(R.id.tvSendAll);
         sendAll.setOnClickListener(v -> startQueue());
-        findViewById(R.id.tvEditMsg).setOnClickListener(v -> editMessage());
+        findViewById(R.id.tvEditMsg).setVisibility(View.GONE);   // अब सिर्फ़ कार्ड जाता है
         list = findViewById(R.id.list);
         adapter = new Adapter();
         list.setAdapter(adapter);
@@ -1862,6 +1862,7 @@ public class RedDataActivity extends Activity {
         CardMaker.Data d = new CardMaker.Data();
         d.name = c.name; d.father = c.father; d.mobile = c.mobile; d.village = c.village;
         d.address = c.near; d.wo = c.id;
+        d.type = CardMaker.RED;
         ArrayList<String[]> all = devicesOf(c), active = new ArrayList<>();
         for (String[] dv : all) {
             boolean returned = (dv[0].equals("IDU") && c.retIdu()) || (dv[0].equals("STB") && c.retStb())
@@ -3151,9 +3152,6 @@ public class RedDataActivity extends Activity {
             root.addView(un, shLp(-1, -2, 0, dpx(8), 0, 0));
         }
 
-        TextView em = shButton("✏  MESSAGE", 0xFF242636, Color.WHITE);
-        em.setOnClickListener(v -> { dlg.dismiss(); editMessage(); });
-        root.addView(em, shLp(-1, -2, 0, dpx(18), 0, 0));
 
         TextView close = shText("Close", 17, 0xFFB9BCD0, false);
         close.setGravity(Gravity.CENTER);
