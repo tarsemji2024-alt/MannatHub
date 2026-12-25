@@ -78,6 +78,15 @@ final class Kind {
         ed.apply();
     }
 
+    /** कार्ड पर दिखाने का नाम: C6 वाला ODU "C6" लिखेगा, बाक़ी ODU / IDU / STB */
+    static String shortLabel(String rsn, String type) {
+        String s = rsn == null ? "" : rsn.trim().toUpperCase(Locale.ROOT);
+        if ("ODU".equalsIgnoreCase(type)) {
+            return (s.length() >= 5 && s.substring(3, 5).equals("C6")) ? "C6" : "ODU";
+        }
+        return type == null ? "" : type;
+    }
+
     /** Display label: ODU clearly shown as C6/ODU */
     static String displayLabel(String type) {
         return "ODU".equalsIgnoreCase(type) ? "C6/ODU" : type;
