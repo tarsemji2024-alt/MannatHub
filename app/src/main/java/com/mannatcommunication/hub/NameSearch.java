@@ -1,5 +1,7 @@
 package com.mannatcommunication.hub;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Rect;
@@ -8,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -59,7 +62,19 @@ final class NameSearch {
     private static int idx, found, state, attempts, launchTries, failStreak;
     private static long numStart, typedAt, launchedAt, candSince;
     private static String candText = "", prevName = "";
-    private static boolean dumpedOk, dumpedFail;
+    private static final StringBuilder LOG = new StringBuilder();
+    private static long startedAt, holdUntil;
+    private static String lastPkg = "";
+    private static boolean resubmitted, profileDumped;
+
+    private static void log(String msg) {
+        if (LOG.length() < 40000)
+            LOG.append((SystemClock.uptimeMillis() - startedAt) / 1000).append("s  ").append(msg).append('\n');
+    }
+
+    private static void logScreen(String title, AccessibilityNodeInfo root) {
+        log("---- " + title + " ----\n" + dump(root));
+    }
 
     static boolean isRunning() { return running; }
 
@@ -67,7 +82,7 @@ final class NameSearch {
 
     /** numbers: Phone Book में रखे असली नंबर (मूल रूप में) */
     static boolean start(Context ctx, Class<?> back, List<String> numbers, Listener l) {
-        if (running) return false;
+        if (running || TcHistory.isRunning()) return false;
         app = ctx.getApplicationContext();
         returnTo = back;
         listener = l;
@@ -87,8 +102,11 @@ final class NameSearch {
         failStreak = 0;
         prevName = "";
         lastDump = "";
-        dumpedOk = false;
-        dumpedFail = false;
+        LOG.setLength(0);
+        startedAt = SystemClock.uptimeMillis();
+        holdUntil = 0;
+        lastPkg = "";
+        log("NameSearch रिपोर्ट, नंबर " + queue.size() + ", Android " + android.os.Build.VERSION.SDK_INT);
         running = true;
         beginNumber(FIND);
         launchTruecaller();
@@ -112,6 +130,8 @@ final class NameSearch {
         candText = "";
         candSince = 0;
         submitted = false;
+        resubmitted = false;
+        profileDumped = false;
     }
 
     private static void launchTruecaller() {
@@ -143,6 +163,8 @@ final class NameSearch {
         if (svc == null) { finish(false, "Accessibility बंद हो गई"); return; }
 
         AccessibilityNodeInfo root = svc.getRootInActiveWindow();
+        String pkg = root == null || root.getPackageName() == null ? "(कोई स्क्रीन नहीं)" : root.getPackageName().toString();
+        if (!pkg.equals(lastPkg)) { lastPkg = pkg; log("सामने: " + pkg); }
         boolean inTc = root != null && root.getPackageName() != null && TC.contentEquals(root.getPackageName());
         if (!inTc) {
             if (now - launchedAt > 5000) {
@@ -154,9 +176,10 @@ final class NameSearch {
             return;
         }
         launchTries = 0;
+        if (now < holdUntil) return;                        // Back के बाद स्क्रीन बदलने दो
 
         if (now - numStart > PER_NUMBER_MAX_MS) {            // यह नंबर बहुत देर से अटका है
-            if (!dumpedFail) { lastDump = dump(root); dumpedFail = true; }
+            logScreen("30 सेकंड से अटका, state=" + state, root);
             failStreak++;
             if (failStreak >= 3) { finish(false, "Truecaller की स्क्रीन पढ़ी नहीं जा रही (3 नंबर लगातार अटके)"); return; }
             next("");
@@ -166,12 +189,30 @@ final class NameSearch {
         AccessibilityNodeInfo et = findEditable(root);
         if (et == null && TcHistory.closeAd(root)) return;      // विज्ञापन का कांटी/Close दबाओ
 
+        // सर्च के बाद प्रोफ़ाइल खुल गई: वहीं से नाम पढ़ो
+        if (et == null && submitted) {
+            if (!profileDumped) { profileDumped = true; logScreen("सर्च के बाद", root); }
+            String cand = profileName(root, queue.get(idx));
+            if (!cand.isEmpty()) {
+                if (!cand.equals(candText)) { candText = cand; candSince = now; return; }
+                if (now - candSince < STABLE_MS) return;
+                failStreak = 0;
+                goBackToSearch(svc, now);
+                next(cand);
+            } else if (now - typedAt >= NOT_FOUND_MS) {
+                logScreen("प्रोफ़ाइल में नाम नहीं मिला", root);
+                goBackToSearch(svc, now);
+                next("");
+            }
+            return;
+        }
+
         if (state == FIND) {
             if (et != null) { state = TYPE; }
             else {
                 attempts++;
                 if (attempts > 14) {
-                    lastDump = dump(root);
+                    logScreen("सर्च बॉक्स नहीं", root);
                     finish(false, "Truecaller में सर्च बॉक्स नहीं मिला");
                     return;
                 }
@@ -184,6 +225,7 @@ final class NameSearch {
         if (state == TYPE) {
             if (et == null) { state = FIND; return; }
             setText(et, queue.get(idx));
+            log("टाइप किया: " + queue.get(idx));
             typedAt = now;
             submitAt = now + 900;
             submitted = false;
@@ -201,10 +243,15 @@ final class NameSearch {
                 submitSearch(root, et, queue.get(idx));
                 return;
             }
+            if (submitted && !resubmitted && candText.isEmpty() && waited >= 3500) {
+                resubmitted = true;
+                submitSearch(root, et, queue.get(idx));
+                return;
+            }
             if (waited < MIN_WAIT_MS) return;
             String cand = extractName(root, et, queue.get(idx));      // null = अभी कुछ नहीं, "" = नतीजा नहीं
             if (cand != null && cand.isEmpty() && waited >= MIN_WAIT_MS + 600) {
-                if (!dumpedFail) { lastDump = dump(root); dumpedFail = true; }
+                logScreen("नतीजा नहीं", root);
                 next("");
                 return;
             }
@@ -213,14 +260,13 @@ final class NameSearch {
                 long stable = now - candSince;
                 boolean same = cand.equalsIgnoreCase(prevName);
                 if (stable >= (same ? SAME_NAME_MS : STABLE_MS)) {
-                    if (!dumpedOk) { lastDump = dump(root); dumpedOk = true; }
                     failStreak = 0;
                     next(cand);
                 }
                 return;
             }
             if (waited >= NOT_FOUND_MS) {
-                if (!dumpedFail) { lastDump = dump(root); dumpedFail = true; }
+                logScreen("7 सेकंड में नाम नहीं दिखा", root);
                 next("");
             }
         }
@@ -229,6 +275,7 @@ final class NameSearch {
     /** इस नंबर का नतीजा दर्ज करो और अगले पर जाओ */
     private static void next(String name) {
         String num = queue.get(idx);
+        log(num + " -> " + (name.isEmpty() ? "नाम नहीं मिला" : name));
         if (!name.isEmpty()) {
             found++;
             prevName = name;
@@ -238,7 +285,7 @@ final class NameSearch {
                 c.name = name;
                 c.mobile = originals.get(idx);
                 new PhoneBookStore(app).upsert(c);
-            } catch (Exception ignored) { }
+            } catch (Exception e) { log("सेव में गलती: " + e); }
         }
         idx++;
         Listener l = listener;
@@ -255,13 +302,13 @@ final class NameSearch {
         running = false;
         H.removeCallbacks(TICK);
         final int f = found, t = queue.size();
+        log("खत्म: " + msg + " | देखे " + idx + " मिले " + f);
+        lastDump = LOG.toString();
+        copyReport();
         WhatsAppSendService svc = WhatsAppSendService.live();
         if (svc != null) {
-            svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
-            H.postDelayed(() -> {
-                WhatsAppSendService s = WhatsAppSendService.live();
-                if (s != null) s.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
-            }, 700);
+            backIfTruecaller();
+            H.postDelayed(NameSearch::backIfTruecaller, 700);
             H.postDelayed(() -> {
                 try {
                     Intent i = new Intent(app, returnTo != null ? returnTo : PhoneBookActivity.class);
@@ -275,12 +322,66 @@ final class NameSearch {
         if (l != null) l.onFinished(ok, msg, f, t);
     }
 
+    private static void backIfTruecaller() {
+        WhatsAppSendService x = WhatsAppSendService.live();
+        if (x == null) return;
+        AccessibilityNodeInfo r = x.getRootInActiveWindow();
+        if (r != null && r.getPackageName() != null && TC.contentEquals(r.getPackageName()))
+            x.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
+    }
+
+    private static void copyReport() {
+        try {
+            ClipboardManager cm = (ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(ClipData.newPlainText("NameSearch report", lastDump));
+            Toast.makeText(app, "रिपोर्ट कॉपी हो गई", Toast.LENGTH_LONG).show();
+        } catch (Exception ignored) { }
+    }
+
+    private static void goBackToSearch(WhatsAppSendService svc, long now) {
+        svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
+        holdUntil = now + 1200;
+    }
+
+    /** प्रोफ़ाइल स्क्रीन: यही नंबर दिखे तभी उसके ऊपर वाला नाम लौटाओ, वरना "" */
+    private static String profileName(AccessibilityNodeInfo root, String number) {
+        Rect screen = new Rect();
+        root.getBoundsInScreen(screen);
+        screen.bottom = screen.top;                  // पूरी स्क्रीन के लिखे हुए लो
+        List<Object[]> names = new ArrayList<>();
+        collect(root, screen, names);
+        int numTop = numberTop(root, number);
+        String best = "";
+        int bestTop = Integer.MAX_VALUE;
+        for (Object[] c : names) {
+            int top = (Integer) c[1];
+            if (top < numTop && top < bestTop) { best = (String) c[0]; bestTop = top; }
+        }
+        return numTop < 0 ? "" : best;
+    }
+
+    private static int numberTop(AccessibilityNodeInfo n, String number) {
+        if (n == null) return -1;
+        CharSequence t = n.getText();
+        if (t != null && n.isVisibleToUser() && number.equals(PhoneBookStore.normMobile(t.toString()))) {
+            Rect r = new Rect();
+            n.getBoundsInScreen(r);
+            return r.top;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) {
+            int top = numberTop(n.getChild(i), number);
+            if (top >= 0) return top;
+        }
+        return -1;
+    }
+
     // ------------------------------------------------------------------ स्क्रीन पढ़ने के टुकड़े
 
     /** "नंबर के लिए सर्च" वाला बटन दबाओ, न मिले तो कीबोर्ड का Search/Enter */
     private static void submitSearch(AccessibilityNodeInfo root, AccessibilityNodeInfo et, String number) {
         AccessibilityNodeInfo hit = findSearchOnline(root, number);
-        if (hit != null && click(hit)) return;
+        if (hit != null && click(hit)) { log("सर्च बटन दबाया"); return; }
+        log("सर्च बटन नहीं मिला, कीबोर्ड का Enter");
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             et.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId());
         }
@@ -391,7 +492,7 @@ final class NameSearch {
 
     private static boolean looksLikeName(String s, String low) {
         if (s.length() < 2 || s.length() > 40) return false;
-        if (SKIP.contains(low)) return false;
+        if (SKIP.contains(low) || low.contains("search") || low.contains("truecaller")) return false;
         int digits = 0, letters = 0;
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);

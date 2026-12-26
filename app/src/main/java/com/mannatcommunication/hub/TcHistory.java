@@ -1,6 +1,8 @@
 package com.mannatcommunication.hub;
 
 import android.accessibilityservice.AccessibilityService;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Rect;
@@ -9,6 +11,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -49,14 +52,27 @@ final class TcHistory {
     private static long stateAt, launchedAt, candSince;
     private static String rowKey = "", rowText = "", candName = "", candNum = "";
     private static final Set<String> done = new HashSet<>();
-    private static boolean tabTried;
+    private static boolean tabTried, listDumped, detailDumped;
+    private static final StringBuilder LOG = new StringBuilder();
+    private static long startedAt, progressAt;
+    private static String lastPkg = "";
+    private static final long STUCK_MS = 45000;
+
+    private static void log(String msg) {
+        if (LOG.length() < 40000)
+            LOG.append((SystemClock.uptimeMillis() - startedAt) / 1000).append("s  ").append(msg).append('\n');
+    }
+
+    private static void logScreen(String title, AccessibilityNodeInfo root) {
+        log("---- " + title + " ----\n" + dump(root));
+    }
 
     static boolean isRunning() { return running; }
 
     static void setListener(Listener l) { listener = l; }
 
     static boolean start(Context ctx, Class<?> back, Listener l) {
-        if (running) return false;
+        if (running || NameSearch.isRunning()) return false;
         app = ctx.getApplicationContext();
         returnTo = back;
         listener = l;
@@ -67,6 +83,15 @@ final class TcHistory {
         launchTries = 1;
         tabTried = false;
         lastDump = "";
+        listDumped = false;
+        detailDumped = false;
+        lastPkg = "";
+        rowKey = "";
+        clickTries = 0;
+        LOG.setLength(0);
+        startedAt = SystemClock.uptimeMillis();
+        progressAt = startedAt;
+        log("TcHistory रिपोर्ट, Android " + Build.VERSION.SDK_INT);
         state = LIST;
         stateAt = SystemClock.uptimeMillis();
         running = true;
@@ -109,6 +134,13 @@ final class TcHistory {
         WhatsAppSendService svc = WhatsAppSendService.live();
         if (svc == null) { finish(false, "Accessibility बंद हो गई"); return; }
         AccessibilityNodeInfo root = svc.getRootInActiveWindow();
+        String pkg = root == null || root.getPackageName() == null ? "(कोई स्क्रीन नहीं)" : root.getPackageName().toString();
+        if (!pkg.equals(lastPkg)) { lastPkg = pkg; log("सामने: " + pkg); }
+        if (now - progressAt > STUCK_MS) {
+            if (root != null) logScreen("अटका, state=" + state, root);
+            finish(false, "45 सेकंड से अटका था");
+            return;
+        }
         boolean inTc = root != null && root.getPackageName() != null && TC.contentEquals(root.getPackageName());
         if (!inTc) {
             if (now - launchedAt > 5000) {
@@ -151,22 +183,25 @@ final class TcHistory {
             }
             return;
         }
+        if (!listDumped) { listDumped = true; log("सूची: " + list.getClassName()); logScreen("सूची", root); }
         // अगली अनदेखी पंक्ति
         for (int i = 0; i < list.getChildCount(); i++) {
             AccessibilityNodeInfo row = list.getChild(i);
             if (row == null || !row.isVisibleToUser()) continue;
             List<String> texts = new ArrayList<>();
             texts(row, texts);
-            if (texts.isEmpty()) continue;
+            if (texts.isEmpty() || findEditableCount(row) > 0 || isSearchBar(texts)) continue;
             String key = keyOf(texts);
             if (key.isEmpty() || done.contains(key)) continue;
             if (!looksLikeCallRow(texts)) { done.add(key); continue; }
             done.add(key);
+            if (!key.equals(rowKey)) clickTries = 0;
             rowKey = key;
             rowText = texts.get(0);
-            if (!click(row)) continue;
+            if (!click(row)) { log("क्लिक नहीं हुआ: " + key); continue; }
+            log("क्लिक: " + key);
+            progressAt = now;
             seen++;
-            clickTries = 0;
             state = OPENED;
             stateAt = now;
             candName = "";
@@ -180,8 +215,10 @@ final class TcHistory {
             emptyScrolls++;
             if (emptyScrolls >= 4) finish(true, "सूची पूरी हो गई");
             stateAt = now;
+            log("आगे scroll किया");
             return;
         }
+        logScreen("आगे scroll नहीं हुआ", root);
         finish(true, "सूची पूरी हो गई");
     }
 
@@ -201,16 +238,19 @@ final class TcHistory {
     private static void onDetail(WhatsAppSendService svc, AccessibilityNodeInfo root, long now) {
         long waited = now - stateAt;
         if (waited < DETAIL_MIN_MS) return;
-        if (listContainer(root) != null && findEditableCount(root) == 0 && waited < 4000) {
-            // अब भी सूची दिख रही है: क्लिक शायद नहीं लगा
-            if (clickTries < 2) {
-                clickTries++;
-                state = LIST;
-                done.remove(rowKey);
-                seen--;
-                stateAt = now;
-                return;
-            }
+        if (!detailDumped) { detailDumped = true; logScreen("क्लिक के बाद", root); }
+        if (findEditableCount(root) > 0) {          // प्रोफ़ाइल की जगह सर्च खुल गया
+            logScreen("सर्च खुल गया, Back", root);
+            goBack(svc, now);
+            return;
+        }
+        if (waited < 4000 && rowVisible(root)) {    // क्लिक नहीं लगा
+            state = LIST;
+            stateAt = now;
+            seen--;
+            if (clickTries < 2) { clickTries++; done.remove(rowKey); }
+            log("सूची ही दिख रही है, कोशिश " + clickTries);
+            return;
         }
         List<Object[]> items = new ArrayList<>();
         collect(root, items);
@@ -244,12 +284,15 @@ final class TcHistory {
             if (!name.equals(candName)) { candName = name; candNum = num; candSince = now; return; }
             if (now - candSince < NAME_STABLE_MS) return;
             save(name, num);
+            progressAt = now;
+            log("सेव: " + name + " " + num);
             goBack(svc, now);
             report(num, name);
             return;
         }
         if (waited > DETAIL_MAX_MS) {                            // नाम नहीं मिला: छोड़ो, अगला
-            if (lastDump.isEmpty()) lastDump = dump(root);
+            progressAt = now;
+            logScreen("नाम/नंबर नहीं मिला (नंबर=" + num + " नाम=" + name + ")", root);
             goBack(svc, now);
             report(num.isEmpty() ? rowText : num, "");
         }
@@ -264,7 +307,7 @@ final class TcHistory {
             new PhoneBookStore(app).upsert(c);
             saved++;
             NameSearch.foundList.add(new String[]{num, name});
-        } catch (Exception ignored) { }
+        } catch (Exception e) { log("सेव में गलती: " + e); }
     }
 
     private static void report(String num, String name) {
@@ -284,12 +327,12 @@ final class TcHistory {
         H.removeCallbacks(TICK);
         final int s = seen, v = saved;
         WhatsAppSendService svc = WhatsAppSendService.live();
+        log("खत्म: " + msg + " | देखे " + s + " सेव " + v);
+        lastDump = LOG.toString();
+        copyReport();
         if (svc != null) {
-            svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
-            H.postDelayed(() -> {
-                WhatsAppSendService x = WhatsAppSendService.live();
-                if (x != null) x.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
-            }, 700);
+            backIfTruecaller();
+            H.postDelayed(TcHistory::backIfTruecaller, 700);
             H.postDelayed(() -> {
                 try {
                     Intent i = new Intent(app, returnTo != null ? returnTo : PhoneBookActivity.class);
@@ -301,6 +344,40 @@ final class TcHistory {
         }
         Listener l = listener;
         if (l != null) l.onFinished(ok, msg, s, v);
+    }
+
+    private static void backIfTruecaller() {
+        WhatsAppSendService x = WhatsAppSendService.live();
+        if (x == null) return;
+        AccessibilityNodeInfo r = x.getRootInActiveWindow();
+        if (r != null && r.getPackageName() != null && TC.contentEquals(r.getPackageName()))
+            x.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+    }
+
+    private static void copyReport() {
+        try {
+            ClipboardManager cm = (ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(ClipData.newPlainText("TcHistory report", lastDump));
+            Toast.makeText(app, "रिपोर्ट कॉपी हो गई", Toast.LENGTH_LONG).show();
+        } catch (Exception ignored) { }
+    }
+
+    private static boolean isSearchBar(List<String> texts) {
+        String t = texts.get(0).toLowerCase(Locale.ROOT);
+        return t.startsWith("search") || t.startsWith("खोज");
+    }
+
+    private static boolean rowVisible(AccessibilityNodeInfo root) {
+        AccessibilityNodeInfo list = listContainer(root);
+        if (list == null) return false;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            AccessibilityNodeInfo row = list.getChild(i);
+            if (row == null || !row.isVisibleToUser()) continue;
+            List<String> t = new ArrayList<>();
+            texts(row, t);
+            if (keyOf(t).equals(rowKey)) return true;
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ विज्ञापन बंद करना
@@ -346,6 +423,8 @@ final class TcHistory {
         int bestH = 0;
         for (AccessibilityNodeInfo n : all) {
             if (n.getChildCount() < 2) continue;
+            String cls = String.valueOf(n.getClassName());
+            if (cls.contains("Pager") || cls.contains("Horizontal")) continue;
             Rect r = new Rect();
             n.getBoundsInScreen(r);
             if (r.height() > bestH) { bestH = r.height(); best = n; }

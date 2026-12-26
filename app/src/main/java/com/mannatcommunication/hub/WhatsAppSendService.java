@@ -354,28 +354,9 @@ public class WhatsAppSendService extends AccessibilityService {
         failReason = half ? "फ़ोटो गई, मैसेज नहीं गया" : why;
         result = half ? 4 : 2;
         SendNotes.set(this, lastNum, failReason);
-        copyReport(why);
+        Toast.makeText(getApplicationContext(), "नहीं गया: " + failReason, Toast.LENGTH_LONG).show();
         deleteCard();
         closeWhatsApp();
-    }
-
-    private void copyReport(String why) {
-        try {
-            AccessibilityNodeInfo root = getRootInActiveWindow();
-            String screen = root == null ? "(स्क्रीन नहीं मिली)" : TcHistory.dump(root);
-            String rep = "SEND FAIL: " + why
-                + "\nmode tried: " + triedModes
-                + "\nnum: " + lastNum
-                + "\ncaptionLen: " + fullText.length()
-                + "\nandroid: " + Build.VERSION.SDK_INT + " " + Build.MANUFACTURER
-                + "\n---screen---\n" + screen;
-            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            if (cm != null) {
-                cm.setPrimaryClip(ClipData.newPlainText("send-debug", rep));
-            }
-            Toast.makeText(getApplicationContext(), "नहीं गया: " + why + "\n(डिटेल कॉपी हो गई)", Toast.LENGTH_LONG).show();
-        } catch (Exception ignored) {
-        }
     }
 
     public static boolean launchPhoto(Context ctx, String num, String caption) {
@@ -408,7 +389,6 @@ public class WhatsAppSendService extends AccessibilityService {
     }
 
     public static boolean needPhoto(final Activity a) {
-        if (true) return false;   // कार्ड खुद फ़ोटो है, अलग फ़ोटो नहीं चाहिए
         if (OfferPhoto.has(a)) {
             return false;
         }
