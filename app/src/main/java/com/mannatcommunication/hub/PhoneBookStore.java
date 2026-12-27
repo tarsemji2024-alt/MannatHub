@@ -30,11 +30,15 @@ final class PhoneBookStore {
         String websiteUrl = "";
         String waSent = "";          // WhatsApp मैसेज भेजने की तारीख; "Not on WhatsApp" = नंबर WhatsApp पर नहीं
 
+        String lookupStatus = "";  // PENDING (या खाली), FOUND, NOT_FOUND, AD_BLOCKED
+        String sourceApp = "";     // JIO_FSM, CALL_LOG, TRUECALLER
+
         Contact copy() {
             Contact c = new Contact();
             c.id = id; c.name = name; c.fatherName = fatherName; c.mobile = mobile;
             c.village = village; c.address = address; c.source = source; c.photoUri = photoUri;
             c.offerNote = offerNote; c.websiteUrl = websiteUrl; c.waSent = waSent;
+            c.lookupStatus = lookupStatus; c.sourceApp = sourceApp;
             return c;
         }
 
@@ -52,6 +56,9 @@ final class PhoneBookStore {
                 o.put("offerNote", offerNote);
                 o.put("websiteUrl", websiteUrl);
                 o.put("waSent", waSent);
+                // खाली हो तो न लिखो: पुराने 1250 रिकॉर्ड Sync में "बदले हुए" न दिखें
+                if (!lookupStatus.isEmpty()) o.put("lookupStatus", lookupStatus);
+                if (!sourceApp.isEmpty()) o.put("sourceApp", sourceApp);
             } catch (Exception ignored) { }
             return o;
         }
@@ -70,6 +77,8 @@ final class PhoneBookStore {
             c.offerNote = o.optString("offerNote", "");
             c.websiteUrl = o.optString("websiteUrl", "");
             c.waSent = o.optString("waSent", "");
+            c.lookupStatus = o.optString("lookupStatus", "");
+            c.sourceApp = o.optString("sourceApp", "");
             return c;
         }
     }
@@ -138,6 +147,8 @@ final class PhoneBookStore {
                 if (!safe(incoming.photoUri).isEmpty()) cur.photoUri = safe(incoming.photoUri);
                 if (!safe(incoming.offerNote).isEmpty()) cur.offerNote = safe(incoming.offerNote);
                 if (!safe(incoming.websiteUrl).isEmpty()) cur.websiteUrl = safe(incoming.websiteUrl);
+                if (!incoming.lookupStatus.isEmpty()) cur.lookupStatus = incoming.lookupStatus;
+                if (!incoming.sourceApp.isEmpty()) cur.sourceApp = incoming.sourceApp;
                 list.set(i, cur);
                 saveAll(list);
                 return false;
@@ -256,6 +267,41 @@ final class PhoneBookStore {
             if (mobKey(c.mobile).isEmpty()) t.remove(personKey(c));
             saveTombs(t);
             return upsertLocked(c);
+        }
+    }
+
+    /** स्क्रीन से पकड़ा नंबर: नया हो तभी जोड़ो। मौजूदा नाम/डेटा नहीं बदलता, डिलीट किया हुआ वापस नहीं आता */
+    boolean captureNumber(String mobile, String from) {
+        synchronized (LOCK) {
+            String m = normMobile(mobile);
+            if (m.length() != 10 || tombs().contains("m:" + m)) return false;
+            List<Contact> list = all();
+            for (Contact c : list) if (m.equals(normMobile(c.mobile))) return false;
+            Contact c = new Contact();
+            c.mobile = m;
+            c.source = "JIO_FSM".equals(from) ? "Jio FSM" : "Call History";
+            c.sourceApp = from;
+            c.lookupStatus = "PENDING";
+            c.id = newId(c, list);
+            list.add(0, c);
+            saveAll(list);
+            return true;
+        }
+    }
+
+    /** Truecaller खोज का नतीजा दर्ज करो */
+    void setLookup(String mobile, String status) {
+        synchronized (LOCK) {
+            String m = normMobile(mobile);
+            List<Contact> list = all();
+            boolean changed = false;
+            for (Contact c : list) {
+                if (!m.equals(normMobile(c.mobile))) continue;
+                c.lookupStatus = status;
+                if ("FOUND".equals(status)) c.sourceApp = "TRUECALLER";
+                changed = true;
+            }
+            if (changed) saveAll(list);
         }
     }
 
@@ -382,6 +428,7 @@ final class PhoneBookStore {
                     c.name = nm.isEmpty() ? mob : nm;
                     c.mobile = num;
                     c.source = "Call History";
+                    c.sourceApp = "CALL_LOG";
                     incoming.add(c);
                 }
             }

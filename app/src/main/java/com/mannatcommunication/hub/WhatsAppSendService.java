@@ -505,6 +505,13 @@ public class WhatsAppSendService extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         instance = this;
+        try {
+            android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
+            if (info != null) {
+                info.packageNames = NumberCapture.packages(this, info.packageNames);
+                setServiceInfo(info);
+            }
+        } catch (Exception ignored) { }
     }
 
     @Override
@@ -524,6 +531,13 @@ public class WhatsAppSendService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
+        CharSequence from = e.getPackageName();
+        boolean whatsApp = from != null && (from.toString().equals("com.whatsapp") || from.toString().equals("com.whatsapp.w4b"));
+        if (!whatsApp) {
+            try { NumberCapture.onEvent(this, e); } catch (Exception ignored) { }
+            return;
+        }
+        if (e.getEventType() == AccessibilityEvent.TYPE_VIEW_CLICKED) return;   // WhatsApp का फ़्लो पहले जैसा
         if (manualMode || preparing || !armed || result != 0) {
             return;
         }

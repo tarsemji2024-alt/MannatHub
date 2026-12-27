@@ -67,6 +67,22 @@ final class NameSearch {
     private static String lastPkg = "";
     private static boolean resubmitted, profileDumped;
 
+    private static final String CP = "mannat_name_search_cp";
+    private static final int MAX_BLOCKED_IN_ROW = 10;
+    private static final long[] BACKOFF_MS = {500, 700, 900, 1200};
+    private static int lastNodes, unstable;
+
+    private static android.content.SharedPreferences cp() {
+        return app.getSharedPreferences(CP, Context.MODE_PRIVATE);
+    }
+
+    private static int countNodes(AccessibilityNodeInfo n, int depth) {
+        if (n == null || depth > 40) return 0;
+        int c = 1;
+        for (int i = 0; i < n.getChildCount(); i++) c += countNodes(n.getChild(i), depth + 1);
+        return c;
+    }
+
     private static void log(String msg) {
         if (LOG.length() < 40000)
             LOG.append((SystemClock.uptimeMillis() - startedAt) / 1000).append("s  ").append(msg).append('\n');
@@ -96,6 +112,11 @@ final class NameSearch {
             originals.add(n);
         }
         if (queue.isEmpty()) return false;
+        // Checkpoint: पिछली अधूरी बार में जो नंबर हो चुके, उन्हें छोड़ो
+        Set<String> doneBefore = new HashSet<>(cp().getStringSet("done", new HashSet<String>()));
+        if (doneBefore.containsAll(queue)) cp().edit().clear().apply();
+        else for (int i = queue.size() - 1; i >= 0; i--)
+            if (doneBefore.contains(queue.get(i))) { queue.remove(i); originals.remove(i); }
         foundList.clear();
         idx = 0;
         found = 0;
@@ -132,6 +153,8 @@ final class NameSearch {
         submitted = false;
         resubmitted = false;
         profileDumped = false;
+        lastNodes = 0;
+        unstable = 0;
     }
 
     private static void launchTruecaller() {
@@ -181,8 +204,8 @@ final class NameSearch {
         if (now - numStart > PER_NUMBER_MAX_MS) {            // यह नंबर बहुत देर से अटका है
             logScreen("30 सेकंड से अटका, state=" + state, root);
             failStreak++;
-            if (failStreak >= 3) { finish(false, "Truecaller की स्क्रीन पढ़ी नहीं जा रही (3 नंबर लगातार अटके)"); return; }
-            next("");
+            goBackToSearch(svc, now);
+            next("", "AD_BLOCKED");
             return;
         }
 
@@ -196,28 +219,36 @@ final class NameSearch {
             if (!cand.isEmpty()) {
                 if (!cand.equals(candText)) { candText = cand; candSince = now; return; }
                 if (now - candSince < STABLE_MS) return;
-                failStreak = 0;
                 goBackToSearch(svc, now);
-                next(cand);
+                next(cand, "FOUND");
             } else if (now - typedAt >= NOT_FOUND_MS) {
                 logScreen("प्रोफ़ाइल में नाम नहीं मिला", root);
                 goBackToSearch(svc, now);
-                next("");
+                next("", "NOT_FOUND");
             }
             return;
         }
 
         if (state == FIND) {
+            int nodes = countNodes(root, 0);                 // स्क्रीन अभी बन रही हो तो थोड़ा रुको
+            if (nodes != lastNodes && unstable < 3) {
+                lastNodes = nodes;
+                unstable++;
+                holdUntil = now + 500;
+                return;
+            }
             if (et != null) { state = TYPE; }
             else {
                 attempts++;
-                if (attempts > 14) {
+                if (attempts > 8) {
                     logScreen("सर्च बॉक्स नहीं", root);
-                    finish(false, "Truecaller में सर्च बॉक्स नहीं मिला");
+                    goBackToSearch(svc, now);
+                    next("", "AD_BLOCKED");
                     return;
                 }
                 AccessibilityNodeInfo trig = findSearchTrigger(root);
                 if (trig != null) click(trig);
+                holdUntil = now + BACKOFF_MS[Math.min(attempts - 1, BACKOFF_MS.length - 1)];
                 return;
             }
         }
@@ -252,7 +283,7 @@ final class NameSearch {
             String cand = extractName(root, et, queue.get(idx));      // null = अभी कुछ नहीं, "" = नतीजा नहीं
             if (cand != null && cand.isEmpty() && waited >= MIN_WAIT_MS + 600) {
                 logScreen("नतीजा नहीं", root);
-                next("");
+                next("", "NOT_FOUND");
                 return;
             }
             if (cand != null && !cand.isEmpty()) {
@@ -260,21 +291,21 @@ final class NameSearch {
                 long stable = now - candSince;
                 boolean same = cand.equalsIgnoreCase(prevName);
                 if (stable >= (same ? SAME_NAME_MS : STABLE_MS)) {
-                    failStreak = 0;
-                    next(cand);
+                    next(cand, "FOUND");
                 }
                 return;
             }
             if (waited >= NOT_FOUND_MS) {
                 logScreen("7 सेकंड में नाम नहीं दिखा", root);
-                next("");
+                next("", "NOT_FOUND");
             }
         }
     }
 
     /** इस नंबर का नतीजा दर्ज करो और अगले पर जाओ */
-    private static void next(String name) {
+    private static void next(String name, String status) {
         String num = queue.get(idx);
+        failStreak = "AD_BLOCKED".equals(status) ? failStreak + 1 : 0;
         log(num + " -> " + (name.isEmpty() ? "नाम नहीं मिला" : name));
         if (!name.isEmpty()) {
             found++;
@@ -287,11 +318,22 @@ final class NameSearch {
                 new PhoneBookStore(app).upsert(c);
             } catch (Exception e) { log("सेव में गलती: " + e); }
         }
+        try { new PhoneBookStore(app).setLookup(num, status); } catch (Exception e) { log("status सेव में गलती: " + e); }
+        if (!"AD_BLOCKED".equals(status)) {              // रुकावट वाले अगली बार दोबारा होंगे
+            Set<String> done = new HashSet<>(cp().getStringSet("done", new HashSet<String>()));
+            done.add(num);
+            cp().edit().putStringSet("done", done).putInt("lastIndex", idx).apply();
+        }
         idx++;
         Listener l = listener;
         if (l != null) l.onProgress(idx, queue.size(), num, name, found);
         if (idx >= queue.size()) {
+            cp().edit().clear().apply();
             finish(true, "सभी नंबर देख लिए");
+            return;
+        }
+        if (failStreak >= MAX_BLOCKED_IN_ROW) {
+            finish(false, "लगातार " + MAX_BLOCKED_IN_ROW + " नंबर अटके, Truecaller जाँचें (अगली बार यहीं से)");
             return;
         }
         beginNumber(TYPE);

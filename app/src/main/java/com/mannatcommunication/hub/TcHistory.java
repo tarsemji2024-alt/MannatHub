@@ -304,6 +304,8 @@ final class TcHistory {
             c.name = name;
             c.mobile = num;
             c.source = "Call History";
+            c.lookupStatus = "FOUND";
+            c.sourceApp = "TRUECALLER";
             new PhoneBookStore(app).upsert(c);
             saved++;
             NameSearch.foundList.add(new String[]{num, name});
@@ -406,6 +408,10 @@ final class TcHistory {
                 n.getBoundsInScreen(r);
                 if (r.top <= maxTop) return n;
             }
+            // popup के ये बटन अक्सर नीचे होते हैं, इसलिए कहीं भी
+            for (String s : new String[]{tx, cd})
+                if (s.equals("later") || s.equals("maybe later") || s.equals("not now") || s.equals("no thanks")
+                        || s.equals("no, thanks") || s.equals("dismiss") || s.equals("x")) return n;
         }
         for (int i = 0; i < n.getChildCount(); i++) {
             AccessibilityNodeInfo r = findClose(n.getChild(i), maxTop);

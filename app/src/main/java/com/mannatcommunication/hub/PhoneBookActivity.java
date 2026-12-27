@@ -131,6 +131,8 @@ public class PhoneBookActivity extends Activity {
         return g;
     }
 
+    private TextView tvNew;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -171,6 +173,10 @@ public class PhoneBookActivity extends Activity {
         tvTotal.setTextColor(0xFFB7B9D4);
         tvTotal.setOnClickListener(v -> openSourceCard());
         titleCol.addView(tvTotal);
+        tvNew = new TextView(this);
+        tvNew.setTextSize(12);
+        tvNew.setTextColor(0xFF4ADE80);
+        titleCol.addView(tvNew);
         top.addView(titleCol, new LinearLayout.LayoutParams(0, -2, 1f));
 
         // "Message": एक क्लिक = सबको भेजना (Send all, टाइमिंग चुनकर), डबल क्लिक = मैसेज + फ़ोटो बदलना
@@ -299,10 +305,9 @@ public class PhoneBookActivity extends Activity {
             return;
         }
         if (syncing || waActive) return;
-        if (!askedPhonePerm && !hasPhonePerm()) {            // पहली बार: Contacts और Call History की अनुमति माँगो
+        if (!askedPhonePerm && !missingPerms().isEmpty()) {            // पहली बार: Contacts और Call History की अनुमति माँगो
             askedPhonePerm = true;
-            requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS,
-                    android.Manifest.permission.READ_CALL_LOG}, REQ_PHONE_PERM);
+            requestPermissions(missingPerms().toArray(new String[0]), REQ_PHONE_PERM);
             return;
         }
         runSync();
@@ -311,9 +316,12 @@ public class PhoneBookActivity extends Activity {
     private static final int REQ_PHONE_PERM = 4711;
     private boolean askedPhonePerm = false;
 
-    private boolean hasPhonePerm() {
-        return checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                || checkSelfPermission(android.Manifest.permission.READ_CALL_LOG) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    private List<String> missingPerms() {
+        List<String> out = new ArrayList<>();
+        for (String p : new String[]{android.Manifest.permission.READ_CONTACTS, android.Manifest.permission.WRITE_CONTACTS,
+                android.Manifest.permission.READ_CALL_LOG, android.Manifest.permission.READ_PHONE_STATE})
+            if (checkSelfPermission(p) != android.content.pm.PackageManager.PERMISSION_GRANTED) out.add(p);
+        return out;
     }
 
     /** Red Data + Jio + फ़ोन के Contacts और Call History के नंबर अपने-आप जुड़ें (पीछे थ्रेड में, ऐप अटकेगा नहीं) */
@@ -328,6 +336,7 @@ public class PhoneBookActivity extends Activity {
             runOnUiThread(() -> {
                 if (isFinishing()) return;
                 reload();
+                tvNew.setText(n > 0 ? n + " new customer" : "No new customer");
                 if (n > 0) toast(n + " नए नंबर Phone Book में जुड़े");
             });
         }).start();
@@ -367,7 +376,8 @@ public class PhoneBookActivity extends Activity {
     // ---------------------------------------------------------------- Call History के नाम (Truecaller सर्च)
 
     private static boolean namelessHistory(PhoneBookStore.Contact c) {
-        if (!PhoneBookStore.safe(c.source).toLowerCase(Locale.ROOT).contains("call history")) return false;
+        if (!PhoneBookStore.safe(c.source).toLowerCase(Locale.ROOT).contains("call history")
+                && !"JIO_FSM".equals(c.sourceApp)) return false;
         String n = PhoneBookStore.safe(c.name);
         return n.isEmpty() || !n.matches("(?s).*\\p{L}.*");
     }
@@ -1877,6 +1887,7 @@ public class PhoneBookActivity extends Activity {
         } else {
             PhoneBookStore.Contact e = c.copy();
             e.name = name; e.fatherName = father; e.mobile = mobile; e.village = village; e.address = address;
+            if (!PhoneBookStore.normMobile(mobile).equals(PhoneBookStore.normMobile(c.mobile))) e.lookupStatus = "";
             store.update(e, c);
         }
         reload();
