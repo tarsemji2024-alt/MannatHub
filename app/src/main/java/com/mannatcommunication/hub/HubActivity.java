@@ -171,7 +171,7 @@ public class HubActivity extends Activity {
         android.widget.FrameLayout.LayoutParams photoLp = new android.widget.FrameLayout.LayoutParams(-1, -1);
         photoLp.setMargins(dp(3), dp(3), dp(3), dp(3));
         ring.addView(photo, photoLp);
-        row1.addView(ring, new LinearLayout.LayoutParams(dp(120), -1));
+        row1.addView(ring, new LinearLayout.LayoutParams(dp(132), -1));
 
         final LinearLayout names = new LinearLayout(this);
         names.setOrientation(LinearLayout.VERTICAL);
@@ -214,10 +214,10 @@ public class HubActivity extends Activity {
         View line = new View(this);
         line.setBackgroundColor(0xFF2A2A33);
         headerCard.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams hcp = new LinearLayout.LayoutParams(-1, 0, 1.05f);
+        LinearLayout.LayoutParams hcp = new LinearLayout.LayoutParams(-1, 0, 1.12f);
         hcp.setMargins(dp(8), dp(6), dp(8), 0);
         outer.addView(headerCard, hcp);
-        outer.addView(root, new LinearLayout.LayoutParams(-1, 0, 3.35f));
+        outer.addView(root, new LinearLayout.LayoutParams(-1, 0, 3.28f));
 
         // ---- सर्च / स्कैन बॉक्स ----
         LinearLayout sr = new LinearLayout(this);
@@ -252,33 +252,36 @@ public class HubActivity extends Activity {
         sr.addView(etSearch, new LinearLayout.LayoutParams(0, -2, 1f));
         root.addView(sr, lp(-1, -2, 0, 8, 0, 0));
 
-        // ---- चार चमकदार कार्ड (गिनती के साथ) ----
-        LinearLayout.LayoutParams lpRed = lp(-1, 0, 0, 7, 0, 0);
-        lpRed.weight = 1f;
-        root.addView(card("📖", "Red Data", 0xFFFF3B6B, RedDataActivity.class, 0,
-                () -> excelSheet("Red Data", RedDataActivity.class)), lpRed);
+        // ---- Red Data: contacts बटन धारियों के बीच ----
+        LinearLayout.LayoutParams redParams = lp(-1, 0, 0, 8, 0, 0);
+        redParams.weight = 1.15f;
+        root.addView(makeRedDashboardCard(), redParams);
 
-        LinearLayout.LayoutParams lpJio = lp(-1, 0, 0, 7, 0, 0);
-        lpJio.weight = 1f;
-        root.addView(card("📡", "Jio Customers", 0xFF3D7BFF, JioActivity.class, 1,
-                () -> excelSheet("Jio Customers", JioActivity.class)), lpJio);
+        // ---- Jio Customers और My Devices: दो लंबे बराबर कार्ड ----
+        LinearLayout metricsRow = new LinearLayout(this);
+        metricsRow.setOrientation(LinearLayout.HORIZONTAL);
+        metricsRow.setGravity(Gravity.FILL);
+        LinearLayout.LayoutParams metricsParams = lp(-1, 0, 0, 8, 0, 0);
+        metricsParams.weight = 1.75f;
 
-        LinearLayout.LayoutParams lpDev = lp(-1, 0, 0, 7, 0, 0);
-        lpDev.weight = 1f;
-        root.addView(card("📶", "All Devices", 0xFF2ECC71, DevicesActivity.class, 2,
-                () -> excelSheet("All Devices", DevicesActivity.class)), lpDev);
+        View jioCard = makeJioDashboardCard();
+        LinearLayout.LayoutParams jcp = new LinearLayout.LayoutParams(0, -1, 1f);
+        jcp.setMargins(0, 0, dp(5), 0);
+        metricsRow.addView(jioCard, jcp);
 
-        LinearLayout.LayoutParams lpPhone = lp(-1, 0, 0, 7, 0, 0);
-        lpPhone.weight = 1f;
-        root.addView(card("📒", "Phone Book", 0xFF9B59B6, PhoneBookActivity.class, 3,
-                () -> phoneBookSheet()), lpPhone);
+        View devicesCard = makeDevicesDashboardCard();
+        LinearLayout.LayoutParams dcp = new LinearLayout.LayoutParams(0, -1, 1f);
+        dcp.setMargins(dp(5), 0, 0, 0);
+        metricsRow.addView(devicesCard, dcp);
+        root.addView(metricsRow, metricsParams);
 
-        // ---- WhatsApp Replies बटन: क्लिक = Replies, लॉन्ग प्रेस = Engineers ----
+        // ---- WhatsApp Replies: पूरी चौड़ाई, पतली ऊँचाई ----
         tvReplies = text("💬  WhatsApp Replies", 17, Color.WHITE, true);
         tvReplies.setGravity(Gravity.CENTER);
-        tvReplies.setPadding(dp(12), dp(8), dp(12), dp(8));
-        GradientDrawable rb = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF3DE08C, 0xFF15A86B});
-        rb.setCornerRadius(dp(24));
+        tvReplies.setPadding(dp(10), 0, dp(10), 0);
+        GradientDrawable rb = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFF20E58B, 0xFF009B59});
+        rb.setCornerRadius(dp(26));
         rb.setStroke(dp(2), 0xFF8CFFC4);
         tvReplies.setBackground(rb);
         if (android.os.Build.VERSION.SDK_INT >= 28) {
@@ -291,7 +294,7 @@ public class HubActivity extends Activity {
             startActivity(new Intent(this, EngineersActivity.class));
             return true;
         });
-        root.addView(tvReplies, lp(-1, -2, 0, 8, 0, 0));
+        root.addView(tvReplies, lp(-1, dp(46), 0, 8, 0, 0));
 
         // ---- WhatsApp ऑटो-सेंड: बंद हो तभी दिखता है, चालू होते ही गायब ----
         tvAccess = text("⚠  WhatsApp ऑटो-सेंड बंद है - चालू करने के लिए यहाँ दबाइए", 14, 0xFFFFB74D, true);
@@ -306,6 +309,7 @@ public class HubActivity extends Activity {
         root.addView(tvAccess, lp(-1, -2, 0, 8, 0, 0));
 
         setContentView(sv);
+        updateDashboardCounts();
         DiagnosticsShortcut.attach(this);
         SyncManager.get(this).addUiListener(syncRefresh);
         SyncManager.get(this).startIfConfigured();          // पहले से जुड़ा हो तो चुपचाप चालू
@@ -1071,7 +1075,11 @@ public class HubActivity extends Activity {
         }
     }
 
-    private final TextView[] cardSubs = new TextView[4];
+    private final TextView[] cardSubs = new TextView[4]; // पुराने डायलॉग/काउंट कोड के साथ संगत
+    private TextView redCountText, redTotalText, jioCountText, jioReminderText;
+    private TextView deviceTotalText, iduValueText, stbValueText, oduValueText;
+    private android.widget.ProgressBar iduProgress, stbProgress, oduProgress;
+    private RingProgressView jioRing;
     private volatile boolean pbSyncing = false;
 
     // गहरा काँच जैसा पैनल, रंगीन चमकती किनारी
@@ -1080,6 +1088,290 @@ public class HubActivity extends Activity {
         g.setCornerRadius(dp(radiusDp));
         g.setStroke(dp(2), border);
         return g;
+    }
+
+
+    // Dashboard कार्ड का साझा चमकदार बैकग्राउंड
+    private GradientDrawable dashboardBg(int start, int end, int stroke) {
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{start, end});
+        d.setCornerRadius(dp(25));
+        d.setStroke(dp(2), stroke);
+        return d;
+    }
+
+    private View makeRedDashboardCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(14), dp(10), dp(12), dp(10));
+        card.setBackground(dashboardBg(0xFFFF174D, 0xFF97002F, 0xFFFF6B9B));
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            card.setElevation(dp(8));
+            card.setOutlineSpotShadowColor(0xFFFF315F);
+        }
+
+        LinearLayout left = new LinearLayout(this);
+        left.setOrientation(LinearLayout.VERTICAL);
+        left.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams leftParams = new LinearLayout.LayoutParams(0, -1, 1.08f);
+
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView book = text("▤", 23, Color.WHITE, true);
+        heading.addView(book, lp(-2, -2, 0, 0, 8, 0));
+        heading.addView(text("Red Data", 22, Color.WHITE, true));
+        left.addView(heading, lp(-1, -2, 0, 0, 0, 0));
+
+        redCountText = text("0", 54, Color.WHITE, true);
+        redCountText.setIncludeFontPadding(false);
+        left.addView(redCountText, lp(-1, -2, 0, 4, 0, 0));
+        TextView customers = text("customers", 18, Color.WHITE, true);
+        left.addView(customers, lp(-1, -2, 0, 0, 0, 0));
+
+        View divider = new View(this);
+        divider.setBackgroundColor(0x99FFFFFF);
+        left.addView(divider, lp(-1, dp(1), 0, 8, 0, 5));
+        redTotalText = text("All Devices 10,158", 16, Color.WHITE, true);
+        redTotalText.setSingleLine(true);
+        redTotalText.setIncludeFontPadding(false);
+        left.addView(redTotalText, lp(-1, -2, 0, 0, 0, 0));
+
+        card.addView(left, leftParams);
+
+        android.widget.FrameLayout stripeArea = new android.widget.FrameLayout(this);
+        LinearLayout stripes = new LinearLayout(this);
+        stripes.setOrientation(LinearLayout.HORIZONTAL);
+        stripes.setGravity(Gravity.CENTER);
+        for (int i = 0; i < 9; i++) {
+            View stripe = new View(this);
+            GradientDrawable sd = new GradientDrawable();
+            sd.setColor(0x66FFD1DE);
+            sd.setCornerRadius(dp(5));
+            stripe.setBackground(sd);
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(6), dp(142));
+            sp.setMargins(dp(2), 0, dp(2), 0);
+            stripes.addView(stripe, sp);
+        }
+        android.widget.FrameLayout.LayoutParams stripesParams =
+                new android.widget.FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
+        stripeArea.addView(stripes, stripesParams);
+
+        TextView contacts = text("Contacts", 17, Color.WHITE, true);
+        contacts.setGravity(Gravity.CENTER);
+        contacts.setPadding(dp(12), dp(7), dp(12), dp(7));
+        GradientDrawable contactBg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFF8B32FF, 0xFF3B00B8});
+        contactBg.setCornerRadius(dp(24));
+        contactBg.setStroke(dp(2), 0xFFC49AFF);
+        contacts.setBackground(contactBg);
+        android.widget.FrameLayout.LayoutParams contactParams =
+                new android.widget.FrameLayout.LayoutParams(dp(112), dp(40), Gravity.CENTER);
+        stripeArea.addView(contacts, contactParams);
+        contacts.setOnClickListener(v -> startActivity(new Intent(this, PhoneBookActivity.class)));
+        LinearLayout.LayoutParams stripeLp = new LinearLayout.LayoutParams(0, -1, 0.92f);
+        stripeLp.setMargins(dp(4), 0, 0, 0);
+        card.addView(stripeArea, stripeLp);
+
+        card.setOnClickListener(v -> startActivity(new Intent(this, RedDataActivity.class)));
+        card.setOnLongClickListener(v -> {
+            excelSheet("Red Data", RedDataActivity.class);
+            return true;
+        });
+        return card;
+    }
+
+    private View makeJioDashboardCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(dp(8), dp(12), dp(8), dp(10));
+        card.setBackground(dashboardBg(0xFF087BFF, 0xFF071B83, 0xFF69C7FF));
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            card.setElevation(dp(8));
+            card.setOutlineSpotShadowColor(0xFF168BFF);
+        }
+
+        TextView title = text("Jio Customers", 20, Color.WHITE, true);
+        title.setGravity(Gravity.CENTER);
+        title.setSingleLine(true);
+        card.addView(title, lp(-1, -2, 0, 0, 0, 2));
+
+        android.widget.FrameLayout ringFrame = new android.widget.FrameLayout(this);
+        jioRing = new RingProgressView(this);
+        ringFrame.addView(jioRing, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        LinearLayout center = new LinearLayout(this);
+        center.setOrientation(LinearLayout.VERTICAL);
+        center.setGravity(Gravity.CENTER);
+        jioCountText = text("0", 38, Color.WHITE, true);
+        jioCountText.setGravity(Gravity.CENTER);
+        jioCountText.setIncludeFontPadding(false);
+        center.addView(jioCountText, lp(-1, -2, 0, 0, 0, 0));
+        TextView customerLabel = text("customers", 14, Color.WHITE, true);
+        customerLabel.setGravity(Gravity.CENTER);
+        center.addView(customerLabel, lp(-1, -2, 0, 0, 0, 0));
+        ringFrame.addView(center, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        LinearLayout.LayoutParams ringLp = new LinearLayout.LayoutParams(dp(142), 0, 1f);
+        ringLp.gravity = Gravity.CENTER;
+        ringLp.setMargins(0, dp(3), 0, dp(3));
+        card.addView(ringFrame, ringLp);
+
+        View divider = new View(this);
+        divider.setBackgroundColor(0xAAFFFFFF);
+        card.addView(divider, lp(-1, dp(1), 0, 2, 0, 5));
+        jioReminderText = text("Reminders: 0", 19, 0xFFFFFF00, true);
+        jioReminderText.setGravity(Gravity.CENTER);
+        jioReminderText.setSingleLine(true);
+        card.addView(jioReminderText, lp(-1, -2, 0, 0, 0, 0));
+
+        card.setOnClickListener(v -> startActivity(new Intent(this, JioActivity.class)));
+        card.setOnLongClickListener(v -> {
+            excelSheet("Jio Customers", JioActivity.class);
+            return true;
+        });
+        return card;
+    }
+
+    private View makeDevicesDashboardCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(dp(9), dp(12), dp(9), dp(10));
+        card.setBackground(dashboardBg(0xFF00C968, 0xFF00643B, 0xFF80FFB4));
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            card.setElevation(dp(8));
+            card.setOutlineSpotShadowColor(0xFF19D878);
+        }
+
+        TextView title = text("My Devices", 21, Color.WHITE, true);
+        title.setGravity(Gravity.CENTER);
+        title.setSingleLine(true);
+        card.addView(title, lp(-1, -2, 0, 0, 0, 2));
+
+        deviceTotalText = text("0", 46, Color.WHITE, true);
+        deviceTotalText.setGravity(Gravity.CENTER);
+        deviceTotalText.setIncludeFontPadding(false);
+        card.addView(deviceTotalText, lp(-1, -2, 0, 2, 0, 0));
+        TextView devices = text("devices", 17, Color.WHITE, false);
+        devices.setGravity(Gravity.CENTER);
+        card.addView(devices, lp(-1, -2, 0, 0, 0, 4));
+
+        View divider = new View(this);
+        divider.setBackgroundColor(0x88FFFFFF);
+        card.addView(divider, lp(-1, dp(1), 0, 3, 0, 5));
+
+        iduProgress = makeDeviceProgress(0xFF66F4C0);
+        stbProgress = makeDeviceProgress(0xFF8AF5D1);
+        oduProgress = makeDeviceProgress(0xFF18E6A0);
+        iduValueText = addDeviceProgressRow(card, "IDU", iduProgress);
+        stbValueText = addDeviceProgressRow(card, "STB", stbProgress);
+        oduValueText = addDeviceProgressRow(card, "ODU", oduProgress);
+
+        card.setOnClickListener(v -> startActivity(new Intent(this, DevicesActivity.class)));
+        card.setOnLongClickListener(v -> {
+            excelSheet("All Devices", DevicesActivity.class);
+            return true;
+        });
+        return card;
+    }
+
+    private android.widget.ProgressBar makeDeviceProgress(int fillColor) {
+        android.widget.ProgressBar bar = new android.widget.ProgressBar(this, null,
+                android.R.attr.progressBarStyleHorizontal);
+        GradientDrawable track = new GradientDrawable();
+        track.setColor(0x99002F24);
+        track.setCornerRadius(dp(10));
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(fillColor);
+        fill.setCornerRadius(dp(10));
+        android.graphics.drawable.ClipDrawable clipped =
+                new android.graphics.drawable.ClipDrawable(fill, Gravity.LEFT, android.graphics.drawable.ClipDrawable.HORIZONTAL);
+        android.graphics.drawable.Drawable[] layers = new android.graphics.drawable.Drawable[]{track, clipped};
+        android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(layers);
+        ld.setId(0, android.R.id.background);
+        ld.setId(1, android.R.id.progress);
+        bar.setProgressDrawable(ld);
+        bar.setMax(100);
+        bar.setProgress(0);
+        bar.setIndeterminate(false);
+        return bar;
+    }
+
+    private TextView addDeviceProgressRow(LinearLayout parent, String label,
+                                          android.widget.ProgressBar bar) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView name = text(label, 16, Color.WHITE, true);
+        row.addView(name, new LinearLayout.LayoutParams(dp(42), -2));
+        row.addView(bar, new LinearLayout.LayoutParams(0, dp(12), 1f));
+        TextView value = text("0", 16, Color.WHITE, true);
+        value.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        row.addView(value, new LinearLayout.LayoutParams(dp(34), -2));
+        parent.addView(row, lp(-1, dp(28), 0, 2, 0, 2));
+        return value;
+    }
+
+    private void updateDashboardCounts() {
+        int red = UnifiedSearch.countRed(this);
+        int[] jio = UnifiedSearch.jioStats(this);
+        DeviceStore ds = new DeviceStore(this);
+        int idu = ds.count("IDU"), stb = ds.count("STB"), odu = ds.count("ODU");
+        int total = idu + stb + odu;
+
+        if (redCountText != null) redCountText.setText(String.valueOf(red));
+        if (jioCountText != null) jioCountText.setText(String.valueOf(jio[0]));
+        if (jioReminderText != null) jioReminderText.setText("Reminders: " + jio[2]);
+        if (deviceTotalText != null) deviceTotalText.setText(String.valueOf(total));
+        if (iduValueText != null) iduValueText.setText(String.valueOf(idu));
+        if (stbValueText != null) stbValueText.setText(String.valueOf(stb));
+        if (oduValueText != null) oduValueText.setText(String.valueOf(odu));
+        int max = Math.max(1, total);
+        if (iduProgress != null) { iduProgress.setMax(max); iduProgress.setProgress(idu); }
+        if (stbProgress != null) { stbProgress.setMax(max); stbProgress.setProgress(stb); }
+        if (oduProgress != null) { oduProgress.setMax(max); oduProgress.setProgress(odu); }
+        if (redTotalText != null) redTotalText.setText("All Devices " + String.format(Locale.US, "%,d", redDeviceCount()));
+    }
+
+    // Red Data के रिकॉर्ड में मौजूद सभी अलग serial numbers की कुल गिनती
+    private int redDeviceCount() {
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(
+                    getSharedPreferences("customer_list", MODE_PRIVATE).getString("data", "[]"));
+            java.util.HashSet<String> serials = new java.util.HashSet<>();
+            for (int i = 0; i < arr.length(); i++) {
+                org.json.JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                for (String key : new String[]{"rsn", "stb", "odu"}) {
+                    String value = o.optString(key, "").trim().toUpperCase(Locale.ROOT);
+                    if (!value.isEmpty()) serials.add(value.replaceAll("\\s+", ""));
+                }
+            }
+            return serials.size();
+        } catch (Exception e) { return 0; }
+    }
+
+    private static final class RingProgressView extends View {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        RingProgressView(Context context) { super(context); }
+        @Override protected void onDraw(android.graphics.Canvas canvas) {
+            super.onDraw(canvas);
+            float stroke = Math.max(8f, getResources().getDisplayMetrics().density * 11f);
+            float pad = stroke / 2f + getResources().getDisplayMetrics().density * 4f;
+            float size = Math.min(getWidth(), getHeight());
+            android.graphics.RectF r = new android.graphics.RectF(
+                    (getWidth() - size) / 2f + pad, (getHeight() - size) / 2f + pad,
+                    (getWidth() + size) / 2f - pad, (getHeight() + size) / 2f - pad);
+            paint.setStyle(android.graphics.Paint.Style.STROKE);
+            paint.setStrokeWidth(stroke);
+            paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            paint.setColor(0x66FFD68A);
+            canvas.drawArc(r, -90, 360, false, paint);
+            paint.setShader(new android.graphics.LinearGradient(r.left, r.top, r.right, r.bottom,
+                    new int[]{0xFFFFB13B, 0xFFFFE66D}, null, android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawArc(r, -90, 285, false, paint);
+            paint.setShader(null);
+        }
     }
 
     private View card(String emoji, String title, int color, final Class<?> target, int idx, final Runnable onLong) {
@@ -1151,29 +1443,14 @@ public class HubActivity extends Activity {
             int n = ReplyStore.unread(this);
             tvReplies.setText("💬  WhatsApp Replies" + (n > 0 ? "   •   " + n + " नए" : ""));
         }
-        if (cardSubs[0] != null) cardSubs[0].setText(big(UnifiedSearch.countRed(this) + " ENTRIES", "WhatsApp, Excel"));
-        if (cardSubs[1] != null) {
-            int[] st = UnifiedSearch.jioStats(this);          // सिर्फ़ असली आँकड़े: जितनी इंस्टॉलेशन हुई उतनी ही
-            StringBuilder sb = new StringBuilder("•  Installed: " + st[0]);
-            if (st[1] > 0) sb.append("\n•  This month: ").append(st[1]);
-            if (st[2] > 0) sb.append("\n•  Reminders due: ").append(st[2]);
-            cardSubs[1].setText(sb.toString());
-        }
-        if (cardSubs[2] != null) cardSubs[2].setText(big(UnifiedSearch.countDevices(this) + " devices", "IDU / STB / ODU, scanner, barcode"));
-        if (cardSubs[3] != null) {
-            final PhoneBookStore pbs = new PhoneBookStore(this);
-            cardSubs[3].setText(big(pbs.count() + " contacts", "Red Data + Jio customers"));
-            if (!pbSyncing) {
-                pbSyncing = true;
-                new Thread(() -> {
-                    try { pbs.syncFromRedAndJio(); } catch (Exception ignored) { }
-                    pbSyncing = false;
-                    runOnUiThread(() -> {
-                        if (isFinishing() || cardSubs[3] == null) return;
-                        cardSubs[3].setText(big(pbs.count() + " contacts", "Red Data + Jio customers"));
-                    });
-                }).start();
-            }
+        updateDashboardCounts();
+        if (!pbSyncing) {
+            pbSyncing = true;
+            PhoneBookStore pbs = new PhoneBookStore(this);
+            new Thread(() -> {
+                try { pbs.syncFromRedAndJio(); } catch (Exception ignored) { }
+                pbSyncing = false;
+            }).start();
         }
     }
 
