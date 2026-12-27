@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeWindowContentChanged|typeWindowStateChanged"
+    android:accessibilityEventTypes="typeWindowContentChanged|typeWindowStateChanged|typeViewClicked"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
     android:canRetrieveWindowContent="true"
     android:canPerformGestures="true"
     android:notificationTimeout="300"
-    android:packageNames="com.whatsapp,com.whatsapp.w4b,com.truecaller"
+    android:packageNames="com.whatsapp,com.whatsapp.w4b,com.truecaller,com.google.android.dialer,com.android.dialer,com.samsung.android.dialer,com.android.incallui,com.samsung.android.incallui"
     android:description="@string/jio_accessibility_desc" />
