@@ -1,7 +1,7 @@
 {
-  "versionCode": 7,
-  "versionName": "6.1",
+  "versionCode": 8,
+  "versionName": "6.2",
   "apkUrl": "https://github.com/tarsemji2024-alt/MannatHub/releases/latest/download/MannatEngineer.apk",
-  "releaseNotes": "काउंट नंबर सुरक्षित: हटाए गए डिवाइस का नंबर दोबारा किसी दूसरे डिवाइस को नहीं मिलेगा।",
+  "releaseNotes": "ऑटो स्कैन, डिवाइस खोज, RSN कॉपी, WO Matched में ODU / STB+IDU बटन, नया मेन कार्ड।",
   "forceUpdate": true
 }

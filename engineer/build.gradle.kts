@@ -11,8 +11,8 @@ android {
         applicationId = "com.mannatcommunication.engineer"
         minSdk = 23
         targetSdk = 34
-        versionCode = 7
-        versionName = "6.1"
+        versionCode = 8
+        versionName = "6.2"
     }
 
     signingConfigs {
@@ -76,4 +76,6 @@ dependencies {
     // All Devices: बारकोड स्कैनर
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("com.google.android.gms:play-services-base:18.5.0")
+    // लगातार चलने वाला स्कैनर
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
 }
