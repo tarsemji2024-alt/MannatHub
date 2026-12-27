@@ -94,6 +94,9 @@ final class NameSearch {
 
     static boolean isRunning() { return running; }
 
+    private static boolean wasInTc;
+    private static long leftAt;
+
     static void setListener(Listener l) { listener = l; }
 
     /** numbers: Phone Book में रखे असली नंबर (मूल रूप में) */
@@ -129,6 +132,8 @@ final class NameSearch {
         lastPkg = "";
         log("NameSearch रिपोर्ट, नंबर " + queue.size() + ", Android " + android.os.Build.VERSION.SDK_INT);
         running = true;
+        wasInTc = false;
+        leftAt = 0;
         beginNumber(FIND);
         launchTruecaller();
         launchedAt = SystemClock.uptimeMillis();
@@ -189,7 +194,16 @@ final class NameSearch {
         String pkg = root == null || root.getPackageName() == null ? "(कोई स्क्रीन नहीं)" : root.getPackageName().toString();
         if (!pkg.equals(lastPkg)) { lastPkg = pkg; log("सामने: " + pkg); }
         boolean inTc = root != null && root.getPackageName() != null && TC.contentEquals(root.getPackageName());
+        // कॉल लगते/आते ही पूरा ऑटोमेशन बंद
+        if (TcHistory.inCall(app)) { finish(false, "कॉल लग गई, इसलिए रोक दिया"); return; }
+        if (inTc) { wasInTc = true; leftAt = 0; }
         if (!inTc) {
+            // Truecaller खुलने के बाद बाहर आए (Back/Home) तो रुको, दोबारा मत खोलो
+            if (wasInTc) {
+                if (leftAt == 0) leftAt = now;
+                else if (now - leftAt > 1500) finish(false, "Truecaller से बाहर आए, रोक दिया");
+                return;
+            }
             if (now - launchedAt > 5000) {
                 if (launchTries >= 5) { finish(false, "Truecaller खुल नहीं रहा"); return; }
                 launchTries++;
@@ -348,7 +362,10 @@ final class NameSearch {
         lastDump = LOG.toString();
         copyReport();
         WhatsAppSendService svc = WhatsAppSendService.live();
-        if (svc != null) {
+        AccessibilityNodeInfo now = svc == null ? null : svc.getRootInActiveWindow();
+        boolean stillInTc = now != null && now.getPackageName() != null && TC.contentEquals(now.getPackageName())
+                && !TcHistory.inCall(app);
+        if (stillInTc) {
             backIfTruecaller();
             H.postDelayed(NameSearch::backIfTruecaller, 700);
             H.postDelayed(() -> {

@@ -69,6 +69,9 @@ final class TcHistory {
 
     static boolean isRunning() { return running; }
 
+    private static boolean wasInTc;
+    private static long leftAt;
+
     static void setListener(Listener l) { listener = l; }
 
     static boolean start(Context ctx, Class<?> back, Listener l) {
@@ -95,11 +98,37 @@ final class TcHistory {
         state = LIST;
         stateAt = SystemClock.uptimeMillis();
         running = true;
+        wasInTc = false;
+        leftAt = 0;
         launchTruecaller();
         launchedAt = SystemClock.uptimeMillis();
         H.removeCallbacks(TICK);
         H.postDelayed(TICK, 1800);
         return true;
+    }
+
+    /** फ़ोन कॉल चल रही है या घंटी बज रही है */
+    static boolean inCall(Context c) {
+        android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) return false;
+        int m = am.getMode();
+        return m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_RINGTONE;
+    }
+
+    /** पंक्ति पर नहीं, सिर्फ़ बाईं तरफ़ की फ़ोटो पर दबाओ (पंक्ति दबाने से कॉल लग सकती है) */
+    private static AccessibilityNodeInfo avatar(AccessibilityNodeInfo n, Rect row) {
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo k = n.getChild(i);
+            if (k == null) continue;
+            Rect r = new Rect();
+            k.getBoundsInScreen(r);
+            String d = String.valueOf(k.getContentDescription()).toLowerCase(Locale.ROOT);
+            if (k.isClickable() && r.width() > 0 && r.right <= row.left + row.width() / 4
+                    && !d.contains("call") && !d.contains("कॉल")) return k;
+            AccessibilityNodeInfo x = avatar(k, row);
+            if (x != null) return x;
+        }
+        return null;
     }
 
     static void cancel() {
@@ -142,7 +171,16 @@ final class TcHistory {
             return;
         }
         boolean inTc = root != null && root.getPackageName() != null && TC.contentEquals(root.getPackageName());
+        // कॉल लगते/आते ही पूरा ऑटोमेशन बंद
+        if (TcHistory.inCall(app)) { finish(false, "कॉल लग गई, इसलिए रोक दिया"); return; }
+        if (inTc) { wasInTc = true; leftAt = 0; }
         if (!inTc) {
+            // Truecaller खुलने के बाद बाहर आए (Back/Home) तो रुको, दोबारा मत खोलो
+            if (wasInTc) {
+                if (leftAt == 0) leftAt = now;
+                else if (now - leftAt > 1500) finish(false, "Truecaller से बाहर आए, रोक दिया");
+                return;
+            }
             if (now - launchedAt > 5000) {
                 if (launchTries >= 5) { finish(false, "Truecaller खुल नहीं रहा"); return; }
                 launchTries++;
@@ -198,7 +236,15 @@ final class TcHistory {
             if (!key.equals(rowKey)) clickTries = 0;
             rowKey = key;
             rowText = texts.get(0);
-            if (!click(row)) { log("क्लिक नहीं हुआ: " + key); continue; }
+            Rect rr = new Rect();
+            row.getBoundsInScreen(rr);
+            AccessibilityNodeInfo photo = avatar(row, rr);
+            if (photo == null) {
+                logScreen("फ़ोटो वाला बटन नहीं मिला", root);
+                finish(false, "प्रोफ़ाइल खोलने का सुरक्षित बटन नहीं मिला (रिपोर्ट भेजें)");
+                return;
+            }
+            if (!photo.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { log("क्लिक नहीं हुआ: " + key); continue; }
             log("क्लिक: " + key);
             progressAt = now;
             seen++;
@@ -332,7 +378,10 @@ final class TcHistory {
         log("खत्म: " + msg + " | देखे " + s + " सेव " + v);
         lastDump = LOG.toString();
         copyReport();
-        if (svc != null) {
+        AccessibilityNodeInfo now = svc == null ? null : svc.getRootInActiveWindow();
+        boolean stillInTc = now != null && now.getPackageName() != null && TC.contentEquals(now.getPackageName())
+                && !TcHistory.inCall(app);
+        if (stillInTc) {
             backIfTruecaller();
             H.postDelayed(TcHistory::backIfTruecaller, 700);
             H.postDelayed(() -> {
