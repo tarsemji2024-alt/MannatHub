@@ -40,12 +40,15 @@ public class MatchedWoActivity extends Activity {
     private static final String STATUS_UC = "UC";
 
     private static final class MatchRow {
-        String uid = "", wo = "", name = "", village = "", mobile = "", status = "";
+        String uid = "", wo = "", name = "", village = "", mobile = "", status = "", near = "", notes = "";
         final List<String> matchedDevices = new ArrayList<>(); // e.g. "IDU #3  •  R..."
         final List<String[]> deviceRefs = new ArrayList<>();   // {type, rsn}
     }
 
     private final List<MatchRow> rows = new ArrayList<>();
+    private final List<MatchRow> allRows = new ArrayList<>();
+    private String filter = "";            // "" = सब, "ODU", "STB"
+    private TextView oduBtn, stbBtn;
     private BaseAdapter adapter;
     private TextView countTv, emptyTv;
     private final Runnable onData = this::rebuild;
@@ -59,24 +62,23 @@ public class MatchedWoActivity extends Activity {
         root.setBackgroundColor(Ui.BG);
         root.setPadding(Ui.dp(this, 14), Ui.dp(this, 34), Ui.dp(this, 14), Ui.dp(this, 8));
 
-        LinearLayout head = new LinearLayout(this);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView back = Ui.text(this, "←", 26, Color.WHITE, true);
-        back.setPadding(0, 0, Ui.dp(this, 14), 0);
-        back.setOnClickListener(v -> finish());
-        head.addView(back);
-        head.addView(Ui.text(this, "WO Matched", 22, Color.WHITE, true), new LinearLayout.LayoutParams(0, -2, 1f));
-        countTv = Ui.text(this, "", 13, 0xFF4ADE80, true);
-        head.addView(countTv);
-        TextView share = Ui.text(this, "📤 Share", 13, Color.WHITE, true);
-        share.setPadding(Ui.dp(this, 12), Ui.dp(this, 7), Ui.dp(this, 12), Ui.dp(this, 7));
-        share.setBackground(Ui.gradCard(this, new int[]{0xFF22C55E, 0xFF15803D}, 14));
-        share.setOnClickListener(v -> shareList());
-        head.addView(share, Ui.lp(this, -2, -2, 10, 0, 0, 0));
-        root.addView(head);
+        countTv = Ui.text(this, "", 26, 0xFF4ADE80, true);
+        countTv.setGravity(Gravity.CENTER);
+        root.addView(countTv, Ui.lp(this, -1, -2, 0, 4, 0, 10));
 
-        root.addView(Ui.text(this, "बाएँ/दाएँ स्वाइप = Delete  •  Done बटन = Status बदलें (Done / Uninstallation Completed)", 12, Ui.MUTED, false),
-                Ui.lp(this, -1, -2, 0, 4, 0, 12));
+        LinearLayout bar = new LinearLayout(this);
+        oduBtn = barButton("ODU", v -> { filter = "ODU".equals(filter) ? "" : "ODU"; applyFilter(); });
+        stbBtn = barButton("STB+IDU", v -> { filter = "STB".equals(filter) ? "" : "STB"; applyFilter(); });
+        TextView share = barButton("📤 Share", v -> shareList());
+        share.setBackground(Ui.gradCard(this, new int[]{0xFF22C55E, 0xFF15803D}, 16));
+        bar.addView(oduBtn, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams m1 = new LinearLayout.LayoutParams(0, -2, 1f);
+        m1.leftMargin = Ui.dp(this, 8);
+        bar.addView(stbBtn, m1);
+        LinearLayout.LayoutParams m2 = new LinearLayout.LayoutParams(0, -2, 1f);
+        m2.leftMargin = Ui.dp(this, 8);
+        bar.addView(share, m2);
+        root.addView(bar, Ui.lp(this, -1, -2, 0, 0, 0, 12));
 
         emptyTv = Ui.text(this, "अभी My Devices का कोई भी डिवाइस Red Data के Work Order से मैच नहीं हुआ है।", 14, Ui.MUTED, false);
         emptyTv.setGravity(Gravity.CENTER);
@@ -115,6 +117,60 @@ public class MatchedWoActivity extends Activity {
         super.onDestroy();
     }
 
+    private TextView barButton(String t, View.OnClickListener l) {
+        TextView v = Ui.text(this, t, 15, Color.WHITE, true);
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
+        v.setOnClickListener(l);
+        return v;
+    }
+
+    private static boolean matches(MatchRow r, String f) {
+        if (f.isEmpty()) return true;
+        for (String[] ref : r.deviceRefs)
+            if ("ODU".equals(f) ? ref[0].equals("ODU") : !ref[0].equals("ODU")) return true;
+        return false;
+    }
+
+    private void applyFilter() {
+        rows.clear();
+        for (MatchRow r : allRows) if (matches(r, filter)) rows.add(r);
+        countTv.setText(rows.size() + " वर्क ऑर्डर");
+        oduBtn.setBackground(Ui.round(this, "ODU".equals(filter) ? 0xFF3D4DB7 : 0xFF242636, 16));
+        stbBtn.setBackground(Ui.round(this, "STB".equals(filter) ? 0xFF3D4DB7 : 0xFF242636, 16));
+        emptyTv.setText(allRows.isEmpty() ? "अभी कोई डिवाइस Work Order से मैच नहीं हुआ है।" : "इस बटन में कोई वर्क ऑर्डर नहीं है।");
+        emptyTv.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
+        adapter.notifyDataSetChanged();
+    }
+
+    /** Installation complete: status Done, डिवाइस My Devices से बाहर, कार्ड सूची से बाहर */
+    private void complete(MatchRow r) {
+        Map<String, Object> m = new HashMap<>();
+        boolean idu = false, stb = false, odu = false;
+        DevStore ds = new DevStore(this);
+        for (String[] ref : r.deviceRefs) {
+            if (ref[0].equals("IDU")) idu = true; else if (ref[0].equals("STB")) stb = true; else odu = true;
+            ds.remove(ref[0], ref[1]);
+        }
+        m.put("status", "Done");
+        m.put("idu", idu);
+        m.put("stb", stb);
+        m.put("odu", odu);
+        m.put("village", r.village);
+        m.put("near", r.near);
+        m.put("notes", r.notes);
+        m.put("by", getSharedPreferences("eng_profile", MODE_PRIVATE).getString("name", ""));
+        m.put("byUid", Cloud.uid());
+        m.put("cname", r.name);
+        m.put("ts", com.google.firebase.firestore.FieldValue.serverTimestamp());
+        Cloud.col("status").document(r.uid).set(m)
+                .addOnFailureListener(e -> Toast.makeText(getApplicationContext(), "Status नहीं भेजा गया: " + e.getMessage(), Toast.LENGTH_LONG).show());
+        DevSync.push(this);
+        com.mannatcommunication.engineer.Done.set(this, r.uid, true);
+        getSharedPreferences(UC_PREFS, MODE_PRIVATE).edit().remove(ucKey(r)).apply();
+        rebuild();
+    }
+
     private String ucKey(MatchRow r) {
         if (r.wo != null && !r.wo.trim().isEmpty()) return "wo_" + r.wo.trim();
         if (!r.deviceRefs.isEmpty()) return "rsn_" + r.deviceRefs.get(0)[1];
@@ -144,6 +200,7 @@ public class MatchedWoActivity extends Activity {
         for (String[] pair : RedSync.get(ctx).snapshot()) {
             try {
                 JSONObject o = new JSONObject(pair[1]);
+                if (com.mannatcommunication.engineer.Done.has(ctx, pair[0]) || o.optString("status", "").trim().toLowerCase(Locale.ROOT).startsWith("done")) continue;
                 String r1 = DevStore.clean(o.optString("rsn", ""));
                 String r2 = DevStore.clean(o.optString("stb", ""));
                 String r3 = DevStore.clean(o.optString("odu", ""));
@@ -179,6 +236,7 @@ public class MatchedWoActivity extends Activity {
                 for (String[] pair : snap) {
                     try {
                         JSONObject o = new JSONObject(pair[1]);
+                        if (com.mannatcommunication.engineer.Done.has(MatchedWoActivity.this, pair[0]) || o.optString("status", "").trim().toLowerCase(Locale.ROOT).startsWith("done")) continue;
                         String r1 = DevStore.clean(o.optString("rsn", ""));
                         String r2 = DevStore.clean(o.optString("stb", ""));
                         String r3 = DevStore.clean(o.optString("odu", ""));
@@ -194,6 +252,8 @@ public class MatchedWoActivity extends Activity {
                             mr.village = o.optString("village", "");
                             mr.mobile = o.optString("mobile", "");
                             mr.status = o.optString("status", "");
+                            mr.near = o.optString("near", "");
+                            mr.notes = o.optString("notes", "");
                             for (String[] h : hits) {
                                 mr.deviceRefs.add(new String[]{h[0], h[1]});
                                 mr.matchedDevices.add(h[2]);
@@ -204,11 +264,9 @@ public class MatchedWoActivity extends Activity {
                 }
             }
             runOnUiThread(() -> {
-                rows.clear();
-                rows.addAll(out);
-                countTv.setText(rows.size() + " Matched");
-                emptyTv.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
-                adapter.notifyDataSetChanged();
+                allRows.clear();
+                allRows.addAll(out);
+                applyFilter();
             });
         }).start();
     }
@@ -279,9 +337,13 @@ public class MatchedWoActivity extends Activity {
         AlertDialog dialog = new AlertDialog.Builder(this).create();
         close.setOnClickListener(v -> dialog.dismiss());
         doneBtn.setOnClickListener(v -> {
-            setLocalStatus(r, STATUS_DONE);
-            Toast.makeText(this, "Status: Done", Toast.LENGTH_SHORT).show();
             dialog.dismiss();
+            new AlertDialog.Builder(this)
+                    .setTitle("Installation complete?")
+                    .setMessage(r.name + " का कार्ड हट जाएगा और उसके डिवाइस My Devices से डिलीट होंगे।")
+                    .setPositiveButton("हाँ", (d, w) -> complete(r))
+                    .setNegativeButton("नहीं", null)
+                    .show();
         });
         ucBtn.setOnClickListener(v -> {
             setLocalStatus(r, STATUS_UC);
@@ -301,30 +363,35 @@ public class MatchedWoActivity extends Activity {
             Toast.makeText(this, "शेयर करने के लिए कोई Matched WO नहीं है", Toast.LENGTH_SHORT).show();
             return;
         }
-        String eng = getSharedPreferences("eng_profile", MODE_PRIVATE).getString("name", "");
-        StringBuilder sb = new StringBuilder();
-        sb.append("✅ WO Matched: ").append(rows.size());
-        if (!eng.isEmpty()) sb.append("\nEngineer: ").append(eng);
-        sb.append("\n");
+        StringBuilder sb = new StringBuilder("\uFEFFSr,WO,Name,Village,Mobile,Status,IDU,STB,ODU\n");
         int n = 0;
         for (MatchRow r : rows) {
-            n++;
             String local = getLocalStatus(r);
-            String st = STATUS_UC.equals(local) ? "Uninstallation Completed" : STATUS_DONE.equals(local) ? "Done" : "Pending";
-            sb.append("\n").append(n).append(". ").append(r.name.isEmpty() ? "Customer" : r.name);
-            if (!r.village.isEmpty()) sb.append(" - ").append(r.village);
-            if (!r.mobile.isEmpty()) sb.append(" - ").append(r.mobile);
-            sb.append("\n   WO: ").append(r.wo.isEmpty() ? "-" : r.wo)
-                    .append("  (").append(st).append(")");
-            for (String d : r.matchedDevices) sb.append("\n   ").append(d);
-            sb.append("\n");
+            String idu = "", stb = "", odu = "";
+            for (String[] ref : r.deviceRefs) {
+                if (ref[0].equals("IDU")) idu = ref[1]; else if (ref[0].equals("STB")) stb = ref[1]; else odu = ref[1];
+            }
+            sb.append(++n);
+            for (String v : new String[]{r.wo, r.name, r.village, r.mobile,
+                    STATUS_UC.equals(local) ? "Uninstallation Completed" : "Pending", idu, stb, odu})
+                sb.append(",\"").append(v.replace("\"", "\"\"")).append('"');
+            sb.append('\n');
         }
-        Intent i = new Intent(Intent.ACTION_SEND);
-        i.setType("text/plain");
-        i.putExtra(Intent.EXTRA_SUBJECT, "WO Matched (" + rows.size() + ")");
-        i.putExtra(Intent.EXTRA_TEXT, sb.toString());
-        try { startActivity(Intent.createChooser(i, "WO Matched शेयर करें")); }
-        catch (Exception e) { Toast.makeText(this, "शेयर नहीं हो सका", Toast.LENGTH_SHORT).show(); }
+        try {
+            java.io.File dir = new java.io.File(getCacheDir(), "exports");
+            if (!dir.exists() && !dir.mkdirs()) throw new Exception("folder");
+            java.io.File file = new java.io.File(dir, "wo_matched.csv");
+            try (java.io.Writer w = new java.io.OutputStreamWriter(new java.io.FileOutputStream(file), "UTF-8")) {
+                w.write(sb.toString());
+            }
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/csv");
+            i.putExtra(Intent.EXTRA_STREAM, androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", file));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(i, "Share Excel"));
+        } catch (Exception e) {
+            Toast.makeText(this, "शेयर नहीं हो सका: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
     }
 
     private View renderCard(final MatchRow r) {

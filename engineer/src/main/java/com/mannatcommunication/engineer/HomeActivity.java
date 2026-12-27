@@ -22,12 +22,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.MotionEvent;
-import com.google.android.gms.common.moduleinstall.ModuleInstall;
-import com.google.android.gms.common.moduleinstall.ModuleInstallClient;
-import com.google.android.gms.common.moduleinstall.ModuleInstallRequest;
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanner;
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 import android.provider.MediaStore;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -116,73 +110,43 @@ public class HomeActivity extends Activity {
         root.setPadding(dp(14), dp(34), dp(14), dp(24));
         sv.addView(root);
 
-        // ---------- 1. Aurora Profile Card ----------
+        // ---------- 1. बड़ी फ़ोटो वाला ID कार्ड ----------
         LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(16), dp(16), dp(16), dp(16));
-        card.setBackground(bentoBg(0xFF1D1B2E, 0xFF11121A, 0x44FFFFFF, 26));
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(10), dp(10), dp(10), dp(10));
+        card.setBackground(bentoBg(0xFF1D1D29, 0xFF15151D, 0xFF8B7CF6, 26));
         card.setOnClickListener(v -> editProfile());
 
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-
         FrameLayout ring = new FrameLayout(this);
-        int ringSize = dp(74), picSize = dp(64);
-        GradientDrawable ringBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF38BDF8, 0xFF8B5CF6});
-        ringBg.setCornerRadius(dp(20));
+        GradientDrawable ringBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF5BC8FA, 0xFFC084FC});
+        ringBg.setCornerRadius(dp(18));
         ring.setBackground(ringBg);
-
+        ring.setPadding(dp(3), dp(3), dp(3), dp(3));
         photo = new ImageView(this);
         photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         photo.setBackground(Ui.round(this, 0xFF141824, 15));
         photo.setClipToOutline(true);
         photo.setImageBitmap(defaultAvatar());
-        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(picSize, picSize);
-        plp.gravity = Gravity.CENTER;
-        ring.addView(photo, plp);
+        ring.addView(photo, new FrameLayout.LayoutParams(-1, -1));
         photo.setOnClickListener(v -> choosePhoto());
-        top.addView(ring, Ui.lp(this, ringSize, ringSize, 0, 0, 14, 0));
+        card.addView(ring, Ui.lp(this, dp(128), dp(172), 0, 0, 14, 0));
 
-        LinearLayout brand = new LinearLayout(this);
-        brand.setOrientation(LinearLayout.VERTICAL);
-        TextView biz = Ui.text(this, "Mannat Communication", 19, Color.WHITE, true);
-        biz.setSingleLine(true);
-        biz.setEllipsize(TextUtils.TruncateAt.END);
-        brand.addView(biz);
-
-        where = Ui.text(this, formatWhere(sp.getString("village", "")), 13, 0xFFB8B8CC, false);
-        where.setSingleLine(true);
-        where.setEllipsize(TextUtils.TruncateAt.END);
-        brand.addView(where, Ui.lp(this, -1, -2, 0, 3, 0, 0));
-
-        TextView editHint = Ui.text(this, "Tap card to edit profile", 11.5f, 0xFF818CF8, false);
-        brand.addView(editHint, Ui.lp(this, -2, -2, 0, 4, 0, 0));
-        top.addView(brand, new LinearLayout.LayoutParams(0, -2, 1f));
-        card.addView(top);
-
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        TextView biz = Ui.text(this, "Jio\nEngineers", 27, Color.WHITE, true);
+        biz.getPaint().setShader(new LinearGradient(0, 0, dp(170), 0,
+                new int[]{0xFF5BC8FA, 0xFFA78BFA, 0xFFF472B6}, null, Shader.TileMode.CLAMP));
+        info.addView(biz);
         View div = new View(this);
-        div.setBackgroundColor(0x28FFFFFF);
-        card.addView(div, Ui.lp(this, -1, 1, 0, 14, 0, 12));
-
-        LinearLayout bottom = new LinearLayout(this);
-        bottom.setGravity(Gravity.CENTER_VERTICAL);
-
-        hello = Ui.text(this, sp.getString("name", "Engineer"), 16, 0xFFE5E7EB, true);
-        hello.setSingleLine(true);
-        hello.setEllipsize(TextUtils.TruncateAt.END);
-        bottom.addView(hello, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        ImageView jio = new ImageView(this);
-        jio.setImageResource(R.drawable.eng_jio_logo);
-        bottom.addView(jio, Ui.lp(this, dp(24), dp(24), 8, 0, 6, 0));
-
-        mobileLine = Ui.text(this, formatMobile(sp.getString("mobile", "")), 13, Color.WHITE, true);
-        mobileLine.setSingleLine(true);
-        mobileLine.setPadding(dp(12), dp(6), dp(12), dp(6));
-        mobileLine.setBackground(bentoBg(0xFF2563EB, 0xFF4F46E5, 0x33FFFFFF, 18));
-        bottom.addView(mobileLine, new LinearLayout.LayoutParams(-2, -2));
-
-        card.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
+        div.setBackgroundColor(0x33FFFFFF);
+        info.addView(div, Ui.lp(this, -1, 2, 0, 8, 0, 8));
+        hello = Ui.text(this, sp.getString("name", "Engineer"), 22, Color.WHITE, true);
+        hello.setMaxLines(2);
+        info.addView(hello);
+        mobileLine = Ui.text(this, formatMobile(sp.getString("mobile", "")), 20, 0xFFFDD97A, true);
+        info.addView(mobileLine, Ui.lp(this, -2, -2, 0, 4, 0, 0));
+        where = new TextView(this);
+        card.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
         root.addView(card);
 
         loadLocalPhoto();
@@ -876,6 +840,11 @@ public class HomeActivity extends Activity {
     private void choosePhoto() { PhotoCropDialog.showSourcePicker(this, this::openCamera, this::openGallery); }
 
     private void openCamera() {
+        if (checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.CAMERA}, REQ_CAMERA);
+            Toast.makeText(this, "अनुमति देकर दोबारा कैमरा चुनें", Toast.LENGTH_SHORT).show();
+            return;
+        }
         try {
             File f = File.createTempFile("eng_photo_", ".jpg", getCacheDir());
             cameraUri = FileProvider.getUriForFile(this, "com.mannatcommunication.engineer.fileprovider", f);
@@ -1001,80 +970,9 @@ public class HomeActivity extends Activity {
         return super.dispatchTouchEvent(ev);
     }
 
+    /** डबल स्वाइप: सिर्फ़ खोजने वाला लगातार स्कैनर */
     private void openBarcodeScanner() {
-        GmsBarcodeScannerOptions opts = new GmsBarcodeScannerOptions.Builder().enableAutoZoom().build();
-        GmsBarcodeScanner scanner = GmsBarcodeScanning.getClient(this, opts);
-        scanner.startScan()
-                .addOnSuccessListener(barcode -> {
-                    String raw = barcode == null ? "" : barcode.getRawValue();
-                    String rsn = Kind.extractRsn(raw);
-                    if (rsn.isEmpty()) rsn = DevStore.clean(raw);
-                    showSerialOrWifiDialog(rsn);
-                })
-                .addOnFailureListener(e -> {
-                    if (ScanErrors.isCancel(e)) return;
-                    String msg = e.getMessage() == null ? "" : e.getMessage().toLowerCase(Locale.ROOT);
-                    if (msg.contains("module") || msg.contains("download") || msg.contains("waiting")) {
-                        ModuleInstallClient client = ModuleInstall.getClient(this);
-                        client.installModules(ModuleInstallRequest.newBuilder().addApi(scanner).build());
-                        Toast.makeText(this, "स्कैनर मॉड्यूल डाउनलोड हो रहा है, कृपया थोड़ा इंतज़ार करें", Toast.LENGTH_LONG).show();
-                    } else {
-                        message("स्कैनर नहीं खुल सका: " + e.getMessage(), true);
-                    }
-                });
-    }
-
-    private void showSerialOrWifiDialog(String initialValue) {
-        final String[] types = DevStore.TYPES;
-        String detected = Kind.of(initialValue);
-        int defaultIdx = 0;
-        for (int i = 0; i < types.length; i++) {
-            if (types[i].equalsIgnoreCase(detected)) { defaultIdx = i; break; }
-        }
-        final int[] selectedTypeIdx = {defaultIdx};
-
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(16);
-        box.setPadding(pad, pad / 2, pad, pad / 2);
-
-        final TextView typeBtn = Ui.text(this, "प्रकार: " + types[selectedTypeIdx[0]] + "  (बदलने के लिए दबाएँ)", 14, 0xFF60A5FA, true);
-        typeBtn.setPadding(dp(10), dp(8), dp(10), dp(8));
-        typeBtn.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle("प्रकार चुनें")
-                .setItems(types, (d, which) -> {
-                    selectedTypeIdx[0] = which;
-                    typeBtn.setText("प्रकार: " + types[which] + "  (बदलने के लिए दबाएँ)");
-                })
-                .show());
-        box.addView(typeBtn, Ui.lp(this, -1, -2, 0, 0, 0, 10));
-
-        final EditText input = new EditText(this);
-        input.setHint("सीरियल या वाई-फाई नंबर लिखें / जांचें");
-        input.setText(initialValue == null ? "" : initialValue);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
-        input.setSingleLine(true);
-        box.addView(input, Ui.lp(this, -1, -2, 0, 0, 0, 0));
-
-        new AlertDialog.Builder(this)
-                .setTitle("डिवाइस / वाई-फाई सीरियल जोड़ें")
-                .setView(box)
-                .setPositiveButton("Save", (dialog, which) -> {
-                    String val = DevStore.clean(input.getText().toString());
-                    if (val.isEmpty()) { message("सीरियल या वाई-फाई नंबर खाली है", true); return; }
-                    DevStore store = new DevStore(this);
-                    String chosenType = types[selectedTypeIdx[0]];
-                    int res = store.add(chosenType, val);
-                    if (res > 0) {
-                        DevSync.push(this);
-                        message(chosenType + " #" + res + " सेव हो गया: " + val, false);
-                    } else {
-                        message("यह नंबर (" + val + ") पहले से सूची #" + Math.abs(res) + " में मौजूद है", true);
-                    }
-                })
-                .setNeutralButton("दोबारा स्कैन करें", (dialog, which) -> openBarcodeScanner())
-                .setNegativeButton("रद्द करें", null)
-                .show();
+        startActivity(new Intent(this, ScanActivity.class).putExtra(ScanActivity.EXTRA_SAVE, false));
     }
 
     private void openEngineerDeviceImport() {

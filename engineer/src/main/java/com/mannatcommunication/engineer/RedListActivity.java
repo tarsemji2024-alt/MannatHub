@@ -81,7 +81,7 @@ public class RedListActivity extends Activity {
 
         int color() {
             String l = status.toLowerCase(Locale.ROOT).trim();
-            if (l.startsWith("done")) return 0xFF2ECC71;
+            if (l.startsWith("done")) return 0xFFEC4899;     // गुलाबी = पूरा हो गया
             if (l.startsWith("pending")) return 0xFF3B82F6;     // Blue for Pending
             if (l.startsWith("not")) return 0xFFFF4D4D;
             if (l.startsWith("call")) return 0xFFFFD60A;
@@ -236,6 +236,7 @@ public class RedListActivity extends Activity {
                     r.mobile = o.optString("mobile"); r.status = o.optString("status"); r.type = o.optString("type");
                     r.rsn = o.optString("rsn"); r.stb = o.optString("stb"); r.odu = o.optString("odu"); r.father = o.optString("father");
                     r.near = o.optString("near"); r.notes = o.optString("notes");
+                    if (Done.has(RedListActivity.this, r.uid)) r.status = "Done";
                     r.dIdu = o.optBoolean("didu"); r.dStb = o.optBoolean("dstb"); r.dOdu = o.optBoolean("dodu");
                     r.search = (r.name + " " + r.village + " " + r.mobile + " " + r.id + " " + r.rsn + " " + r.stb + " " + r.odu + " " + r.father + " " + r.notes)
                             .toLowerCase(Locale.ROOT);
@@ -423,7 +424,7 @@ public class RedListActivity extends Activity {
         top.addView(wo, new LinearLayout.LayoutParams(0, -2, 1f));
         String st = r.isDone() ? "WO Done" : r.isPending() ? "WO Pending" : r.status.trim();
         if (!st.isEmpty()) {
-            int sc = r.isDone() ? 0xFF2ECC71 : r.isPending() ? 0xFF3B82F6 : accent;
+            int sc = r.isDone() ? 0xFFEC4899 : r.isPending() ? 0xFF3B82F6 : accent;
             TextView pill = Ui.text(this, st, 11, sc, false);
             pill.setPadding(Ui.dp(this, 10), Ui.dp(this, 3), Ui.dp(this, 10), Ui.dp(this, 3));
             GradientDrawable g = Ui.round(this, (sc & 0x00FFFFFF) | 0x1A000000, 14);
@@ -501,7 +502,7 @@ public class RedListActivity extends Activity {
         head.addView(badge(R.drawable.st_edit, 0xFF0A6CFF, 52, 28));
         LinearLayout titles = column();
         titles.setPadding(dp(12), 0, 0, 0);
-        titles.addView(Ui.text(this, "Update Status", 23, Color.WHITE, true));
+        titles.addView(Ui.text(this, r.name.isEmpty() ? "Customer" : r.name, 23, Color.WHITE, true));
         LinearLayout place = line();
         place.addView(icon(R.drawable.st_pin, 0xFFFF3B30), new LinearLayout.LayoutParams(dp(20), dp(20)));
         place.addView(Ui.text(this, " " + (r.village.isEmpty() ? "-" : r.village), 18, 0xFFFFE114, true));
@@ -550,14 +551,30 @@ public class RedListActivity extends Activity {
             list.setPadding(dp(10), dp(4), dp(10), dp(4));
             for (String[] d : devs) {
                 CheckBox cb = new CheckBox(this);
-                cb.setText(Kind.displayLabel(d[0]) + " Returned / Done (" + d[1] + ")");
-                cb.setTextColor(Color.WHITE);
-                cb.setTextSize(13);
-                cb.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFF5CF05C));
-                cb.setPadding(dp(8), dp(8), 0, dp(8));
-                cb.setChecked(d[0].equals("IDU") ? r.retIdu() : d[0].equals("STB") ? r.retStb() : r.retOdu());
+                                cb.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFF5CF05C));
+                                cb.setChecked(d[0].equals("IDU") ? r.retIdu() : d[0].equals("STB") ? r.retStb() : r.retOdu());
                 boxes.add(cb);
-                list.addView(cb, new LinearLayout.LayoutParams(-1, -2));
+                LinearLayout devRow = line();
+                devRow.setPadding(0, dp(8), 0, dp(8));
+                devRow.addView(cb);
+                LinearLayout devCol = column();
+                devCol.addView(Ui.text(this, Kind.displayLabel(d[0]), 14, 0xFF93C5FD, true));
+                TextView rsnTv = Ui.text(this, d[1].isEmpty() ? "-" : d[1], 22, Color.WHITE, true);
+                devCol.addView(rsnTv);
+                devRow.addView(devCol, new LinearLayout.LayoutParams(0, -2, 1f));
+                TextView copyTv = Ui.text(this, "📋", 22, Color.WHITE, false);
+                copyTv.setPadding(dp(8), dp(8), dp(4), dp(8));
+                devRow.addView(copyTv);
+                final String serial = d[1];
+                View.OnClickListener copy = v -> {
+                    if (serial.isEmpty()) return;
+                    ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                            .setPrimaryClip(android.content.ClipData.newPlainText("RSN", serial));
+                    Toast.makeText(this, "कॉपी हो गया: " + serial, Toast.LENGTH_SHORT).show();
+                };
+                devCol.setOnClickListener(copy);
+                copyTv.setOnClickListener(copy);
+                list.addView(devRow, new LinearLayout.LayoutParams(-1, -2));
             }
             box.addView(list);
         }
@@ -750,6 +767,7 @@ public class RedListActivity extends Activity {
         Cloud.col("status").document(r.uid).set(m)
                 .addOnSuccessListener(x -> Toast.makeText(this, "Status updated", Toast.LENGTH_SHORT).show())
                 .addOnFailureListener(e -> Toast.makeText(this, "Failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+        Done.set(this, r.uid, status.toLowerCase(Locale.ROOT).startsWith("done"));
         over.put(r.uid, new String[]{status, i1 ? "1" : "0", s1 ? "1" : "0", o1 ? "1" : "0", village, near, notes});
         r.status = status;
         r.dIdu = i1; r.dStb = s1; r.dOdu = o1;

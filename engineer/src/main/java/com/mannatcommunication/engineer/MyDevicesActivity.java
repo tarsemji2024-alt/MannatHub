@@ -4,8 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
-import android.media.AudioManager;
-import android.media.ToneGenerator;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -28,12 +26,6 @@ import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
-import com.google.android.gms.common.moduleinstall.ModuleInstall;
-import com.google.android.gms.common.moduleinstall.ModuleInstallClient;
-import com.google.android.gms.common.moduleinstall.ModuleInstallRequest;
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanner;
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -52,20 +44,16 @@ public class MyDevicesActivity extends Activity {
     private final TextView[] tabs = new TextView[3];
     private EditText search;
     private TextView info, selCount;
-    private LinearLayout scanResultCard;
-    private TextView scanResultCount, scanResultSerial, scanResultAccount, scanResultStatus;
     private LinearLayout selBar;
-    private final List<String[]> rows = new ArrayList<>();       // {क्रम संख्या, सीरियल}
+    private final List<String[]> rows = new ArrayList<>();       // {क्रम संख्या, सीरियल, प्रकार}
     private final Set<String> selected = new LinkedHashSet<>();
     private BaseAdapter adapter;
     private float swipeStartY = -1f;
-    private long lastSwipeTime = 0L;
+    private long lastSwipeTime = 0L, lastTapAt = 0L;
     private int swipeCount = 0;
-    private boolean autoNextScan = false;
+    private String lastTapRsn = "";
+    private TextView addBtn;
     private final Handler scanHandler = new Handler(Looper.getMainLooper());
-    /** हर स्कैन के बाद कार्ड इतनी देर दिखता है, फिर Google स्कैनर अपने-आप दोबारा चालू (मिलीसेकंड) */
-    private static final long AUTO_RESTART_MS = 1200L;
-    private ToneGenerator tone;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -140,49 +128,25 @@ public class MyDevicesActivity extends Activity {
         final GestureDetector gd = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDoubleTap(MotionEvent e) { scan(); return true; }
             @Override public boolean onSingleTapConfirmed(MotionEvent e) { focusSearch(); return true; }
+            @Override public void onLongPress(MotionEvent e) { paste(); }
             @Override public boolean onDown(MotionEvent e) { return true; }
         });
         search.setOnTouchListener((v, ev) -> { gd.onTouchEvent(ev); return true; });
         search.setOnEditorActionListener((v, actionId, ev) -> {
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                String t = search.getText().toString();
-                search.setText("");
-                hideKeyboard();
-                if (!t.trim().isEmpty()) addSerial(t);
-                return true;
-            }
+            if (actionId == EditorInfo.IME_ACTION_DONE) { hideKeyboard(); return true; }   // टाइप करने से सेव नहीं होता, सिर्फ़ खोज
             return false;
+        });
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence c, int a, int b, int d) { }
+            public void onTextChanged(CharSequence c, int a, int b, int d) { }
+            public void afterTextChanged(android.text.Editable e) { refresh(); }
         });
         root.addView(search, Ui.lp(this, -1, -2, 0, 10, 0, 6));
 
-        // पिछली स्कैन का परिणाम स्क्रीन पर बना रहेगा; अगला स्कैन इसे अपडेट करेगा।
-        scanResultCard = new LinearLayout(this);
-        scanResultCard.setOrientation(LinearLayout.VERTICAL);
-        scanResultCard.setPadding(Ui.dp(this, 18), Ui.dp(this, 20), Ui.dp(this, 18), Ui.dp(this, 20));
-        scanResultCard.setBackground(Ui.gradCard(this, new int[]{0xFF0756D8, 0xFF092B75}, 18));
-        scanResultCard.setVisibility(View.GONE);
-
-        scanResultCount = Ui.text(this, "#1  SCANNED DEVICE", 26, 0xFFFFFF00, true);
-        scanResultCount.setGravity(Gravity.CENTER);
-        scanResultCard.addView(scanResultCount);
-
-        scanResultSerial = Ui.text(this, "SERIAL NUMBER", 30, 0xFF071B3E, true);
-        scanResultSerial.setGravity(Gravity.CENTER);
-        scanResultSerial.setPadding(Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16));
-        scanResultSerial.setSingleLine(true);
-        scanResultSerial.setBackground(Ui.round(this, 0xFFE0F2FE, 14));
-        scanResultCard.addView(scanResultSerial, Ui.lp(this, -1, -2, 0, 14, 0, 12));
-
-        scanResultAccount = Ui.text(this, "Account: —", 16, Color.WHITE, true);
-        scanResultAccount.setGravity(Gravity.CENTER);
-        scanResultCard.addView(scanResultAccount);
-
-        scanResultStatus = Ui.text(this, "✓ New Device Scanned", 17, Color.WHITE, true);
-        scanResultStatus.setGravity(Gravity.CENTER);
-        scanResultStatus.setPadding(Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12));
-        scanResultStatus.setBackground(Ui.gradCard(this, new int[]{0xFF16A34A, 0xFF15803D}, 14));
-        scanResultCard.addView(scanResultStatus, Ui.lp(this, -1, -2, 0, 8, 0, 0));
-        root.addView(scanResultCard, Ui.lp(this, -1, -2, 0, 8, 0, 8));
+        addBtn = Ui.button(this, "", 0xFF16A34A);
+        addBtn.setVisibility(View.GONE);
+        addBtn.setOnClickListener(v -> addSerial(search.getText().toString()));
+        root.addView(addBtn, Ui.lp(this, -1, -2, 0, 0, 0, 8));
 
         ListView lv = new ListView(this);
         lv.setDivider(null);
@@ -204,7 +168,7 @@ public class MyDevicesActivity extends Activity {
                 row.addView(n);
                 LinearLayout col = new LinearLayout(MyDevicesActivity.this);
                 col.setOrientation(LinearLayout.VERTICAL);
-                String typeTag = Kind.displayLabel(cur);
+                String typeTag = Kind.displayLabel(r[2]);
                 col.addView(Ui.text(MyDevicesActivity.this, typeTag + "  " + r[1], 17, Color.WHITE, true));
                 row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
                 LinearLayout wrap = new LinearLayout(MyDevicesActivity.this);
@@ -214,7 +178,13 @@ public class MyDevicesActivity extends Activity {
             }
         };
         lv.setAdapter(adapter);
-        lv.setOnItemClickListener((p, v, i, id) -> { if (!selected.isEmpty()) toggle(rows.get(i)[1]); });
+        lv.setOnItemClickListener((p, v, i, id) -> {
+            String rsn = rows.get(i)[1];
+            if (!selected.isEmpty()) { toggle(rsn); return; }
+            long now = SystemClock.uptimeMillis();
+            if (rsn.equals(lastTapRsn) && now - lastTapAt < 450) { copy(rsn); lastTapAt = 0; }   // डबल टैप = कॉपी
+            else { lastTapRsn = rsn; lastTapAt = now; }
+        });
         lv.setOnItemLongClickListener((p, v, i, id) -> { toggle(rows.get(i)[1]); return true; });
         root.addView(lv, new LinearLayout.LayoutParams(-1, 0, 1f));
         setContentView(root);
@@ -292,18 +262,42 @@ public class MyDevicesActivity extends Activity {
     }
 
     private void refresh() {
+        store = new DevStore(this);                       // स्कैनर से जुड़े नए डिवाइस भी दिखें
         rows.clear();
-        List<String> l = store.list(cur);
-        for (int i = 0; i < l.size(); i++) if (!l.get(i).isEmpty()) rows.add(new String[]{String.valueOf(i + 1), l.get(i)});
+        String q = DevStore.clean(search.getText().toString());
+        for (String t : DevStore.TYPES) {
+            if (q.isEmpty() && !t.equals(cur)) continue;  // खोजते समय तीनों सूचियाँ
+            List<String> l = store.list(t);
+            for (int i = 0; i < l.size(); i++)
+                if (!l.get(i).isEmpty() && l.get(i).contains(q)) rows.add(new String[]{String.valueOf(i + 1), l.get(i), t});
+        }
         for (int i = 0; i < 3; i++) {
             String t = DevStore.TYPES[i];
             tabs[i].setText(Kind.displayLabel(t) + " (" + store.count(t) + ")");
             tabs[i].setBackground(Ui.round(this, t.equals(cur) ? 0xFF3D4DB7 : 0xFF242636, 14));
         }
         info.setText(store.total() + " devices");
+        boolean missing = !q.isEmpty() && rows.isEmpty();
+        addBtn.setText("नहीं मिला  •  ➕ सेव करें: " + q);
+        addBtn.setVisibility(missing ? View.VISIBLE : View.GONE);
         selected.retainAll(namesOf(rows));
         showSelection();
         adapter.notifyDataSetChanged();
+    }
+
+    private void copy(String text) {
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("RSN", text));
+        Toast.makeText(this, "कॉपी हो गया: " + text, Toast.LENGTH_SHORT).show();
+    }
+
+    private void paste() {
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        android.content.ClipData c = cm.getPrimaryClip();
+        if (c == null || c.getItemCount() == 0) { Toast.makeText(this, "पेस्ट करने को कुछ नहीं है", Toast.LENGTH_SHORT).show(); return; }
+        search.setText(c.getItemAt(0).coerceToText(this).toString().trim());
+        search.setSelection(search.length());
+        focusSearch();
     }
 
     private Set<String> namesOf(List<String[]> r) {
@@ -336,7 +330,7 @@ public class MyDevicesActivity extends Activity {
                 .setTitle(picked.size() + " devices मिटाएँ?")
                 .setMessage("इनकी क्रम संख्या ख़ाली रहेगी, बाक़ी की संख्या वही रहेगी।")
                 .setPositiveButton("Delete", (d, w) -> {
-                    for (String r : picked) store.remove(cur, r);
+                    for (String r : picked) store.removeAnywhere(r);
                     selected.clear();
                     DevSync.push(this);
                     refresh();
@@ -361,31 +355,15 @@ public class MyDevicesActivity extends Activity {
     }
 
     // ---------- जोड़ना ----------
-    private void typeSerial() {
-        final EditText e = Ui.input(this, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
-        LinearLayout box = new LinearLayout(this);
-        box.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), 0);
-        box.addView(e, new LinearLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(this).setTitle("Serial (RSN) number").setView(box)
-                .setPositiveButton("Add", (d, w) -> addSerial(e.getText().toString()))
-                .setNegativeButton("Cancel", null).show();
-    }
-
     private void addSerial(String raw) {
         String extracted = Kind.extractRsn(raw);
         final String rsn = extracted.isEmpty() ? DevStore.clean(raw) : extracted;
         if (rsn.isEmpty()) return;
-        String kind = Kind.detectLearned(this, raw != null && !raw.trim().isEmpty() ? raw : rsn);
+        String kind = Kind.detectLearned(this, rsn);
         if (kind.isEmpty()) {
-            final String[] opts = DevStore.TYPES;
             new AlertDialog.Builder(this)
-                    .setTitle(rsn + " - यह C6/ODU है या कौन-सा डिवाइस?")
-                    .setMessage("यह या तो ODU या C6 होगा — चुनें (कुछ बार पूछने के बाद ऐप अपने-आप पहचानने लगेगा):")
-                    .setItems(opts, (d, w) -> {
-                        Kind.learnType(this, raw, opts[w]);
-                        doAdd(opts[w], rsn);
-                    })
-                    .setNegativeButton("Cancel", (d, w) -> autoNextScan = false)
+                    .setTitle(rsn + " कौन-सा डिवाइस है?")
+                    .setItems(DevStore.TYPES, (d, w) -> { Kind.learnType(this, raw, DevStore.TYPES[w]); doAdd(DevStore.TYPES[w], rsn); })
                     .show();
             return;
         }
@@ -395,74 +373,25 @@ public class MyDevicesActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        refresh();
         DevSync.pullAdminChanges(this, this::refresh);      // मालिक ने जमा हो चुके डिवाइस हटाए हों तो यहाँ भी हट जाएँ
     }
 
     private void doAdd(String type, String rsn) {
+        store = new DevStore(this);
         int pos = store.add(type, rsn);
-        if (pos < 0) {
-            int existingPosition = -pos;
-            String[] have = store.find(rsn);
-            showScanResult(existingPosition, have != null ? have[0] : type, rsn, null, true);
-            beep(false);
-            Toast.makeText(this, rsn + " पहले से लिस्ट में है (#" + existingPosition + ")", Toast.LENGTH_LONG).show();
-            scheduleNextScanIfEnabled();      // डुप्लिकेट पर भी स्कैनर दोबारा चालू होगा
-            return;
-        }
+        if (pos < 0) { Toast.makeText(this, rsn + " पहले से लिस्ट में है", Toast.LENGTH_LONG).show(); return; }
         cur = type;
         DevSync.push(this);
-        refresh();
-        // Red Data में सीरियल मिले तो: ग्राहक का वर्क ऑर्डर आ चुका है -> मुख्य ऐप में अपने-आप हरा/Pending, और WO Matched में दिखेगा
-        String[] hit = findCustomerInRedData(rsn);
+        String[] hit = findCustomerInRedData(rsn);        // वर्क ऑर्डर हो तब भी सेव रहता है
         if (hit != null) {
-            showScanResult(pos, type, rsn, hit, false);
-            beep(true);
             saveScanToRedData(hit[0], type, rsn, pos);
-            new AlertDialog.Builder(this)
-                    .setTitle("⚠ वर्क ऑर्डर आ चुका है")
-                    .setMessage("इस डिवाइस का वर्क ऑर्डर Red Data में पहले से है।\n\nनाम: " + hit[1]
-                            + (hit[2].isEmpty() ? "" : "\nगाँव: " + hit[2])
-                            + "\n\nगिनती नंबर: " + Kind.label(rsn, type) + " #" + pos
-                            + "\n(इसे डिवाइस पर लिख लीजिए)\n\nRed Data में इसकी स्थिति अपने-आप अपडेट हो गई है और मालिक को दिखेगी।")
-                    .setPositiveButton("ठीक है", null)
-                    .setNeutralButton("WO Matched खोलें", (d, w) -> { autoNextScan = false; startActivity(new Intent(this, MatchedWoActivity.class)); })
-                    .setOnDismissListener(d -> scheduleNextScanIfEnabled())      // ठीक है दबाते ही स्कैनर फिर चालू
-                    .show();
-            return;
+            new AlertDialog.Builder(this).setTitle("⚠ वर्क ऑर्डर आ चुका है")
+                    .setMessage(hit[1] + "\n" + Kind.label(rsn, type) + " #" + pos).setPositiveButton("ठीक है", null).show();
         }
-        showScanResult(pos, type, rsn, null, false);
-        beep(true);
-        Toast.makeText(this, Kind.displayLabel(type) + " #" + pos + " जुड़ा", Toast.LENGTH_SHORT).show();
-        scheduleNextScanIfEnabled();
-    }
-
-    private void showScanResult(int position, String type, String serial, String[] customer, boolean duplicate) {
-        if (scanResultCard == null) return;
-        // "IDU अकाउंट नंबर: 12" / "STB ..." / "ODU ..." / "C6 ..."
-        scanResultCount.setText(Kind.shortLabel(serial, type) + " अकाउंट नंबर: " + position);
-        scanResultSerial.setText(serial == null ? "" : serial);
-        if (customer != null) {
-            String name = customer.length > 1 ? customer[1] : "";
-            String village = customer.length > 2 ? customer[2] : "";
-            String account = name == null || name.trim().isEmpty() ? "Matched Red Data customer" : name.trim();
-            if (village != null && !village.trim().isEmpty()) account += " • " + village.trim();
-            scanResultAccount.setText(account);
-            scanResultAccount.setVisibility(View.VISIBLE);
-        } else {
-            scanResultAccount.setVisibility(View.GONE);
-        }
-        if (duplicate) {
-            scanResultStatus.setText("↻ यह डिवाइस ऑलरेडी स्कैन हो चुका है");
-            scanResultStatus.setBackground(Ui.gradCard(this, new int[]{0xFFF59E0B, 0xFFB45309}, 14));
-            scanResultStatus.setVisibility(View.VISIBLE);
-        } else if (customer != null) {
-            scanResultStatus.setText("✓ Work Order Matched");
-            scanResultStatus.setBackground(Ui.gradCard(this, new int[]{0xFF16A34A, 0xFF15803D}, 14));
-            scanResultStatus.setVisibility(View.VISIBLE);
-        } else {
-            scanResultStatus.setVisibility(View.GONE);      // नया डिवाइस: सिर्फ़ अकाउंट नंबर + सीरियल
-        }
-        scanResultCard.setVisibility(View.VISIBLE);          // अगला स्कैन आने तक कार्ड यहीं टिका रहेगा
+        search.setText("");
+        hideKeyboard();
+        Toast.makeText(this, Kind.displayLabel(type) + " #" + pos + " सेव हुआ", Toast.LENGTH_SHORT).show();
     }
 
     /** {Red Data का uid, नाम, गाँव} या न मिले तो null */
@@ -501,38 +430,8 @@ public class MyDevicesActivity extends Activity {
     }
 
     private void scan() {
-        final GmsBarcodeScanner scanner = GmsBarcodeScanning.getClient(this,
-                new GmsBarcodeScannerOptions.Builder().enableAutoZoom().build());
-        final ModuleInstallClient client = ModuleInstall.getClient(this);
-        client.areModulesAvailable(scanner)
-                .addOnSuccessListener(resp -> {
-                    if (resp.areModulesAvailable()) {
-                        start(scanner);
-                    } else {
-                        Toast.makeText(this, "Scanner download हो रहा है, थोड़ा रुकिए...", Toast.LENGTH_LONG).show();
-                        client.installModules(ModuleInstallRequest.newBuilder().addApi(scanner).build())
-                                .addOnSuccessListener(r -> start(scanner))
-                                .addOnFailureListener(e -> Toast.makeText(this, "Scanner नहीं मिला: " + e.getMessage(), Toast.LENGTH_LONG).show());
-                    }
-                })
-                .addOnFailureListener(e -> start(scanner));
-    }
-
-    private void start(GmsBarcodeScanner scanner) {
-        scanner.startScan()
-                .addOnSuccessListener(code -> {
-                    String raw = code.getRawValue();
-                    String rsn = Kind.extractRsn(raw);
-                    if (rsn.isEmpty()) {
-                        Toast.makeText(this, "R से शुरू होने वाला RSN नहीं मिला - दोबारा स्कैन करें", Toast.LENGTH_SHORT).show();
-                        scheduleNextScanIfEnabled();
-                        return;
-                    }
-                    addSerial(rsn);
-                })
-                .addOnFailureListener(e -> { autoNextScan = false;
-                    autoNextScan = false;
-                    if (!ScanErrors.isCancel(e)) Toast.makeText(this, "Scan नहीं हुआ", Toast.LENGTH_SHORT).show(); });
+        hideKeyboard();
+        startActivity(new Intent(this, ScanActivity.class).putExtra(ScanActivity.EXTRA_SAVE, true));
     }
 
     // ---- My Devices स्क्रीन पर 2 बार नीचे स्वाइप = ऑटो-नेक्स्ट स्कैनर ----
@@ -554,7 +453,6 @@ public class MyDevicesActivity extends Activity {
                 if (swipeCount >= 2) {
                     swipeCount = 0;
                     scanHandler.removeCallbacksAndMessages(null);
-                    autoNextScan = true;
                     scan();
                 } else {
                     scanHandler.removeCallbacksAndMessages(null);
@@ -566,29 +464,9 @@ public class MyDevicesActivity extends Activity {
         return super.dispatchTouchEvent(ev);
     }
 
-    private void scheduleNextScanIfEnabled() {
-        if (!autoNextScan) return;
-        scanHandler.removeCallbacksAndMessages(null);
-        scanHandler.postDelayed(() -> {
-            if (autoNextScan && !isFinishing() && !isDestroyed()) {
-                scan();
-            }
-        }, AUTO_RESTART_MS);
-    }
-
-    /** सेव होने की आवाज़ (स्कैनर स्क्रीन ढकी हो तब भी पता चले): नया = बीप, पहले से था = अलग आवाज़ */
-    private void beep(boolean ok) {
-        if (!autoNextScan) return;
-        try {
-            if (tone == null) tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 80);
-            tone.startTone(ok ? ToneGenerator.TONE_PROP_BEEP : ToneGenerator.TONE_PROP_NACK, 150);
-        } catch (Exception ignored) { }
-    }
-
     @Override
     protected void onDestroy() {
         super.onDestroy();
         scanHandler.removeCallbacksAndMessages(null);
-        if (tone != null) tone.release();
     }
 }
