@@ -425,7 +425,8 @@ final class PhoneBookStore {
                     if (mob.length() < 7 || !seen.add(mob)) continue;
                     Contact c = new Contact();
                     String nm = safe(c2.getString(1));
-                    c.name = nm.isEmpty() ? mob : nm;
+                    if (nm.isEmpty()) continue;          // बिना नाम वाला नंबर सेव नहीं
+                    c.name = nm;
                     c.mobile = num;
                     c.source = "Call History";
                     c.sourceApp = "CALL_LOG";

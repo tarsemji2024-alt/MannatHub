@@ -52,6 +52,13 @@ final class TcHistory {
     private static long stateAt, launchedAt, candSince;
     private static String rowKey = "", rowText = "", candName = "", candNum = "";
     private static final Set<String> done = new HashSet<>();
+    // पहले चेक हो चुके नाम (ऐप बंद होने पर भी याद)
+    private static final Set<String> known = new HashSet<>();
+    private static final Set<String> knownThisRun = new HashSet<>();
+    private static final int STOP_AFTER_KNOWN = 30;
+    private static boolean wasComplete;
+    private static int knownRun;
+    private static String rowWho = "", lastSig = "";
     private static boolean tabTried, listDumped, detailDumped;
     private static final StringBuilder LOG = new StringBuilder();
     private static long startedAt, progressAt;
@@ -69,6 +76,41 @@ final class TcHistory {
 
     static boolean isRunning() { return running; }
 
+    private static android.view.View stopView;
+
+    /** Truecaller के ऊपर तैरता "रोकें" बटन */
+    private static void showStop() {
+        WhatsAppSendService s = WhatsAppSendService.live();
+        if (s == null || stopView != null) return;
+        try {
+            android.widget.TextView b = new android.widget.TextView(s);
+            b.setText("■ रोकें");
+            b.setTextSize(16);
+            b.setTextColor(0xFFFFFFFF);
+            b.setPadding(36, 24, 36, 24);
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(0xFFDC2626);
+            bg.setCornerRadius(48);
+            b.setBackground(bg);
+            b.setOnClickListener(v -> cancel());
+            android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(-2, -2,
+                    android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                    android.graphics.PixelFormat.TRANSLUCENT);
+            lp.gravity = android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL;
+            ((android.view.WindowManager) s.getSystemService(Context.WINDOW_SERVICE)).addView(b, lp);
+            stopView = b;
+        } catch (Exception e) { log("रोकें बटन नहीं बना: " + e); }
+    }
+
+    private static void hideStop() {
+        if (stopView == null) return;
+        try {
+            ((android.view.WindowManager) stopView.getContext().getSystemService(Context.WINDOW_SERVICE)).removeView(stopView);
+        } catch (Exception ignored) { }
+        stopView = null;
+    }
+
     private static boolean wasInTc;
     private static long leftAt;
 
@@ -80,6 +122,14 @@ final class TcHistory {
         returnTo = back;
         listener = l;
         done.clear();
+        android.content.SharedPreferences sp = app.getSharedPreferences("tc_scan", 0);
+        known.clear();
+        known.addAll(sp.getStringSet("known", new HashSet<>()));
+        knownThisRun.clear();
+        knownRun = 0;
+        lastSig = "";
+        wasComplete = sp.getBoolean("complete", false);
+        sp.edit().putBoolean("complete", false).apply();
         seen = 0;
         saved = 0;
         emptyScrolls = 0;
@@ -100,6 +150,7 @@ final class TcHistory {
         running = true;
         wasInTc = false;
         leftAt = 0;
+        showStop();
         launchTruecaller();
         launchedAt = SystemClock.uptimeMillis();
         H.removeCallbacks(TICK);
@@ -233,6 +284,20 @@ final class TcHistory {
             if (key.isEmpty() || done.contains(key)) continue;
             if (!looksLikeCallRow(texts)) { done.add(key); continue; }
             done.add(key);
+            String who = texts.get(0).toLowerCase(Locale.ROOT);
+            if (texts.size() > 1 && (who.equals("today") || who.equals("yesterday") || who.equals("last week")))
+                who = texts.get(1).toLowerCase(Locale.ROOT);
+            if (who.matches("[0-9+\\-\\s()]{7,}")) continue;          // बिना नाम: खोलो ही मत
+            if (known.contains(who)) {
+                if (knownThisRun.add(who)) knownRun++;
+                if (wasComplete && knownRun >= STOP_AFTER_KNOWN) { finish(true, "नए नंबर पूरे हो गए"); return; }
+                continue;
+            }
+            String all = texts.toString().toLowerCase(Locale.ROOT);
+            if (all.contains("spam") || all.contains("scam")) continue;
+            knownRun = 0;
+            knownThisRun.add(who);
+            rowWho = who;
             if (!key.equals(rowKey)) clickTries = 0;
             rowKey = key;
             rowText = texts.get(0);
@@ -257,9 +322,13 @@ final class TcHistory {
             return;
         }
         // सब देख लिए: आगे स्क्रॉल
+        List<String> screen = new ArrayList<>();
+        texts(list, screen);
+        String sig = screen.toString();
+        if (sig.equals(lastSig)) emptyScrolls++;
+        else { emptyScrolls = 0; progressAt = now; lastSig = sig; }
+        if (emptyScrolls >= 4) { finish(true, "सूची पूरी हो गई"); return; }
         if (list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
-            emptyScrolls++;
-            if (emptyScrolls >= 4) finish(true, "सूची पूरी हो गई");
             stateAt = now;
             log("आगे scroll किया");
             return;
@@ -354,6 +423,8 @@ final class TcHistory {
             c.sourceApp = "TRUECALLER";
             new PhoneBookStore(app).upsert(c);
             saved++;
+            known.add(rowWho);
+            app.getSharedPreferences("tc_scan", 0).edit().putStringSet("known", new HashSet<>(known)).apply();
             NameSearch.foundList.add(new String[]{num, name});
         } catch (Exception e) { log("सेव में गलती: " + e); }
     }
@@ -373,6 +444,8 @@ final class TcHistory {
         if (!running) return;
         running = false;
         H.removeCallbacks(TICK);
+        hideStop();
+        if (ok) app.getSharedPreferences("tc_scan", 0).edit().putBoolean("complete", true).apply();
         final int s = seen, v = saved;
         WhatsAppSendService svc = WhatsAppSendService.live();
         log("खत्म: " + msg + " | देखे " + s + " सेव " + v);
@@ -409,7 +482,6 @@ final class TcHistory {
         try {
             ClipboardManager cm = (ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
             cm.setPrimaryClip(ClipData.newPlainText("TcHistory report", lastDump));
-            Toast.makeText(app, "रिपोर्ट कॉपी हो गई", Toast.LENGTH_LONG).show();
         } catch (Exception ignored) { }
     }
 

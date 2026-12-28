@@ -148,16 +148,7 @@ public class PhoneBookActivity extends Activity {
 
         // ---- ऊपर की पट्टी ----
         LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-
-        TextView back = new TextView(this);
-        back.setText("←");
-        back.setTextSize(26);
-        back.setTextColor(Color.WHITE);
-        back.setPadding(dp(6), dp(4), dp(12), dp(4));
-        back.setOnClickListener(v -> finish());
-        top.addView(back);
+        top.setOrientation(LinearLayout.VERTICAL);
 
         LinearLayout titleCol = new LinearLayout(this);
         titleCol.setOrientation(LinearLayout.VERTICAL);
@@ -176,7 +167,7 @@ public class PhoneBookActivity extends Activity {
         tvNew.setTextSize(12);
         tvNew.setTextColor(0xFF4ADE80);
         titleCol.addView(tvNew);
-        top.addView(titleCol, new LinearLayout.LayoutParams(0, -2, 1f));
+        top.addView(titleCol, new LinearLayout.LayoutParams(-1, -2));
 
         // "Message": एक क्लिक = सबको भेजना (Send all, टाइमिंग चुनकर), डबल क्लिक = मैसेज + फ़ोटो बदलना
         TextView btnAdd = new TextView(this);
@@ -201,9 +192,19 @@ public class PhoneBookActivity extends Activity {
         btnFind.setTypeface(null, android.graphics.Typeface.BOLD);
         btnFind.setPadding(dp(12), dp(8), dp(12), dp(8));
         btnFind.setBackground(box(0xFF0EA5E9, 16, 0));
-        btnFind.setOnClickListener(v -> showFindDialog());
-        top.addView(btnFind, new LinearLayout.LayoutParams(-2, -2));
-        top.addView(btnAdd, addlp);
+        btnFind.setOnClickListener(v -> showHistoryScan());          // एक क्लिक = Truecaller खोज
+        btnFind.setGravity(Gravity.CENTER);
+        btnAdd.setGravity(Gravity.CENTER);
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.addView(btnFind, new LinearLayout.LayoutParams(0, -2, 1f));
+        addlp.width = 0;
+        addlp.weight = 1f;
+        addlp.leftMargin = dp(10);
+        btnRow.addView(btnAdd, addlp);
+        LinearLayout.LayoutParams rowlp = new LinearLayout.LayoutParams(-1, -2);
+        rowlp.topMargin = dp(8);
+        top.addView(btnRow, rowlp);
         root.addView(top);
 
         // ---- गाँव चुनने का बटन ----
@@ -788,6 +789,7 @@ public class PhoneBookActivity extends Activity {
             stop.setOnClickListener(x -> TcHistory.cancel());
             row.addView(stop, new LinearLayout.LayoutParams(-1, -2));
         });
+        ok.performClick();                             // सीधे Truecaller खोलो
     }
 
     private TextView nsStopButton(final android.app.Dialog dlg) {
@@ -832,14 +834,22 @@ public class PhoneBookActivity extends Activity {
                         + PhoneBookStore.safe(c.address)).toLowerCase(Locale.ROOT);
                 if (!hay.contains(q)) continue;
             }
+            if (!hasName(c)) continue;                 // बिना नाम वाले नंबर नहीं दिखाने
             shown.add(c);
         }
-        tvTotal.setText("कुल कस्टमर: " + master.size() + "  |  दिख रहे: " + shown.size()
+        int named = 0;
+        for (PhoneBookStore.Contact c : master) if (hasName(c)) named++;
+        tvTotal.setText("Contacts = " + named + (shown.size() == named ? "" : "  |  दिख रहे: " + shown.size())
                 + (srcFilter.isEmpty() ? "" : "  |  " + srcFilterLabel));
         adapter.notifyDataSetChanged();
     }
 
     // ---------------------------------------------------------------- स्रोत वाला कार्ड (All / Red Data / Jio / Call History)
+
+    private static boolean hasName(PhoneBookStore.Contact c) {
+        String n = PhoneBookStore.safe(c.name);
+        return n.matches("(?s).*\\p{L}.*");
+    }
 
     private static boolean sourceHas(PhoneBookStore.Contact c, String key) {
         return PhoneBookStore.safe(c.source).toLowerCase(Locale.ROOT).contains(key.toLowerCase(Locale.ROOT));
