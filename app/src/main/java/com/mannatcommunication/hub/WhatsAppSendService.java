@@ -62,6 +62,7 @@ public class WhatsAppSendService extends AccessibilityService {
         "पहले फ़ोटो फिर मैसेज"
     };
     private static long lastWarnAt = 0L;
+    private static volatile boolean previewSeen = false;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private int backTries = 0;
@@ -116,6 +117,7 @@ public class WhatsAppSendService extends AccessibilityService {
         notOnWa = null;
         needPreview = false;
         photoSent = false;
+        previewSeen = false;
         attempt = 0;
         captionText = "";
         armedCaption = false;
@@ -272,6 +274,7 @@ public class WhatsAppSendService extends AccessibilityService {
         triedModes += (triedModes.isEmpty() ? "" : ", ") + MODE_NAME[mode];
         captionText = fullText;
         twoPartText = null;
+        previewSeen = false;
         ignoreUntil = System.currentTimeMillis() + 1200L;
         startWatch();
 
@@ -294,7 +297,7 @@ public class WhatsAppSendService extends AccessibilityService {
         handler.postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (!manualMode && armed && result == 0 && needPreview && !photoSent && orderIdx == mine) {
+                if (!manualMode && armed && result == 0 && needPreview && !photoSent && !previewSeen && orderIdx == mine) {
                     nextMode(num, pkg);
                 }
             }
@@ -350,6 +353,8 @@ public class WhatsAppSendService extends AccessibilityService {
 
     private void fail(String why) {
         boolean half = photoSent;
+        AccessibilityNodeInfo now = getRootInActiveWindow();
+        SendDiagnostics.step(this, "Send service", "INFO", why + "\n" + screenDump(now));
         resetQueueState();
         failReason = half ? "फ़ोटो गई, मैसेज नहीं गया" : why;
         result = half ? 4 : 2;
@@ -537,7 +542,14 @@ public class WhatsAppSendService extends AccessibilityService {
             try { NumberCapture.onEvent(this, e); } catch (Exception ignored) { }
             return;
         }
-        if (e.getEventType() == AccessibilityEvent.TYPE_VIEW_CLICKED) return;   // WhatsApp का फ़्लो पहले जैसा
+        if (e.getEventType() == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            // फ़ोटो वाली स्क्रीन पर Send हाथ से दबा हो तो भी "भेजा गया" मानो और वापस आओ
+            if (!manualMode && !preparing && armed && result == 0 && needPreview && previewSeen
+                    && isSendNode(e.getSource())) {
+                afterSend(from.toString());
+            }
+            return;
+        }
         if (manualMode || preparing || !armed || result != 0) {
             return;
         }
@@ -567,6 +579,17 @@ public class WhatsAppSendService extends AccessibilityService {
             return;
         }
         AccessibilityNodeInfo send = findSend(root, p);
+        if (needPreview && !previewSeen) {
+            List<AccessibilityNodeInfo> chat = root.findAccessibilityNodeInfosByViewId(p + ":id/conversation_contact_name");
+            if ((chat == null || chat.isEmpty()) && findEditable(root, 0) != null) {
+                // caption बॉक्स वाली स्क्रीन = फ़ोटो preview
+                List<AccessibilityNodeInfo> search = root.findAccessibilityNodeInfosByViewId(p + ":id/search_src_text");
+                if (search == null || search.isEmpty()) {
+                    previewSeen = true;
+                    SendDiagnostics.step(this, "Photo preview", "INFO", screenDump(root));
+                }
+            }
+        }
         if (send == null) {
             return;
         }
@@ -599,6 +622,11 @@ public class WhatsAppSendService extends AccessibilityService {
         if (!click(send)) {
             return;
         }
+        afterSend(p);
+    }
+
+    /** Send दब चुका: रिकॉर्ड करो और WhatsApp बंद करके उसी स्क्रीन पर लौटो */
+    private void afterSend(final String p) {
         if (needPreview) {
             getSharedPreferences("wa_send", 0).edit().putInt("mode3", modeNow).apply();
         }
@@ -753,7 +781,55 @@ public class WhatsAppSendService extends AccessibilityService {
         if (l != null && !l.isEmpty()) {
             return l.get(0);
         }
+        String[] ids = {":id/send_media_btn", ":id/send_btn", ":id/send_container"};
+        for (String suffix : ids) {
+            List<AccessibilityNodeInfo> x = root.findAccessibilityNodeInfosByViewId(pkg + suffix);
+            if (x != null && !x.isEmpty()) {
+                return x.get(0);
+            }
+        }
         return findByDesc(root, 0);
+    }
+
+    private boolean isSendNode(AccessibilityNodeInfo n) {
+        if (n == null) {
+            return false;
+        }
+        String id = n.getViewIdResourceName();
+        if (id != null && (id.endsWith(":id/send") || id.contains(":id/send_"))) {
+            return true;
+        }
+        CharSequence d = n.getContentDescription();
+        if (d != null) {
+            String t = d.toString().trim();
+            return t.equalsIgnoreCase("Send") || t.equals("भेजें");
+        }
+        return false;
+    }
+
+    /** रिपोर्ट के लिए: स्क्रीन के बटनों के id/नाम (चैट का टेक्स्ट नहीं) */
+    private String screenDump(AccessibilityNodeInfo root) {
+        StringBuilder b = new StringBuilder();
+        dump(root, 0, b);
+        return b.toString();
+    }
+
+    private void dump(AccessibilityNodeInfo n, int depth, StringBuilder b) {
+        if (n == null || depth > 25 || b.length() > 1500) {
+            return;
+        }
+        String id = n.getViewIdResourceName();
+        if (id != null && (n.isClickable() || n.isEditable())) {
+            b.append(id.substring(id.indexOf('/') + 1));
+            CharSequence d = n.getContentDescription();
+            if (d != null && d.length() < 20 && !d.toString().matches(".*\\d{5,}.*")) {
+                b.append('(').append(d).append(')');
+            }
+            b.append("; ");
+        }
+        for (int i = 0; i < n.getChildCount(); i++) {
+            dump(n.getChild(i), depth + 1, b);
+        }
     }
 
     private AccessibilityNodeInfo findByDesc(AccessibilityNodeInfo n, int depth) {
