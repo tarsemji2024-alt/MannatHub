@@ -144,7 +144,7 @@ final class TcHistory {
         LOG.setLength(0);
         startedAt = SystemClock.uptimeMillis();
         progressAt = startedAt;
-        log("TcHistory रिपोर्ट, Android " + Build.VERSION.SDK_INT);
+        log("TcHistory रिपोर्ट v2, Android " + Build.VERSION.SDK_INT);
         state = LIST;
         stateAt = SystemClock.uptimeMillis();
         running = true;
@@ -166,35 +166,40 @@ final class TcHistory {
         return m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_RINGTONE;
     }
 
-    /** पंक्ति पर नहीं, सिर्फ़ बाईं तरफ़ की फ़ोटो पर दबाओ (पंक्ति दबाने से कॉल लग सकती है) */
-    private static AccessibilityNodeInfo avatar(AccessibilityNodeInfo n, Rect row) {
+    private static AccessibilityNodeInfo byDesc(AccessibilityNodeInfo n, String desc) {
+        if (n == null) return null;
+        CharSequence d = n.getContentDescription();
+        if (d != null && desc.contentEquals(d)) return n;
         for (int i = 0; i < n.getChildCount(); i++) {
-            AccessibilityNodeInfo k = n.getChild(i);
-            if (k == null) continue;
-            Rect r = new Rect();
-            k.getBoundsInScreen(r);
-            String d = String.valueOf(k.getContentDescription()).toLowerCase(Locale.ROOT);
-            if (k.isClickable() && r.width() > 0 && r.right <= row.left + row.width() / 4
-                    && !d.contains("call") && !d.contains("कॉल")) return k;
-            AccessibilityNodeInfo x = avatar(k, row);
-            if (x != null) return x;
+            AccessibilityNodeInfo r = byDesc(n.getChild(i), desc);
+            if (r != null) return r;
         }
         return null;
     }
 
-    /** नाम वाली चौड़ी पंक्ति। दाईं तरफ़ का छोटा कॉल बटन कभी नहीं चुना जाता */
-    private static AccessibilityNodeInfo rowBody(AccessibilityNodeInfo n, Rect row) {
+    /** पंक्ति का नाम: "9h" जैसे बैज को छोड़कर पहला लिखा हुआ */
+    private static AccessibilityNodeInfo nameNode(AccessibilityNodeInfo n) {
         if (n == null) return null;
-        Rect r = new Rect();
-        n.getBoundsInScreen(r);
-        String d = String.valueOf(n.getContentDescription()).toLowerCase(Locale.ROOT);
-        if (n.isClickable() && r.width() > row.width() / 2
-                && !d.startsWith("call ") && !d.equals("call") && !d.startsWith("कॉल")) return n;
+        CharSequence t = n.getText();
+        if (t != null) {
+            String x = t.toString().trim();
+            if (x.length() > 1 && !x.matches("\\d{1,3}[smhdw]")) return n;
+        }
         for (int i = 0; i < n.getChildCount(); i++) {
-            AccessibilityNodeInfo x = rowBody(n.getChild(i), row);
-            if (x != null) return x;
+            AccessibilityNodeInfo r = nameNode(n.getChild(i));
+            if (r != null) return r;
         }
         return null;
+    }
+
+    private static boolean tap(AccessibilityService s, int x, int y) {
+        android.graphics.Path p = new android.graphics.Path();
+        p.moveTo(x, y);
+        android.accessibilityservice.GestureDescription g =
+                new android.accessibilityservice.GestureDescription.Builder()
+                        .addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(p, 0, 60))
+                        .build();
+        return s.dispatchGesture(g, null, null);
     }
 
     static void cancel() {
@@ -298,10 +303,24 @@ final class TcHistory {
             String key = keyOf(texts);
             if (key.isEmpty() || done.contains(key)) continue;
             if (!looksLikeCallRow(texts)) { done.add(key); continue; }
+            // तारीख़, Premium, विज्ञापन में कॉल बटन नहीं होता: छोड़ो
+            if (byDesc(row, "primary_action") == null) continue;
+            AccessibilityNodeInfo nameNode = nameNode(row);
+            if (nameNode == null) continue;
+            Rect nb = new Rect();
+            nameNode.getBoundsInScreen(nb);
+            Rect lb = new Rect();
+            list.getBoundsInScreen(lb);
+            AccessibilityNodeInfo bar = byDesc(root, "Recents");     // नीचे तैरती पट्टी
+            int bottom = lb.bottom;
+            if (bar != null) {
+                Rect b = new Rect();
+                bar.getBoundsInScreen(b);
+                bottom = Math.min(bottom, b.top - 40);
+            }
+            if (nb.centerY() >= bottom || nb.top < lb.top) continue;     // ढकी पंक्ति: scroll के बाद
             done.add(key);
-            String who = texts.get(0).toLowerCase(Locale.ROOT);
-            if (texts.size() > 1 && (who.equals("today") || who.equals("yesterday") || who.equals("last week")))
-                who = texts.get(1).toLowerCase(Locale.ROOT);
+            String who = nameNode.getText().toString().trim().toLowerCase(Locale.ROOT);
             if (who.matches("[0-9+\\-\\s()]{7,}")) continue;          // बिना नाम: खोलो ही मत
             if (known.contains(who)) {
                 if (knownThisRun.add(who)) knownRun++;
@@ -315,17 +334,12 @@ final class TcHistory {
             rowWho = who;
             if (!key.equals(rowKey)) clickTries = 0;
             rowKey = key;
-            rowText = texts.get(0);
-            Rect rr = new Rect();
-            row.getBoundsInScreen(rr);
-            AccessibilityNodeInfo photo = avatar(row, rr);
-            if (photo == null) photo = rowBody(row, rr);        // फ़ोटो न दबे तो नाम वाली पंक्ति
-            if (photo == null) {
-                logScreen("प्रोफ़ाइल खोलने वाली पंक्ति नहीं मिली", root);
-                finish(false, "प्रोफ़ाइल खोलने का सुरक्षित बटन नहीं मिला (रिपोर्ट भेजें)");
-                return;
+            rowText = nameNode.getText().toString().trim();
+            // नाम के शुरू वाले हिस्से पर टैप: कॉल बटन से दूर
+            if (!tap(svc, nb.left + Math.min(60, nb.width() / 2), nb.centerY())) {
+                log("टैप नहीं हुआ: " + key);
+                continue;
             }
-            if (!photo.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { log("क्लिक नहीं हुआ: " + key); continue; }
             log("क्लिक: " + key);
             progressAt = now;
             seen++;
