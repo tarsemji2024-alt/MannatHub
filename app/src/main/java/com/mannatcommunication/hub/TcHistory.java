@@ -182,6 +182,21 @@ final class TcHistory {
         return null;
     }
 
+    /** नाम वाली चौड़ी पंक्ति। दाईं तरफ़ का छोटा कॉल बटन कभी नहीं चुना जाता */
+    private static AccessibilityNodeInfo rowBody(AccessibilityNodeInfo n, Rect row) {
+        if (n == null) return null;
+        Rect r = new Rect();
+        n.getBoundsInScreen(r);
+        String d = String.valueOf(n.getContentDescription()).toLowerCase(Locale.ROOT);
+        if (n.isClickable() && r.width() > row.width() / 2
+                && !d.startsWith("call ") && !d.equals("call") && !d.startsWith("कॉल")) return n;
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo x = rowBody(n.getChild(i), row);
+            if (x != null) return x;
+        }
+        return null;
+    }
+
     static void cancel() {
         if (running) finish(false, "रोक दिया गया");
     }
@@ -294,7 +309,7 @@ final class TcHistory {
                 continue;
             }
             String all = texts.toString().toLowerCase(Locale.ROOT);
-            if (all.contains("spam") || all.contains("scam")) continue;
+            if (all.contains("spam") || all.contains("scam") || all.contains("premium")) continue;
             knownRun = 0;
             knownThisRun.add(who);
             rowWho = who;
@@ -304,8 +319,9 @@ final class TcHistory {
             Rect rr = new Rect();
             row.getBoundsInScreen(rr);
             AccessibilityNodeInfo photo = avatar(row, rr);
+            if (photo == null) photo = rowBody(row, rr);        // फ़ोटो न दबे तो नाम वाली पंक्ति
             if (photo == null) {
-                logScreen("फ़ोटो वाला बटन नहीं मिला", root);
+                logScreen("प्रोफ़ाइल खोलने वाली पंक्ति नहीं मिली", root);
                 finish(false, "प्रोफ़ाइल खोलने का सुरक्षित बटन नहीं मिला (रिपोर्ट भेजें)");
                 return;
             }
@@ -612,7 +628,7 @@ final class TcHistory {
             "likely spam", "scam", "unknown", "block", "save", "report", "share", "more", "back", "close",
             "history", "search", "recent", "recents", "mobile", "phone", "home", "work", "edit", "add",
             "incoming", "outgoing", "missed", "rejected", "blocked", "today", "yesterday", "details",
-            "call history", "view profile", "whatsapp", "sms", "voice call", "video call", "India", "india"));
+            "call history", "view profile", "search the web", "whatsapp", "sms", "voice call", "video call", "India", "india"));
 
     private static boolean looksLikeName(String s) {
         if (s == null) return false;
