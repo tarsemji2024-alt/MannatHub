@@ -315,6 +315,11 @@ public class HubActivity extends Activity {
         SyncManager.get(this).startIfConfigured();          // पहले से जुड़ा हो तो चुपचाप चालू
         handleLaunchIntent(getIntent());
         AppUpdater.check(this);
+        // Android 13+: नोटिफिकेशन की अनुमति
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 9911);
+        }
     }
 
     @Override
@@ -1599,14 +1604,83 @@ public class HubActivity extends Activity {
         if (linked != null && !linked.isEmpty()) {
             // Red Data में इसका सीरियल और काउंटिंग नंबर आ चुका है: All Devices में दोबारा नहीं जुड़ेगा
             banner = "ℹ Already in Red Data as " + type + " " + linked + " - not added to All Devices again";
+            scanNotification(type, linked, rsn, "Red Data में है", false);
         } else if (ds.find(rsn).isEmpty()) {
             Object r = ds.add(type, rsn);
             if (r instanceof AddResult.Added) {
                 banner = "🆕 New " + type + " saved in All Devices (Sr. No. " + ((AddResult.Added) r).getPosition() + ")";
                 addedType = type;
+                scanNotification(type, String.valueOf(((AddResult.Added) r).getPosition()), rsn, "✔ सेव हो गया", true);
             }
+        } else {
+            kotlin.Pair<String, Integer> old = ds.find(rsn).get(0);
+            scanNotification(old.getFirst(), String.valueOf(old.getSecond()), rsn, "⚠ पहले से सेव", false);
         }
         showResult(rsn, UnifiedSearch.search(this, rsn), banner, addedType);
+    }
+
+    // ---------- स्कैन का रंगीन नोटिफिकेशन ----------
+    private void scanNotification(String type, String number, String rsn, String status, boolean saved) {
+        if (android.os.Build.VERSION.SDK_INT < 24) return;
+        android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        android.app.Notification.Builder b;
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            nm.createNotificationChannel(new android.app.NotificationChannel(
+                    "scan_result", "Scan result", android.app.NotificationManager.IMPORTANCE_HIGH));
+            b = new android.app.Notification.Builder(this, "scan_result");
+        } else {
+            b = new android.app.Notification.Builder(this)
+                    .setPriority(android.app.Notification.PRIORITY_HIGH)
+                    .setDefaults(android.app.Notification.DEFAULT_ALL);
+        }
+        android.widget.RemoteViews small = new android.widget.RemoteViews(getPackageName(), R.layout.scan_note);
+        small.setImageViewBitmap(R.id.scanNoteImage, noteCard(type, number, rsn, status, saved, 170));
+        android.widget.RemoteViews big = new android.widget.RemoteViews(getPackageName(), R.layout.scan_note);
+        big.setImageViewBitmap(R.id.scanNoteImage, noteCard(type, number, rsn, status, saved, 340));
+        b.setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(type + " = " + number)
+                .setContentText(rsn)
+                .setCustomContentView(small)
+                .setCustomHeadsUpContentView(small)
+                .setCustomBigContentView(big)
+                .setAutoCancel(true);
+        if (android.os.Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(8000);
+        nm.cancel(7001);              // हर स्कैन पर नोटिफिकेशन दोबारा ऊपर आए
+        nm.notify(7001, b.build());
+    }
+
+    // गोल कोने, सफ़ेद किनारा, रंगीन कार्ड: ऊपर "IDU = 1", नीचे पूरा सीरियल
+    private Bitmap noteCard(String type, String number, String rsn, String status, boolean saved, int h) {
+        int w = 1000;
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(bmp);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        android.graphics.RectF box = new android.graphics.RectF(5, 5, w - 5, h - 5);
+        p.setShader(new android.graphics.LinearGradient(0, 0, w, h,
+                saved ? 0xFF0F9D58 : 0xFFE65100, saved ? 0xFF1565C0 : 0xFFAD1457,
+                android.graphics.Shader.TileMode.CLAMP));
+        c.drawRoundRect(box, 40, 40, p);
+        p.setShader(null);
+        p.setStyle(android.graphics.Paint.Style.STROKE);
+        p.setStrokeWidth(8);
+        p.setColor(Color.WHITE);
+        c.drawRoundRect(box, 40, 40, p);
+        p.setStyle(android.graphics.Paint.Style.FILL);
+        p.setFakeBoldText(true);
+        p.setTextSize(h * 0.36f);
+        c.drawText(type + " = " + number, 36, h * 0.43f, p);
+        p.setTextSize(h * 0.20f);
+        p.setTextAlign(android.graphics.Paint.Align.RIGHT);
+        c.drawText(status, w - 36, h * 0.40f, p);
+        // पूरा सीरियल: चौड़ाई से बड़ा हो तो अक्षर छोटे, कटेगा नहीं
+        p.setTextAlign(android.graphics.Paint.Align.CENTER);
+        p.setTypeface(android.graphics.Typeface.MONOSPACE);
+        float size = h * 0.36f;
+        p.setTextSize(size);
+        float tw = p.measureText(rsn);
+        if (tw > w - 60) p.setTextSize(size * (w - 60) / tw);
+        c.drawText(rsn, w / 2f, h * 0.85f, p);
+        return bmp;
     }
 
     private TextView button(String t, int bg, int fg) {
@@ -1857,7 +1931,12 @@ public class HubActivity extends Activity {
         }
         // नया डिवाइस सेव हुआ तो कार्ड 3 सेकंड दिखकर अगला स्कैनर अपने-आप खुलेगा (UNDO दबाने या स्वाइप करने पर रुक जाता है)
         final Runnable next = () -> { dlg.setOnDismissListener(null); dlg.dismiss(); scan(); };
-        if (addedType != null) {
+        boolean customerHit = false;
+        for (UnifiedSearch.Hit h : hits) {
+            if (h.app.equals(UnifiedSearch.APP_RED) || h.app.equals(UnifiedSearch.APP_JIO)) customerHit = true;
+        }
+        boolean repeatDevice = !customerHit && banner == null && !new DeviceStore(this).find(serial).isEmpty();
+        if (addedType != null || repeatDevice) {
             handler.postDelayed(next, 3000);
             dlg.setOnDismissListener(d -> handler.removeCallbacks(next));
         }

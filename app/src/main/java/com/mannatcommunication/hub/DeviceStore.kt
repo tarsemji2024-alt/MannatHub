@@ -15,8 +15,7 @@ sealed class AddResult {
  * (no data is bundled) - data comes only from scanning or Import/Restore.
  *
  * Sr. No. = SLOT number of the RSN (1, 2, 3 ...).
- * Deleted slots are permanent tombstones. New RSNs are always appended, so a counting
- * number is never assigned to a different physical device later.
+ * A deleted slot stays empty until the next new RSN takes it. Other numbers never change.
  */
 class DeviceStore(private val context: Context) {
 
@@ -47,7 +46,7 @@ class DeviceStore(private val context: Context) {
         for (t in TYPES) {
             val arr = json.optJSONArray(t) ?: JSONArray()
             val list = MutableList(arr.length()) { clean(arr.optString(it, "")) }
-            // Preserve trailing tombstones so the next device receives a fresh number.
+            trimEnd(list)
             data[t] = list
         }
     }
@@ -109,9 +108,10 @@ class DeviceStore(private val context: Context) {
         val found = find(r)
         if (found.isNotEmpty()) return AddResult.Exists(found[0].first, found[0].second)
         val list = data[type]!!
-        // Never recycle a previous Sr. No., even if its device was removed.
-        list.add(r)
-        val position = list.size
+        // Fill the first empty Sr. No.; if none is empty, add at the end.
+        val empty = list.indexOf("")
+        if (empty >= 0) list[empty] = r else list.add(r)
+        val position = if (empty >= 0) empty + 1 else list.size
         save()
         return AddResult.Added(position)
     }
@@ -122,7 +122,7 @@ class DeviceStore(private val context: Context) {
         val i = list.indexOf(clean(rsn))
         if (i >= 0) {
             list[i] = ""
-            // Do not trim: an empty trailing slot still reserves its old number.
+            trimEnd(list)
             save()
         }
     }
@@ -181,11 +181,8 @@ class DeviceStore(private val context: Context) {
 
     /** Deletes every serial number from all three lists. */
     fun clearAll() {
-        // Clear active serials without resetting the historical counter positions.
-        for (t in TYPES) {
-            val list = data[t]!!
-            for (i in list.indices) list[i] = ""
-        }
+        // Start fresh: the next device in every list gets Sr. No. 1.
+        for (t in TYPES) data[t]!!.clear()
         save()
     }
 }
