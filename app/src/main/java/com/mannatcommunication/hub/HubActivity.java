@@ -56,6 +56,7 @@ import java.util.ArrayList;
  *  - WhatsApp ऑटो-सेंड बंद हो तभी चेतावनी दिखती है, चालू होते ही गायब
  */
 public class HubActivity extends Activity {
+    private TextView deviceBreakText;
 
     private TextView tvAccess;
     private ScrollView hubScroll;
@@ -275,6 +276,14 @@ public class HubActivity extends Activity {
         metricsRow.addView(devicesCard, dcp);
         root.addView(metricsRow, metricsParams);
 
+        // ---- Barcode Match: All Devices का Red Data से मिलान ----
+        TextView barcodeMatch = text("✓  Barcode Match  •  WO Matched", 17, Color.WHITE, true);
+        barcodeMatch.setGravity(Gravity.CENTER);
+        barcodeMatch.setPadding(dp(10), dp(9), dp(10), dp(9));
+        barcodeMatch.setBackground(dashboardBg(0xFFB76A0A, 0xFF713006, 0xFFFFC56A));
+        barcodeMatch.setOnClickListener(v -> startActivity(new Intent(this, MyWoActivity.class)));
+        root.addView(barcodeMatch, lp(-1, -2, 0, 8, 0, 0));
+
         // ---- WhatsApp Replies: पूरी चौड़ाई, पतली ऊँचाई ----
         tvReplies = text("💬  WhatsApp Replies", 17, Color.WHITE, true);
         tvReplies.setGravity(Gravity.CENTER);
@@ -315,11 +324,6 @@ public class HubActivity extends Activity {
         SyncManager.get(this).startIfConfigured();          // पहले से जुड़ा हो तो चुपचाप चालू
         handleLaunchIntent(getIntent());
         AppUpdater.check(this);
-        // Android 13+: नोटिफिकेशन की अनुमति
-        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
-                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 9911);
-        }
     }
 
     @Override
@@ -1191,14 +1195,15 @@ public class HubActivity extends Activity {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setPadding(dp(8), dp(12), dp(8), dp(10));
-        card.setBackground(dashboardBg(0xFF087BFF, 0xFF071B83, 0xFF69C7FF));
+        card.setBackground(dashboardBg(0xFFD97706, 0xFF7C350F, 0xFFFFD98A));
         if (android.os.Build.VERSION.SDK_INT >= 28) {
             card.setElevation(dp(8));
-            card.setOutlineSpotShadowColor(0xFF168BFF);
+            card.setOutlineSpotShadowColor(0xFFFFB84D);
+            card.setOutlineAmbientShadowColor(0xFFFFB84D);
         }
 
-        TextView title = text("Jio Customers", 20, Color.WHITE, true);
-        title.setGravity(Gravity.CENTER);
+        TextView title = text("✓  Jio Customers", 19, Color.WHITE, true);
+        title.setGravity(Gravity.START);
         title.setSingleLine(true);
         card.addView(title, lp(-1, -2, 0, 0, 0, 2));
 
@@ -1212,7 +1217,7 @@ public class HubActivity extends Activity {
         jioCountText.setGravity(Gravity.CENTER);
         jioCountText.setIncludeFontPadding(false);
         center.addView(jioCountText, lp(-1, -2, 0, 0, 0, 0));
-        TextView customerLabel = text("customers", 14, Color.WHITE, true);
+        TextView customerLabel = text("customers", 11, Color.WHITE, true);
         customerLabel.setGravity(Gravity.CENTER);
         center.addView(customerLabel, lp(-1, -2, 0, 0, 0, 0));
         ringFrame.addView(center, new android.widget.FrameLayout.LayoutParams(-1, -1));
@@ -1224,7 +1229,7 @@ public class HubActivity extends Activity {
         View divider = new View(this);
         divider.setBackgroundColor(0xAAFFFFFF);
         card.addView(divider, lp(-1, dp(1), 0, 2, 0, 5));
-        jioReminderText = text("Reminders: 0", 19, 0xFFFFFF00, true);
+        jioReminderText = text("Jio New Customer", 17, 0xFFFFE27A, true);
         jioReminderText.setGravity(Gravity.CENTER);
         jioReminderText.setSingleLine(true);
         card.addView(jioReminderText, lp(-1, -2, 0, 0, 0, 0));
@@ -1242,24 +1247,27 @@ public class HubActivity extends Activity {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setPadding(dp(9), dp(12), dp(9), dp(10));
-        card.setBackground(dashboardBg(0xFF00C968, 0xFF00643B, 0xFF80FFB4));
+        card.setBackground(dashboardBg(0xFF059669, 0xFF064E3B, 0xFF8CFFD0));
         if (android.os.Build.VERSION.SDK_INT >= 28) {
             card.setElevation(dp(8));
-            card.setOutlineSpotShadowColor(0xFF19D878);
+            card.setOutlineSpotShadowColor(0xFF34FFB0);
+            card.setOutlineAmbientShadowColor(0xFF34FFB0);
         }
 
-        TextView title = text("My Devices", 21, Color.WHITE, true);
-        title.setGravity(Gravity.CENTER);
+        TextView title = text("▤  My Devices", 20, Color.WHITE, true);
+        title.setGravity(Gravity.START);
         title.setSingleLine(true);
         card.addView(title, lp(-1, -2, 0, 0, 0, 2));
 
-        deviceTotalText = text("0", 46, Color.WHITE, true);
-        deviceTotalText.setGravity(Gravity.CENTER);
+        deviceTotalText = text("0", 42, Color.WHITE, true);
+        deviceTotalText.setGravity(Gravity.START);
         deviceTotalText.setIncludeFontPadding(false);
         card.addView(deviceTotalText, lp(-1, -2, 0, 2, 0, 0));
         TextView devices = text("devices", 17, Color.WHITE, false);
-        devices.setGravity(Gravity.CENTER);
-        card.addView(devices, lp(-1, -2, 0, 0, 0, 4));
+        devices.setGravity(Gravity.START);
+        card.addView(devices, lp(-1, -2, 0, 0, 0, 2));
+        deviceBreakText = text("", 12, 0xFFA7F3D0, false);
+        card.addView(deviceBreakText, lp(-1, -2, 0, 0, 0, 0));
 
         View divider = new View(this);
         divider.setBackgroundColor(0x88FFFFFF);
@@ -1326,11 +1334,12 @@ public class HubActivity extends Activity {
 
         if (redCountText != null) redCountText.setText(String.valueOf(red));
         if (jioCountText != null) jioCountText.setText(String.valueOf(jio[0]));
-        if (jioReminderText != null) jioReminderText.setText("Reminders: " + jio[2]);
+        if (jioReminderText != null) jioReminderText.setText("Jio New Customer");
         if (deviceTotalText != null) deviceTotalText.setText(String.valueOf(total));
         if (iduValueText != null) iduValueText.setText(String.valueOf(idu));
         if (stbValueText != null) stbValueText.setText(String.valueOf(stb));
         if (oduValueText != null) oduValueText.setText(String.valueOf(odu));
+        if (deviceBreakText != null) deviceBreakText.setText("IDU " + idu + "  •  STB " + stb + "  •  ODU " + odu);
         int max = Math.max(1, total);
         if (iduProgress != null) { iduProgress.setMax(max); iduProgress.setProgress(idu); }
         if (stbProgress != null) { stbProgress.setMax(max); stbProgress.setProgress(stb); }
@@ -1604,83 +1613,14 @@ public class HubActivity extends Activity {
         if (linked != null && !linked.isEmpty()) {
             // Red Data में इसका सीरियल और काउंटिंग नंबर आ चुका है: All Devices में दोबारा नहीं जुड़ेगा
             banner = "ℹ Already in Red Data as " + type + " " + linked + " - not added to All Devices again";
-            scanNotification(type, linked, rsn, "Red Data में है", false);
         } else if (ds.find(rsn).isEmpty()) {
             Object r = ds.add(type, rsn);
             if (r instanceof AddResult.Added) {
                 banner = "🆕 New " + type + " saved in All Devices (Sr. No. " + ((AddResult.Added) r).getPosition() + ")";
                 addedType = type;
-                scanNotification(type, String.valueOf(((AddResult.Added) r).getPosition()), rsn, "✔ सेव हो गया", true);
             }
-        } else {
-            kotlin.Pair<String, Integer> old = ds.find(rsn).get(0);
-            scanNotification(old.getFirst(), String.valueOf(old.getSecond()), rsn, "⚠ पहले से सेव", false);
         }
         showResult(rsn, UnifiedSearch.search(this, rsn), banner, addedType);
-    }
-
-    // ---------- स्कैन का रंगीन नोटिफिकेशन ----------
-    private void scanNotification(String type, String number, String rsn, String status, boolean saved) {
-        if (android.os.Build.VERSION.SDK_INT < 24) return;
-        android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        android.app.Notification.Builder b;
-        if (android.os.Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(new android.app.NotificationChannel(
-                    "scan_result", "Scan result", android.app.NotificationManager.IMPORTANCE_HIGH));
-            b = new android.app.Notification.Builder(this, "scan_result");
-        } else {
-            b = new android.app.Notification.Builder(this)
-                    .setPriority(android.app.Notification.PRIORITY_HIGH)
-                    .setDefaults(android.app.Notification.DEFAULT_ALL);
-        }
-        android.widget.RemoteViews small = new android.widget.RemoteViews(getPackageName(), R.layout.scan_note);
-        small.setImageViewBitmap(R.id.scanNoteImage, noteCard(type, number, rsn, status, saved, 170));
-        android.widget.RemoteViews big = new android.widget.RemoteViews(getPackageName(), R.layout.scan_note);
-        big.setImageViewBitmap(R.id.scanNoteImage, noteCard(type, number, rsn, status, saved, 340));
-        b.setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle(type + " = " + number)
-                .setContentText(rsn)
-                .setCustomContentView(small)
-                .setCustomHeadsUpContentView(small)
-                .setCustomBigContentView(big)
-                .setAutoCancel(true);
-        if (android.os.Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(8000);
-        nm.cancel(7001);              // हर स्कैन पर नोटिफिकेशन दोबारा ऊपर आए
-        nm.notify(7001, b.build());
-    }
-
-    // गोल कोने, सफ़ेद किनारा, रंगीन कार्ड: ऊपर "IDU = 1", नीचे पूरा सीरियल
-    private Bitmap noteCard(String type, String number, String rsn, String status, boolean saved, int h) {
-        int w = 1000;
-        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        android.graphics.Canvas c = new android.graphics.Canvas(bmp);
-        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        android.graphics.RectF box = new android.graphics.RectF(5, 5, w - 5, h - 5);
-        p.setShader(new android.graphics.LinearGradient(0, 0, w, h,
-                saved ? 0xFF0F9D58 : 0xFFE65100, saved ? 0xFF1565C0 : 0xFFAD1457,
-                android.graphics.Shader.TileMode.CLAMP));
-        c.drawRoundRect(box, 40, 40, p);
-        p.setShader(null);
-        p.setStyle(android.graphics.Paint.Style.STROKE);
-        p.setStrokeWidth(8);
-        p.setColor(Color.WHITE);
-        c.drawRoundRect(box, 40, 40, p);
-        p.setStyle(android.graphics.Paint.Style.FILL);
-        p.setFakeBoldText(true);
-        p.setTextSize(h * 0.36f);
-        c.drawText(type + " = " + number, 36, h * 0.43f, p);
-        p.setTextSize(h * 0.20f);
-        p.setTextAlign(android.graphics.Paint.Align.RIGHT);
-        c.drawText(status, w - 36, h * 0.40f, p);
-        // पूरा सीरियल: चौड़ाई से बड़ा हो तो अक्षर छोटे, कटेगा नहीं
-        p.setTextAlign(android.graphics.Paint.Align.CENTER);
-        p.setTypeface(android.graphics.Typeface.MONOSPACE);
-        float size = h * 0.36f;
-        p.setTextSize(size);
-        float tw = p.measureText(rsn);
-        if (tw > w - 60) p.setTextSize(size * (w - 60) / tw);
-        c.drawText(rsn, w / 2f, h * 0.85f, p);
-        return bmp;
     }
 
     private TextView button(String t, int bg, int fg) {
@@ -1797,8 +1737,17 @@ public class HubActivity extends Activity {
         final java.util.List<String> shownLabels = java.util.Arrays.asList(
                 "Work Order No.", "Village / Location", "Location", "Mobile Number", "Status",
                 "Calls / Messages", "Counting No. (on device)", "Start date (4-month plan)");
+        boolean anyCustomer = false;
+        for (UnifiedSearch.Hit x : hits)
+            if (x.app.equals(UnifiedSearch.APP_RED) || x.app.equals(UnifiedSearch.APP_JIO)) anyCustomer = true;
+        if (anyCustomer) top.setVisibility(View.GONE);
         for (final UnifiedSearch.Hit h : hits) {
             boolean customer = h.app.equals(UnifiedSearch.APP_RED) || h.app.equals(UnifiedSearch.APP_JIO);
+            if (anyCustomer && !customer) continue;     // ग्राहक कार्ड में सीरियल पहले से हैं
+            if (customer) {
+                addGreenCard(root, dlg, h, serial);
+                continue;
+            }
             LinearLayout panel = new LinearLayout(this);
             panel.setOrientation(LinearLayout.VERTICAL);
             panel.setBackground(round(0xFF242636, 18));
@@ -1875,48 +1824,12 @@ public class HubActivity extends Activity {
             });
             panel.addView(body);
 
-            if (customer) {
-                final String mob = mobile;
-                // Call और WhatsApp: एक ही पंक्ति में दो बटन
-                LinearLayout acts = new LinearLayout(this);
-                acts.setOrientation(LinearLayout.HORIZONTAL);
-                TextView call = text("📞  Call", 16, Color.WHITE, true);
-                call.setGravity(Gravity.CENTER);
-                call.setBackground(round(0xFF1E9E5A, 16));
-                call.setPadding(dp(8), dp(12), dp(8), dp(12));
-                call.setOnClickListener(v -> callFromResult(mob));
-                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1f);
-                cp.rightMargin = dp(5);
-                acts.addView(call, cp);
-                TextView wa = text("💬  WhatsApp", 16, Color.WHITE, true);
-                wa.setGravity(Gravity.CENTER);
-                GradientDrawable wg = round(0xFF1A3340, 16);
-                wg.setStroke(dp(1), 0xFF2ECC71);
-                wa.setBackground(wg);
-                wa.setPadding(dp(8), dp(12), dp(8), dp(12));
-                wa.setOnClickListener(v -> whatsAppFromResult(mob));
-                LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(0, -2, 1f);
-                wp.leftMargin = dp(5);
-                acts.addView(wa, wp);
-                panel.addView(acts, lp(-1, -2, 0, 12, 0, 0));
-
-                TextView edit = button("👁  VIEW & EDIT CUSTOMER", 0xFF1F7A4C, Color.WHITE);
-                edit.setOnClickListener(v -> {
-                    dlg.dismiss();
-                    Intent i = new Intent(HubActivity.this, h.open);
-                    if (h.app.equals(UnifiedSearch.APP_RED)) i.putExtra("edit_serial", serial);
-                    else i.putExtra("edit_id", h.jioId);
-                    startActivity(i);
-                });
-                panel.addView(edit, lp(-1, -2, 0, 10, 0, 0));
-            } else {
                 TextView open = button("OPEN ALL DEVICES LIST", 0xFF2A2C3A, Color.WHITE);
                 open.setOnClickListener(v -> {
                     dlg.dismiss();
                     startActivity(new Intent(HubActivity.this, h.open));
                 });
                 panel.addView(open, lp(-1, -2, 0, 12, 0, 0));
-            }
             root.addView(panel, lp(-1, -2, 0, 12, 0, 0));
         }
 
@@ -1931,12 +1844,7 @@ public class HubActivity extends Activity {
         }
         // नया डिवाइस सेव हुआ तो कार्ड 3 सेकंड दिखकर अगला स्कैनर अपने-आप खुलेगा (UNDO दबाने या स्वाइप करने पर रुक जाता है)
         final Runnable next = () -> { dlg.setOnDismissListener(null); dlg.dismiss(); scan(); };
-        boolean customerHit = false;
-        for (UnifiedSearch.Hit h : hits) {
-            if (h.app.equals(UnifiedSearch.APP_RED) || h.app.equals(UnifiedSearch.APP_JIO)) customerHit = true;
-        }
-        boolean repeatDevice = !customerHit && banner == null && !new DeviceStore(this).find(serial).isEmpty();
-        if (addedType != null || repeatDevice) {
+        if (addedType != null) {
             handler.postDelayed(next, 3000);
             dlg.setOnDismissListener(d -> handler.removeCallbacks(next));
         }
@@ -1955,6 +1863,97 @@ public class HubActivity extends Activity {
             w.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92f),
                     WindowManager.LayoutParams.WRAP_CONTENT);
         }
+    }
+
+    // हरा कार्ड: Work Order, नाम, मोबाइल और दोनों डिवाइस के RSN + गिनती नंबर (RSN दबाओ = कॉपी)
+    private void addGreenCard(LinearLayout root, final Dialog dlg, final UnifiedSearch.Hit h, final String serial) {
+        String wo = "", mobile = "";
+        for (String[] r : h.rows) {
+            if (r[0].startsWith("Work Order")) wo = r[1];
+            if (r[0].startsWith("Mobile")) mobile = r[1];
+        }
+        final String mob = mobile;
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(18), dp(16), dp(16));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFF12704A, 0xFF063322});
+        bg.setCornerRadius(dp(24));
+        bg.setStroke(dp(3), 0xFF2FBF85);
+        card.setBackground(bg);
+
+        TextView woTv = text("Work Order: " + (wo.isEmpty() ? "-" : wo), 16, 0xFFFFE04A, true);
+        woTv.setBackground(round(0xFF07301F, 22));
+        woTv.setPadding(dp(16), dp(8), dp(16), dp(8));
+        card.addView(woTv, lp(-2, -2, 0, 0, 0, 0));
+        card.addView(text(h.title, 27, 0xFFD6FFE8, true), lp(-1, -2, 0, 10, 0, 0));
+        card.addView(text("Mobile: " + (mob.isEmpty() ? "-" : mob), 20, 0xFF9BE0FF, true), lp(-1, -2, 0, 4, 0, 10));
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(14), dp(4), dp(14), dp(10));
+        GradientDrawable bb = round(0xFF06291B, 18);
+        bb.setStroke(dp(1), 0xFF23704F);
+        box.setBackground(bb);
+
+        int i = 0;
+        for (final String[] d : h.devices) {
+            if (d[1] == null || d[1].trim().isEmpty()) continue;
+            if (i++ > 0) {
+                View line = new View(this);
+                line.setBackgroundColor(0xFF23704F);
+                box.addView(line, lp(-1, dp(1), 0, 8, 0, 0));
+            }
+            String no = d.length > 2 && d[2] != null ? d[2] : "";          // Red Data में सेव नंबर
+            DeviceStore store = new DeviceStore(this);
+            String sr = UnifiedSearch.norm(d[1]);
+            for (String t : new String[]{"IDU", "STB", "ODU"}) {          // All Devices का अभी का नंबर
+                int at = store.list(t).indexOf(sr);
+                if (at >= 0) no = String.valueOf(at + 1);
+            }
+
+            int color = "STB".equalsIgnoreCase(d[0]) ? 0xFFA78BFA : "ODU".equalsIgnoreCase(d[0]) ? 0xFF34D399 : 0xFFFBA92C;
+            LinearLayout head = new LinearLayout(this);
+            head.setGravity(Gravity.CENTER_VERTICAL);
+            head.addView(text("●  " + d[0] + " RSN", 14, color, false), new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView chip = text("No. [ " + no + " ]", 14, 0xFF10131A, true);
+            chip.setBackground(round(color, 14));
+            chip.setPadding(dp(12), dp(4), dp(12), dp(4));
+            head.addView(chip);
+            box.addView(head, lp(-1, -2, 0, 8, 0, 0));
+
+            TextView rsn = text(d[1], 21, Color.WHITE, true);
+            rsn.setOnClickListener(v -> {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("RSN", d[1]));
+                Toast.makeText(this, "Serial कॉपी हो गया", Toast.LENGTH_SHORT).show();
+            });
+            box.addView(rsn, lp(-1, -2, 0, 4, 0, 0));
+        }
+        card.addView(box, lp(-1, -2, 0, 0, 0, 0));
+        root.addView(card, lp(-1, -2, 0, 12, 0, 0));
+
+        LinearLayout acts = new LinearLayout(this);
+        TextView call = button("📞 Call", 0xFF1E9E5A, Color.WHITE);
+        call.setOnClickListener(v -> callFromResult(mob));
+        TextView wa = button("💬 WhatsApp", 0xFF1A3340, Color.WHITE);
+        wa.setOnClickListener(v -> whatsAppFromResult(mob));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1f);
+        cp.rightMargin = dp(8);
+        acts.addView(call, cp);
+        acts.addView(wa, new LinearLayout.LayoutParams(0, -2, 1f));
+        root.addView(acts, lp(-1, -2, 0, 10, 0, 0));
+
+        TextView edit = button("👁  VIEW & EDIT CUSTOMER", 0xFF1F7A4C, Color.WHITE);
+        edit.setOnClickListener(v -> {
+            dlg.dismiss();
+            Intent in = new Intent(this, h.open);
+            if (h.app.equals(UnifiedSearch.APP_RED)) in.putExtra("edit_serial", serial);
+            else in.putExtra("edit_id", h.jioId);
+            startActivity(in);
+        });
+        root.addView(edit, lp(-1, -2, 0, 8, 0, 0));
     }
 
     private android.graphics.drawable.GradientDrawable pureBlackWhiteBorderCard(int radiusDp, int strokeDp) {

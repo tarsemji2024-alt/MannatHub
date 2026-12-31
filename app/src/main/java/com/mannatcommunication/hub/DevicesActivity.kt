@@ -221,7 +221,30 @@ class DevicesActivity : AppCompatActivity() {
             true
         }
 
+        styleTop()
         refresh()
+    }
+
+    // Search के साथ चौकोर WM बटन (बीच में एक लाइन जितनी जगह) और गोल कोने वाले IDU/STB/ODU
+    private fun styleTop() {
+        val d = resources.displayMetrics.density
+        fun box(fill: Int, line: Int) = android.graphics.drawable.GradientDrawable().apply {
+            setColor(fill); cornerRadius = 8 * d; setStroke((2 * d).toInt(), line)
+        }
+        (etSearch.parent as View).background = box(0xFF083344.toInt(), 0xFF22D3EE.toInt())
+        val wm = findViewById<TextView>(R.id.btnWm)
+        wm.background = box(0xFFF472B6.toInt(), 0xFFFBCFE8.toInt())
+        wm.setOnClickListener { startActivity(Intent(this, MyWoActivity::class.java)) }
+
+        tabs.setSelectedTabIndicatorHeight(0)
+        for (i in 0 until tabs.tabCount) {
+            val v = tabs.getTabAt(i)!!.view
+            val on = android.graphics.drawable.StateListDrawable()
+            on.addState(intArrayOf(android.R.attr.state_selected), box(0xFF3657A8.toInt(), Color.WHITE))
+            on.addState(intArrayOf(), box(0xFF242633.toInt(), 0xFF55596B.toInt()))
+            v.background = on
+            (v.layoutParams as ViewGroup.MarginLayoutParams).setMargins((3 * d).toInt(), 0, (3 * d).toInt(), 0)
+        }
     }
 
     override fun onResume() {

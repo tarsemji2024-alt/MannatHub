@@ -89,6 +89,43 @@ public final class WoStore {
         return out;
     }
 
+    /** {कुल माँगे गए सीरियल, मिले हुए (All Devices में या पहले जमा)} */
+    public static int[] progress(Context c, Match m, List<Match> all) {
+        JSONArray a = read(c);
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null || done(o)) continue;
+            if (!m.uid.isEmpty() ? !m.uid.equals(o.optString("uid")) : !m.wo.equals(o.optString("id"))) continue;
+            java.util.HashSet<String> need = new java.util.HashSet<>(), got = new java.util.HashSet<>();
+            for (int f = 0; f < FIELDS.length; f++) {
+                String s = UnifiedSearch.norm(o.optString(FIELDS[f][0]));
+                if (s.isEmpty()) continue;
+                need.add(s);
+                if (o.optBoolean(flagFor(f, s))) got.add(s);
+                for (Match x : all) if (x.serial.equals(s)) got.add(s);
+            }
+            return new int[]{need.size(), got.size()};
+        }
+        return new int[]{1, 1};
+    }
+
+    /** मिले हुए डिवाइस के गिनती नंबर Red Data में सेव करो */
+    public static void saveNos(Context c, List<Match> all) {
+        try {
+            JSONArray a = read(c);
+            boolean changed = false;
+            for (Match m : all)
+                for (int i = 0; i < a.length(); i++) {
+                    JSONObject o = a.optJSONObject(i);
+                    if (o == null || done(o)) continue;
+                    if (!m.uid.isEmpty() ? !m.uid.equals(o.optString("uid")) : !m.wo.equals(o.optString("id"))) continue;
+                    String n = UnifiedSearch.mergeNo(o.optString("nos"), m.type, m.no);
+                    if (!n.equals(o.optString("nos"))) { o.put("nos", n); changed = true; }
+                }
+            if (changed) prefs(c).edit().putString(RedDataActivity.KEY, a.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
     /** Red Data में निशान + पुराना गिनती नंबर सेव, फिर All Devices से हटाओ (जगह खाली रहती है) */
     public static boolean collect(Context c, Match m) {
         try {
