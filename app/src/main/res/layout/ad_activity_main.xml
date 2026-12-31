@@ -4,6 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/ad_bg"
+    android:fitsSystemWindows="true"
+    android:focusableInTouchMode="true"
     android:orientation="vertical">
 
     <!-- Header (same style as the Jio AirFiber Customer Records app) -->
@@ -91,16 +93,17 @@
             android:background="#2A2A33" />
     </LinearLayout>
 
-    <!-- Search box: tap = type, 2 taps = scan -->
+    <!-- Search और WM: बीच में सिर्फ़ एक लाइन जितनी जगह -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="14dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="6dp"
-        android:background="@drawable/ad_hsp_bg_search"
-        android:visibility="gone"
+        android:layout_margin="8dp"
+        android:orientation="horizontal">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="52dp"
+        android:layout_weight="1"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -128,6 +131,18 @@
             android:paddingBottom="12dp"
             android:textColor="@color/ad_text_primary"
             android:textSize="16sp" />
+    </LinearLayout>
+
+        <TextView
+            android:id="@+id/btnWm"
+            android:layout_width="60dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="2dp"
+            android:gravity="center"
+            android:text="WM"
+            android:textColor="#111827"
+            android:textSize="18sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- चुनने का मोड: ✕ रद्द | कितने चुने | 🗑 डिलीट -->
@@ -186,7 +201,7 @@
         android:id="@+id/tvInfo"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="10dp"
+        android:padding="4dp"
         android:textColor="@color/ad_text_secondary"
         android:textSize="13sp" />
 
@@ -198,5 +213,5 @@
         android:clipToPadding="false"
         android:paddingStart="8dp"
         android:paddingEnd="8dp"
-        android:paddingBottom="16dp" />
+        android:paddingBottom="4dp" />
 </LinearLayout>
