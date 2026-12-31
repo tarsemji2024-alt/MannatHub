@@ -58,7 +58,6 @@ import java.util.ArrayList;
 public class HubActivity extends Activity {
     private TextView deviceBreakText;
 
-    private TextView tvAccess;
     private ScrollView hubScroll;
     private TextView tvReplies, tvEng;
     private Map<String, byte[]> pendingFiles;
@@ -276,14 +275,6 @@ public class HubActivity extends Activity {
         metricsRow.addView(devicesCard, dcp);
         root.addView(metricsRow, metricsParams);
 
-        // ---- Barcode Match: All Devices का Red Data से मिलान ----
-        TextView barcodeMatch = text("✓  Barcode Match  •  WO Matched", 17, Color.WHITE, true);
-        barcodeMatch.setGravity(Gravity.CENTER);
-        barcodeMatch.setPadding(dp(10), dp(9), dp(10), dp(9));
-        barcodeMatch.setBackground(dashboardBg(0xFFB76A0A, 0xFF713006, 0xFFFFC56A));
-        barcodeMatch.setOnClickListener(v -> startActivity(new Intent(this, MyWoActivity.class)));
-        root.addView(barcodeMatch, lp(-1, -2, 0, 8, 0, 0));
-
         // ---- WhatsApp Replies: पूरी चौड़ाई, पतली ऊँचाई ----
         tvReplies = text("💬  WhatsApp Replies", 17, Color.WHITE, true);
         tvReplies.setGravity(Gravity.CENTER);
@@ -304,18 +295,6 @@ public class HubActivity extends Activity {
             return true;
         });
         root.addView(tvReplies, lp(-1, dp(46), 0, 8, 0, 0));
-
-        // ---- WhatsApp ऑटो-सेंड: बंद हो तभी दिखता है, चालू होते ही गायब ----
-        tvAccess = text("⚠  WhatsApp ऑटो-सेंड बंद है - चालू करने के लिए यहाँ दबाइए", 14, 0xFFFFB74D, true);
-        tvAccess.setGravity(Gravity.CENTER);
-        tvAccess.setPadding(dp(12), dp(10), dp(12), dp(10));
-        tvAccess.setBackground(round(0xFF3A2A10, 18));
-        tvAccess.setOnClickListener(v -> {
-            Toast.makeText(this, "लिस्ट में \"Mannat - WhatsApp ऑटो-सेंड\" चुनकर चालू कीजिए", Toast.LENGTH_LONG).show();
-            try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
-            catch (Exception ignored) { }
-        });
-        root.addView(tvAccess, lp(-1, -2, 0, 8, 0, 0));
 
         setContentView(sv);
         updateDashboardCounts();
@@ -346,8 +325,6 @@ public class HubActivity extends Activity {
         super.onResume();
         AppUpdater.onResume(this);
         WhatsAppSendService.appVisible = false;
-        WhatsAppSendService.warnIfOff(this);
-        tvAccess.setVisibility(WhatsAppSendService.isEnabled(this) ? View.GONE : View.VISIBLE);
         if (searchGestures != null) searchGestures.reset();       // दूसरी स्क्रीन से लौटे: फिर एक टैप = स्कैनर
         refreshCounts();
         watchPendingEngineers();

@@ -92,7 +92,7 @@ public class MyWoActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         barButton(bar, "ODU", filter.equals("ODU"), () -> { filter = filter.equals("ODU") ? "" : "ODU"; render(); });
         barButton(bar, "STB+IDU", filter.equals("SI"), () -> { filter = filter.equals("SI") ? "" : "SI"; render(); });
-        barButton(bar, "📤 Excel", false, () -> share(all));
+        barButton(bar, "📤 Share", false, () -> share(all));
         content.addView(bar);
 
         // जमा हो चुके: गुलाबी कार्ड, आधे घंटे तक
@@ -123,21 +123,35 @@ public class MyWoActivity extends Activity {
         boolean full = p[1] >= p[0];
         final LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(14), dp(10), dp(14), dp(12));
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
         card.setBackground(box(full ? 0xFF063322 : 0xFF0C1D3D, full ? 0xFF22C55E : 0xFF38BDF8));
-        card.addView(text("WO: " + (f.wo.isEmpty() ? "-" : f.wo) + "     "
-                + (full ? "✓ Done" : "Pending " + p[1] + "/" + p[0]), 14, full ? 0xFF4ADE80 : 0xFFFBBF24));
+        LinearLayout top = row();
+        top.addView(text("WO: " + (f.wo.isEmpty() ? "-" : f.wo), 14, 0xFFFBBF24), new LinearLayout.LayoutParams(0, -2, 1f));
+        top.addView(pill("Pending", 0xFF2563EB, () -> Toast.makeText(this, "यह वर्क ऑर्डर अभी Pending है", Toast.LENGTH_SHORT).show()));
+        top.addView(pill("✓ Done", 0xFF16A34A, () -> confirmDone(g)));
+        card.addView(top);
+        card.addView(text("📦 ऑलरेडी वर्क ऑर्डर आ चुका है", 13, 0xFFF9A8D4));
         card.addView(text(f.name.isEmpty() ? "Customer" : f.name, 19, Color.WHITE));
-        card.addView(text("📍 " + f.village + "   📱 " + f.mobile, 13, 0xFFC9CBE0));
+        card.addView(text("📍 " + f.village + "  •  📱 " + f.mobile, 13, 0xFFC9CBE0));
         for (final WoStore.Match m : g) {
             if (!shows(m.type)) continue;
-            TextView d = text(m.type + " #" + m.no + "  •  " + m.serial, 15, 0xFF7DD3FC);
+            TextView d = text("✅ " + m.type + " #" + m.no + "  •  " + m.serial, 15, 0xFF7DD3FC);
+            d.setPadding(dp(12), dp(9), dp(12), dp(9));
+            d.setBackground(box(0xFF12345A, 0xFF12345A));
             d.setOnClickListener(v -> {
                 ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("RSN", m.serial));
                 Toast.makeText(this, "Serial कॉपी हो गया", Toast.LENGTH_SHORT).show();
             });
-            card.addView(d);
+            card.addView(d, gap(-1, 0));
         }
+        LinearLayout actions = row();
+        actions.addView(pill("👤 View Customer", 0xFF3D4DB7,
+                () -> startActivity(new Intent(this, RedDataActivity.class).putExtra("edit_serial", f.serial))), gap(0, 1f));
+        actions.addView(pill("📞 Call", 0xFF1F7A4A, () -> {
+            if (f.mobile.isEmpty()) Toast.makeText(this, "मोबाइल नंबर नहीं है", Toast.LENGTH_SHORT).show();
+            else startActivity(new Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + f.mobile)));
+        }), gap(0, 1f));
+        card.addView(actions);
         final float[] down = new float[2];
         card.setClickable(true);
         card.setOnTouchListener((v, ev) -> {
@@ -156,6 +170,29 @@ public class MyWoActivity extends Activity {
             return true;
         });
         content.addView(card, gap(-1, 0));
+    }
+
+    private LinearLayout row() {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        return r;
+    }
+    private TextView pill(String label, int color, Runnable tap) {
+        TextView t = text(label, 14, Color.WHITE);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(14), dp(9), dp(14), dp(9));
+        t.setBackground(box(color, color));
+        t.setOnClickListener(v -> tap.run());
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        p.leftMargin = dp(6);
+        t.setLayoutParams(p);
+        return t;
+    }
+    private void confirmDone(List<WoStore.Match> g) {
+        new AlertDialog.Builder(this).setTitle("Done करें?")
+                .setMessage(g.get(0).name + " के " + g.size() + " डिवाइस जमा होंगे और All Devices से हटेंगे")
+                .setPositiveButton("Done", (d, w) -> { for (WoStore.Match m : g) collect(m); })
+                .setNegativeButton("Cancel", null).show();
     }
 
     private void confirmDelete(List<WoStore.Match> g) {
