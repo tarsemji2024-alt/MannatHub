@@ -2050,6 +2050,11 @@ public class RedDataActivity extends Activity {
     @Override
     protected void onPostCreate(Bundle savedInstanceState) {
         super.onPostCreate(savedInstanceState);
+        final String find = getIntent() == null ? null : getIntent().getStringExtra("search_serial");
+        if (find != null) {
+            getIntent().removeExtra("search_serial");
+            search.post(() -> search.setText(find));
+        }
         final String exAct = getIntent() == null ? null : getIntent().getStringExtra("excel_action");
         if (exAct != null) {
             getIntent().removeExtra("excel_action");
@@ -2734,6 +2739,14 @@ public class RedDataActivity extends Activity {
                         Toast.makeText(this, "No serial number found - scan again",
                                 Toast.LENGTH_SHORT).show();
                         return;
+                    }
+                    String sn = UnifiedSearch.norm(serial);
+                    for (Customer x : all) {
+                        if (UnifiedSearch.norm(x.rsn).equals(sn) || UnifiedSearch.norm(x.stb).equals(sn)
+                                || UnifiedSearch.norm(x.odu).equals(sn)) {
+                            search.setText(serial);      // पॉपअप नहीं: सीधे सर्च में दिखाओ
+                            return;
+                        }
                     }
                     showDeviceCard(serial, true);
                 })

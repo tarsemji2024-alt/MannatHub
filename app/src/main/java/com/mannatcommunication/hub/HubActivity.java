@@ -1646,6 +1646,127 @@ public class HubActivity extends Activity {
         }
     }
 
+    // Red Data का स्कैन कार्ड: टैप = वहीं एडिट, दबाकर रखना = कॉपी / पेस्ट (बंद होते ही सेव)
+    private void showRedCard(UnifiedSearch.Hit h) {
+        final org.json.JSONObject o;
+        try {
+            o = new org.json.JSONArray(getSharedPreferences("customer_list", MODE_PRIVATE)
+                    .getString("data", "[]")).getJSONObject(h.redIndex);
+        } catch (Exception e) {
+            Toast.makeText(this, "Customer not found", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final Dialog dlg = new Dialog(this);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        PullScrollView sv = new PullScrollView(this);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setFocusableInTouchMode(true);              // खुलते ही कीबोर्ड न आए
+        card.setPadding(dp(10), dp(14), dp(10), dp(14));
+        GradientDrawable bg = round(0xFF0F5C3E, 18);
+        bg.setStroke(dp(2), 0xFF34D399);
+        card.setBackground(bg);
+        sv.addView(card);
+        final java.util.Map<String, android.widget.EditText> boxes = new java.util.LinkedHashMap<>();
+
+        LinearLayout wo = new LinearLayout(this);
+        wo.setGravity(Gravity.CENTER_VERTICAL);
+        wo.addView(text("Work Order: ", 15, 0xFFFDE047, true));
+        wo.addView(box(boxes, o, "id", 16, 0xFFFDE047), new LinearLayout.LayoutParams(0, -2, 1f));
+        card.addView(wo);
+
+        LinearLayout who = new LinearLayout(this);
+        who.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout left = new LinearLayout(this);
+        left.setOrientation(LinearLayout.VERTICAL);
+        left.addView(box(boxes, o, "name", 23, 0xFFD1FAE5));
+        left.addView(box(boxes, o, "mobile", 19, 0xFF93DBFF));
+        who.addView(left, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView call = text("📞 Call", 17, 0xFF04240F, true);
+        call.setPadding(dp(16), dp(14), dp(16), dp(14));
+        call.setBackground(round(0xFF22C55E, 14));
+        call.setOnClickListener(v -> callFromResult(boxes.get("mobile").getText().toString()));
+        who.addView(call);
+        card.addView(who);
+
+        for (String[] d : h.devices) {
+            String key = UnifiedSearch.norm(o.optString("stb")).equals(UnifiedSearch.norm(d[1])) ? "stb"
+                    : UnifiedSearch.norm(o.optString("odu")).equals(UnifiedSearch.norm(d[1])) ? "odu" : "rsn";
+            int color = d[0].equals("STB") ? 0xFFA78BFA : d[0].equals("IDU") ? 0xFFFBA92C : 0xFF5EEAD4;
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(6), dp(10), dp(6), dp(10));
+            row.setBackground(round(0xFF07291B, 12));
+            row.addView(text(d[0], 14, color, true));
+            android.widget.EditText serial = box(boxes, o, key, 21, Color.WHITE);
+            serial.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 21);
+            serial.setPadding(dp(5), dp(4), dp(2), dp(4));
+            row.addView(serial, new LinearLayout.LayoutParams(0, -2, 1f));
+            if (!d[2].isEmpty()) {
+                TextView no = text(d[2], 15, 0xFF1C1D27, true);
+                no.setGravity(Gravity.CENTER);
+                no.setMinWidth(dp(30));
+                no.setPadding(dp(4), dp(4), dp(4), dp(4));
+                no.setBackground(round(color, 8));
+                row.addView(no);
+            }
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+            p.topMargin = dp(8);
+            card.addView(row, p);
+        }
+        sv.onPullDown = () -> { dlg.dismiss(); scan(); };
+        dlg.setContentView(sv);
+        dlg.setOnDismissListener(d -> saveRedCard(h.redIndex, o, boxes));
+        dlg.show();
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dlg.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.96), -2);
+        }
+        card.requestFocus();
+    }
+
+    private android.widget.EditText box(java.util.Map<String, android.widget.EditText> boxes,
+                                        org.json.JSONObject o, String key, float sp, int color) {
+        android.widget.EditText e = new android.widget.EditText(this);
+        e.setText(o.optString(key));
+        e.setTextSize(sp);
+        e.setTextColor(color);
+        e.setTypeface(null, android.graphics.Typeface.BOLD);
+        e.setBackground(null);
+        e.setSingleLine(true);
+        e.setPadding(0, dp(3), 0, dp(3));
+        if (key.equals("mobile") || key.equals("id")) e.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
+        boxes.put(key, e);
+        return e;
+    }
+
+    private void saveRedCard(int index, org.json.JSONObject before,
+                             java.util.Map<String, android.widget.EditText> boxes) {
+        try {
+            android.content.SharedPreferences p = getSharedPreferences("customer_list", MODE_PRIVATE);
+            org.json.JSONArray a = new org.json.JSONArray(p.getString("data", "[]"));
+            org.json.JSONObject now = a.getJSONObject(index);
+            // बीच में सूची बदल गई हो तो गलत ग्राहक पर न लिखें
+            boolean same = now.optString("rsn").equals(before.optString("rsn"))
+                    && now.optString("id").equals(before.optString("id"))
+                    && now.optString("mobile").equals(before.optString("mobile"));
+            boolean changed = false;
+            for (java.util.Map.Entry<String, android.widget.EditText> e : boxes.entrySet()) {
+                String v = e.getValue().getText().toString().trim();
+                if (v.equals(before.optString(e.getKey()).trim())) continue;
+                if (!same) { Toast.makeText(this, "सूची बदल गई, सेव नहीं हुआ", Toast.LENGTH_LONG).show(); return; }
+                now.put(e.getKey(), v);
+                changed = true;
+            }
+            if (!changed) return;
+            p.edit().putString("data", a.toString()).apply();
+            SyncManager.get(this).syncNow();
+            Toast.makeText(this, "सेव हो गया", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "सेव नहीं हुआ: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void callFromResult(String raw) {
         String d = raw == null ? "" : raw.replaceAll("\\D", "");
         if (d.length() > 10) d = d.substring(d.length() - 10);
@@ -1671,6 +1792,9 @@ public class HubActivity extends Activity {
 
     private void showResult(final String serial, ArrayList<UnifiedSearch.Hit> hits,
                             String banner, final String addedType) {
+        for (UnifiedSearch.Hit h : hits) {
+            if (h.open == RedDataActivity.class) { showRedCard(h); return; }
+        }
         final Dialog dlg = new Dialog(this);
         dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
