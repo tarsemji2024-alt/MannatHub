@@ -1006,24 +1006,76 @@ public class JioActivity extends Activity {
             Toast.makeText(this, "सही मोबाइल नंबर नहीं है", Toast.LENGTH_SHORT).show();
             return;
         }
-        String stage = Reminder.stageDue(c.startDate, c.reminded, c.stages, c.planMonths);
-        if (stage != null) {
-            askAndSendWhatsApp(c, stage);
-            return;
+        String due = Reminder.stageDue(c.startDate, c.reminded, c.stages, c.planMonths);
+        // कोई रिमाइंडर बाक़ी न हो तब भी भेज सकते हैं; "X" स्टेज अगले रिमाइंडर को नहीं रोकता
+        showSendCard(c, due != null ? due : "X" + Reminder.clampMonths(Reminder.monthsCompleted(c.startDate) + 1));
+    }
+
+    // तस्वीर वाला कार्ड (res/drawable-nodpi/send_card.png, 1190 x 1036): नाम और बटन ऊपर रखे जाते हैं
+    private void showSendCard(CustomerItem c, String stage) {
+        final Dialog dlg = new Dialog(this);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.96);
+        float k = width / 1190f;
+        FrameLayout box = new FrameLayout(this);
+        ImageView img = new ImageView(this);
+        img.setImageResource(R.drawable.send_card);
+        img.setScaleType(ImageView.ScaleType.FIT_XY);
+        box.addView(img, new FrameLayout.LayoutParams(width, (int) (1036 * k)));
+
+        android.widget.LinearLayout words = new android.widget.LinearLayout(this);
+        words.setOrientation(android.widget.LinearLayout.VERTICAL);
+        words.setGravity(Gravity.CENTER);
+        TextView name = cardLine(c.name, 62 * k, 0xFFFFD60A);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        words.addView(name);
+        words.addView(cardLine("को आज के हिसाब से\nप्लान का मैसेज भेजा जाएगा।", 46 * k, 0xFFFFFFFF));
+        place(box, words, k, 85, 483, 1020, 220);
+
+        View open = new View(this);
+        open.setContentDescription("Open WhatsApp");
+        open.setOnClickListener(v -> {
+            dlg.dismiss();
+            incrementWaCount(c.id);
+            openWhatsAppPlain(Reminder.waNumber(c.mobile));
+            if (refreshList != null) refreshList.run();
+        });
+        place(box, open, k, 36, 747, 552, 210);
+
+        View send = new View(this);
+        send.setContentDescription("Send Message");
+        send.setOnClickListener(v -> {
+            dlg.dismiss();
+            if (!WhatsAppSendService.isEnabled(this)) showAccessibilityOffDialog();
+            else askAndSendWhatsApp(c, stage);
+        });
+        place(box, send, k, 604, 747, 552, 210);
+
+        dlg.setContentView(box);
+        dlg.show();
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dlg.getWindow().setLayout(width, -2);
         }
-        // कोई रिमाइंडर बाक़ी न हो तब भी हाथ से भेज सकते हैं; "X" स्टेज अगले रिमाइंडर को नहीं रोकता
-        final String now = "X" + Reminder.clampMonths(Reminder.monthsCompleted(c.startDate) + 1);
-        new AlertDialog.Builder(this)
-                .setTitle("अभी मैसेज भेजें?")
-                .setMessage(c.name + " को आज के हिसाब से प्लान का मैसेज जाएगा।")
-                .setPositiveButton("भेजें", (d, w) -> askAndSendWhatsApp(c, now))
-                .setNeutralButton("खाली चैट खोलें", (d, w) -> {
-                    incrementWaCount(c.id);
-                    openWhatsAppPlain(Reminder.waNumber(c.mobile));
-                    if (refreshList != null) refreshList.run();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+    }
+
+    private TextView cardLine(String t, float px, int color) {
+        TextView v = new TextView(this);
+        v.setText(t);
+        v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px);
+        v.setTextColor(color);
+        v.setTypeface(null, android.graphics.Typeface.BOLD);
+        v.setGravity(Gravity.CENTER);
+        v.setIncludeFontPadding(false);
+        return v;
+    }
+
+    private void place(FrameLayout box, View v, float k, int x, int y, int w, int h) {
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams((int) (w * k), (int) (h * k));
+        p.leftMargin = (int) (x * k);
+        p.topMargin = (int) (y * k);
+        box.addView(v, p);
     }
 
     private void openWhatsAppPlain(String num) {
@@ -2835,29 +2887,41 @@ public class JioActivity extends Activity {
     // ================= ऐक्सेसिबिलिटी बंद होने की चेतावनी =================
     private void updateAccessBanner() {
         View t = findViewById(R.id.tvAccessWarn);
-        if (t != null) t.setVisibility(WhatsAppSendService.isEnabled(this) ? View.GONE : View.VISIBLE);
+        if (t != null) t.setVisibility(View.GONE);        // स्थायी पट्टी नहीं
     }
 
+    // ज़रूरत पड़ने पर ऊपर एक कार्ड: 6 सेकंड में अपने-आप चला जाता है, दबाओ तो सेटिंग
     private void showAccessibilityOffDialog() {
-        new AlertDialog.Builder(this)
-                .setTitle("⚠ ऐक्सेसिबिलिटी बंद है")
-                .setMessage("ऑटो-सेंड तभी चलेगा जब फ़ोन की ऐक्सेसिबिलिटी में \"Jio AirFiber - WhatsApp ऑटो-सेंड\" चालू हो। "
-                        + "अभी वह बंद है, इसलिए मैसेज अपने-आप नहीं जाएँगे।\n\n"
-                        + "चालू करने का तरीका:\n"
-                        + "1. नीचे \"सेटिंग खोलें\" दबाएँ\n"
-                        + "2. Installed / Downloaded apps में \"Jio AirFiber\" चुनें\n"
-                        + "3. उसे ON करें और Allow दबाएँ\n\n"
-                        + "अगर बटन ग्रे हो या \"Restricted setting\" लिखा आए: फ़ोन की Settings → Apps → Jio AirFiber → "
-                        + "ऊपर दाएँ तीन बिंदु (⋮) → \"Allow restricted settings\" चुनें, फिर दोबारा ऐक्सेसिबिलिटी में चालू करें।")
-                .setPositiveButton("सेटिंग खोलें", (d, w) -> {
-                    try {
-                        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-                    } catch (Exception e) {
-                        Toast.makeText(this, "सेटिंग नहीं खुल पाई", Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton("बाद में", null)
-                .show();
+        if (isFinishing()) return;
+        final Dialog dlg = new Dialog(this);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        TextView card = new TextView(this);
+        card.setText("⚠ एक्सेसिबिलिटी ऑन करें");
+        card.setTextSize(21);
+        card.setTextColor(0xFFFFFFFF);
+        card.setTypeface(null, android.graphics.Typeface.BOLD);
+        card.setGravity(Gravity.CENTER);
+        int pad = (int) (26 * getResources().getDisplayMetrics().density);
+        card.setPadding(pad, pad, pad, pad);
+        card.setBackground(rounded(0xFF4A1F24, 0xFFFF6B6B, 18));
+        card.setOnClickListener(v -> {
+            dlg.dismiss();
+            try {
+                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            } catch (Exception e) {
+                Toast.makeText(this, "सेटिंग नहीं खुल पाई", Toast.LENGTH_SHORT).show();
+            }
+        });
+        dlg.setContentView(card);
+        dlg.show();
+        Window w = dlg.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawableResource(android.R.color.transparent);
+            w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            w.setGravity(Gravity.TOP);
+            w.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.94), -2);
+        }
+        card.postDelayed(() -> { if (dlg.isShowing() && !isFinishing()) dlg.dismiss(); }, 6000);
     }
 
     // ================= मोबाइल नंबर बटन जैसा =================
