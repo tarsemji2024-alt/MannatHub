@@ -152,5 +152,10 @@
             android:name=".PhoneBookActivity"
             android:exported="false"
             android:launchMode="singleTop" />
+
+        <!-- Work Order Matched (WM बटन) -->
+        <activity
+            android:name=".MyWoActivity"
+            android:exported="false" />
     </application>
 </manifest>
