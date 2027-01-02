@@ -727,7 +727,7 @@ public class PhoneBookActivity extends Activity {
 
     private void openFsm() {
         if (!WhatsAppSendService.isEnabled(this)) {
-            toast("पहले Accessibility में \\"Mannat - WhatsApp ऑटो-सेंड\\" चालू करें");
+            toast("पहले Accessibility में \"Mannat - WhatsApp ऑटो-सेंड\" चालू करें");
             try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { }
             return;
         }
