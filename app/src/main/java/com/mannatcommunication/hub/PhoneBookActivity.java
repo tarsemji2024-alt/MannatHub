@@ -192,7 +192,7 @@ public class PhoneBookActivity extends Activity {
         btnFind.setTypeface(null, android.graphics.Typeface.BOLD);
         btnFind.setPadding(dp(12), dp(8), dp(12), dp(8));
         btnFind.setBackground(box(0xFF0EA5E9, 16, 0));
-        btnFind.setOnClickListener(v -> showHistoryScan());          // एक क्लिक = Truecaller खोज
+        btnFind.setOnClickListener(v -> showFindChoice());
         btnFind.setGravity(Gravity.CENTER);
         btnAdd.setGravity(Gravity.CENTER);
         LinearLayout btnRow = new LinearLayout(this);
@@ -714,6 +714,27 @@ public class PhoneBookActivity extends Activity {
                 toast(n > 0 ? n + " नए नंबर Phone Book में जुड़े" : "कोई नया नंबर नहीं मिला");
             });
         }).start();
+    }
+
+    private void showFindChoice() {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("कहाँ से खोजें?")
+                .setItems(new String[]{"Truecaller", "Jio FSM"}, (d, which) -> {
+                    if (which == 0) showHistoryScan(); else openFsm();
+                })
+                .show();
+    }
+
+    private void openFsm() {
+        if (!WhatsAppSendService.isEnabled(this)) {
+            toast("पहले Accessibility में \\"Mannat - WhatsApp ऑटो-सेंड\\" चालू करें");
+            try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { }
+            return;
+        }
+        Intent i = NumberCapture.fsmIntent(this);
+        if (i == null) { toast("इस फ़ोन में Jio FSM नहीं मिला"); return; }
+        toast("कार्ड खोलें, वह अपने-आप सेव होगा");
+        startActivity(i);
     }
 
     private void showHistoryScan() {

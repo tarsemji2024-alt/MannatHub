@@ -403,7 +403,7 @@ final class NameSearch {
     }
 
     /** प्रोफ़ाइल स्क्रीन: यही नंबर दिखे तभी उसके ऊपर वाला नाम लौटाओ, वरना "" */
-    private static String profileName(AccessibilityNodeInfo root, String number) {
+    static String profileName(AccessibilityNodeInfo root, String number) {
         Rect screen = new Rect();
         root.getBoundsInScreen(screen);
         screen.bottom = screen.top;                  // पूरी स्क्रीन के लिखे हुए लो

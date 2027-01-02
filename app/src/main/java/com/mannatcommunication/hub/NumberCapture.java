@@ -7,10 +7,13 @@ import android.content.pm.ResolveInfo;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.Toast;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -54,6 +57,7 @@ final class NumberCapture {
         Set<String> out = new LinkedHashSet<>();
         if (base != null) out.addAll(Arrays.asList(base));
         out.addAll(DIALERS);
+        out.add(NameSearch.TC);
         out.addAll(FSM);
         return out.toArray(new String[0]);
     }
@@ -66,7 +70,10 @@ final class NumberCapture {
         String source;
         if (FSM.contains(pkg)) source = "JIO_FSM";
         else if (DIALERS.contains(pkg)) source = "CALL_LOG";
+        else if (NameSearch.TC.equals(pkg)) source = "TRUECALLER";
         else return;
+
+        if ("JIO_FSM".equals(source) && saveCard(svc, pkg)) return;
 
         boolean click = e.getEventType() == AccessibilityEvent.TYPE_VIEW_CLICKED;
         long now = SystemClock.uptimeMillis();
@@ -83,13 +90,84 @@ final class NumberCapture {
         if (best.size() != 1) return;              // सूची में कई नंबर हों तो अंदाज़े से सेव न करो
         String num = best.iterator().next();
 
-        if (num.equals(lastNumber) && now - lastAt < SAME_NUMBER_MS) { lastAt = now; return; }
+        if (num.equals(lastNumber) && now - lastAt < ("TRUECALLER".equals(source) ? 1500 : SAME_NUMBER_MS)) { if (!"TRUECALLER".equals(source)) lastAt = now; return; }
         lastNumber = num;
         lastAt = now;
         final Context app = svc.getApplicationContext();
+        if ("TRUECALLER".equals(source)) {
+            AccessibilityNodeInfo root = svc.getRootInActiveWindow();
+            String found = root == null ? "" : NameSearch.profileName(root, num);
+            String low = found.toLowerCase(Locale.ROOT);
+            // कॉल स्क्रीन के लिखे को नाम न मानो
+            final String name = low.contains("call") || low.contains("कॉल") ? "" : found;
+            IO.execute(() -> {
+                try { new PhoneBookStore(app).saveTruecaller(num, name); } catch (Exception ignored) { }
+            });
+            return;
+        }
         IO.execute(() -> {
             try { new PhoneBookStore(app).captureNumber(num, source); } catch (Exception ignored) { }
         });
+    }
+
+    private static String lastCard = "";
+
+    /** कस्टमर कार्ड खुला हो तो दोनों नंबर, नाम और गाँव सेव करो। कार्ड न हो तो false */
+    private static boolean saveCard(AccessibilityService svc, String pkg) {
+        AccessibilityNodeInfo root = svc.getRootInActiveWindow();
+        if (root == null || root.getPackageName() == null || !pkg.contentEquals(root.getPackageName())) return false;
+        List<String> t = new ArrayList<>();
+        texts(root, t, 0);
+        int reg = t.indexOf("Reg. Mobile Number");
+        int adr = t.indexOf("Address");
+        if (reg < 1 || adr < 0) { lastCard = ""; return false; }
+        if (adr + 1 >= t.size()) return true;            // पता अभी लोड हो रहा है
+
+        final String name = t.get(reg - 1);
+        final String first = numberAfter(t, reg);
+        final String alt = numberAfter(t, t.indexOf("Alternate Mobile Number"));
+        final String address = t.get(adr + 1);
+        if (first.isEmpty()) return true;
+        String key = name + "|" + first + "|" + alt + "|" + address;
+        if (key.equals(lastCard)) return true;
+        lastCard = key;
+
+        final Context app = svc.getApplicationContext();
+        IO.execute(() -> {
+            try {
+                PhoneBookStore store = new PhoneBookStore(app);
+                store.saveFsm(first, name, address);
+                if (!alt.isEmpty() && !alt.equals(first)) store.saveFsm(alt, name, address);
+            } catch (Exception ignored) { }
+        });
+        Toast.makeText(app, "सेव: " + name, Toast.LENGTH_SHORT).show();
+        return true;
+    }
+
+    private static void texts(AccessibilityNodeInfo n, List<String> out, int depth) {
+        if (n == null || depth > 40) return;
+        CharSequence s = n.getText();
+        if (s != null && s.toString().trim().length() > 0) out.add(s.toString().trim());
+        for (int i = 0; i < n.getChildCount(); i++) texts(n.getChild(i), out, depth + 1);
+    }
+
+    private static String numberAfter(List<String> t, int from) {
+        if (from < 0) return "";
+        for (int i = from + 1; i < t.size() && i <= from + 2; i++) {
+            String d = PhoneBookStore.normMobile(t.get(i));
+            if (d.length() == 10) return d;
+        }
+        return "";
+    }
+
+    /** Find बटन से FSM खोलने के लिए */
+    static Intent fsmIntent(Context ctx) {
+        for (String p : packages(ctx, null)) {
+            if (!FSM.contains(p)) continue;
+            Intent i = ctx.getPackageManager().getLaunchIntentForPackage(p);
+            if (i != null) return i;
+        }
+        return null;
     }
 
     private static void collect(AccessibilityNodeInfo n, Set<String> byId, Set<String> any, int depth) {

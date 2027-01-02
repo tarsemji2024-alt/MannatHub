@@ -289,6 +289,77 @@ final class PhoneBookStore {
         }
     }
 
+    /** Jio FSM के खुले कार्ड से: पहचान सिर्फ़ नंबर से, ताकि एक नाम के दो नंबर अलग-अलग रहें */
+    void saveFsm(String mobile, String name, String address) {
+        synchronized (LOCK) {
+            String m = normMobile(mobile);
+            if (m.length() != 10 || tombs().contains("m:" + m)) return;
+            List<Contact> list = all();
+            String village = matchVillage(address, list);
+            Contact c = null;
+            for (Contact x : list) if (m.equals(normMobile(x.mobile))) { c = x; break; }
+            if (c == null) {
+                c = new Contact();
+                c.mobile = m;
+                c.source = "Jio FSM";
+                c.id = newId(c, list);
+                list.add(0, c);
+            }
+            c.name = safe(name);
+            c.address = safe(address);
+            if (!village.isEmpty()) c.village = village;
+            c.sourceApp = "JIO_FSM";
+            c.lookupStatus = "FOUND";   // नाम मिल चुका, Truecaller में दोबारा न खोजे
+            saveAll(list);
+        }
+    }
+
+    /** Truecaller स्क्रीन से: Jio FSM / Red Data / हाथ से लिखा नाम कभी नहीं बदलता */
+    void saveTruecaller(String mobile, String name) {
+        synchronized (LOCK) {
+            String m = normMobile(mobile);
+            if (m.length() != 10 || tombs().contains("m:" + m)) return;
+            List<Contact> list = all();
+            Contact c = null;
+            for (Contact x : list) if (m.equals(normMobile(x.mobile))) { c = x; break; }
+            if (c == null) {
+                c = new Contact();
+                c.mobile = m;
+                c.source = "Call History";
+                c.sourceApp = "TRUECALLER";
+                c.lookupStatus = "PENDING";
+                c.id = newId(c, list);
+                list.add(0, c);
+            }
+            if (!safe(name).isEmpty() && safe(c.name).isEmpty()) {
+                c.name = safe(name);
+                c.sourceApp = "TRUECALLER";
+                c.lookupStatus = "FOUND";
+            }
+            saveAll(list);
+        }
+    }
+
+    /** Phone Book में मौजूद गाँवों में से जो पते में सबसे पहले आए */
+    private static String matchVillage(String address, List<Contact> list) {
+        String a = safe(address).toLowerCase(Locale.ROOT);
+        String best = "";
+        int pos = Integer.MAX_VALUE;
+        for (Contact x : list) {
+            String v = safe(x.village);
+            if (v.length() < 3) continue;
+            java.util.regex.Matcher mt = java.util.regex.Pattern.compile(
+                    "(?<![\\p{L}\\p{M}])" + java.util.regex.Pattern.quote(v.toLowerCase(Locale.ROOT))
+                    + "(?![\\p{L}\\p{M}])").matcher(a);
+            if (!mt.find()) continue;
+            if (mt.start() < pos || (mt.start() == pos && v.length() > best.length())) {
+                pos = mt.start();
+                best = v;
+            }
+        }
+        return best;
+    }
+
     /** Truecaller खोज का नतीजा दर्ज करो */
     void setLookup(String mobile, String status) {
         synchronized (LOCK) {
